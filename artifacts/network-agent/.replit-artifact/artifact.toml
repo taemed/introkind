@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Orbit — Your networking agent"
+description = "A private goal-driven networking agent with guided onboarding, personalized outreach campaigns, approval controls, and a browser companion for LinkedIn."
+version = "1.0.0"
+id = "artifacts/network-agent"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20292
+
+[services.development]
+run = "pnpm --filter @workspace/network-agent run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/network-agent", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/network-agent/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20292"
+BASE_PATH = "/"

@@ -1,36 +1,537 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
-  version: 0.1.0
-  description: API specification
+  version: 1.0.0
+  description: Orbit private networking agent
 servers:
   - url: /api
-    description: Base API path
-tags:
-  - name: health
-    description: Health operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
-      tags: [health]
-      summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/HealthStatus"
+              schema: { $ref: "#/components/schemas/HealthStatus" }
+  /orbit/workspace:
+    get:
+      operationId: getWorkspace
+      responses:
+        "200":
+          description: Private workspace
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workspace" }
+  /orbit/preview:
+    get:
+      operationId: getPreview
+      responses:
+        "200":
+          description: Clearly labeled read-only example workspace
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workspace" }
+  /orbit/profile:
+    put:
+      operationId: saveProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProfileInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+  /orbit/campaigns:
+    post:
+      operationId: createCampaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CampaignInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+  /orbit/campaigns/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    patch:
+      operationId: updateCampaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CampaignUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+    delete:
+      operationId: deleteCampaign
+      responses:
+        "204": { description: Deleted }
+  /orbit/campaigns/{id}/plan:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: planCampaign
+      responses:
+        "200":
+          description: AI strategy saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+  /orbit/campaigns/{id}/research:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: researchContacts
+      responses:
+        "200":
+          description: Source-backed contacts discovered, not contacted
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Contact" } }
+  /orbit/contacts:
+    post:
+      operationId: createContact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Contact" }
+  /orbit/contacts/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    patch:
+      operationId: updateContact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Contact" }
+    delete:
+      operationId: deleteContact
+      responses:
+        "204": { description: Deleted }
+  /orbit/contacts/{id}/draft:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: draftOutreach
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DraftInput" }
+      responses:
+        "201":
+          description: Drafted, not sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentAction" }
+  /orbit/actions/{id}/decision:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: decideAction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActionDecision" }
+      responses:
+        "200":
+          description: Approval or rejection recorded; approval is not delivery
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentAction" }
+  /orbit/pause:
+    post:
+      operationId: pauseWorkspace
+      responses:
+        "200":
+          description: All live campaigns paused
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageResult" }
+  /orbit/connections:
+    get:
+      operationId: getConnections
+      responses:
+        "200":
+          description: Connection status
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Connection" } }
+  /orbit/connections/google:
+    post:
+      operationId: connectGoogle
+      responses:
+        "200":
+          description: OAuth URL, or explicit configuration error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConnectResult" }
+    delete:
+      operationId: disconnectGoogle
+      responses:
+        "204": { description: Disconnected }
+  /orbit/inbox/sync:
+    post:
+      operationId: syncInbox
+      responses:
+        "200":
+          description: Synced connected Gmail replies
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageResult" }
+  /orbit/replies:
+    post:
+      operationId: recordReply
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReplyInput" }
+      responses:
+        "201":
+          description: Reply recorded; pending sequences cancelled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reply" }
+  /orbit/calendar/slots:
+    get:
+      operationId: getCalendarSlots
+      responses:
+        "200":
+          description: Real free slots from connected calendar
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/CalendarSlot" } }
+  /orbit/calendar/meetings:
+    post:
+      operationId: proposeMeeting
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MeetingInput" }
+      responses:
+        "201":
+          description: Queued or pending approval, depending on mode
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentAction" }
+  /orbit/documents/uploads:
+    post:
+      operationId: requestDocumentUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentInput" }
+      responses:
+        "201":
+          description: Private document and signed upload URL
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadResult" }
+  /orbit/documents/{id}/extract:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: extractDocument
+      responses:
+        "200":
+          description: Extracted background for user review, not automatically trusted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+  /orbit/documents/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      operationId: deleteDocument
+      responses:
+        "204": { description: Deleted }
+  /orbit/companion/pairing:
+    post:
+      operationId: createCompanionPairing
+      responses:
+        "201":
+          description: Short-lived one-use browser companion pairing code
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PairingResult" }
+    delete:
+      operationId: revokeCompanion
+      responses:
+        "204": { description: Device access revoked }
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
-        status:
-          type: string
-      required:
-        - status
-
+        status: { type: string }
+    MessageResult:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    ProfileInput:
+      type: object
+      required: [name, headline, bio, purpose, stage, targetRoles, industries, geography, tone, mode, dailyLimit, maxFollowups, exclusions, timezone, onboardingComplete, liveEnabled]
+      properties:
+        name: { type: string, maxLength: 120 }
+        headline: { type: string, maxLength: 240 }
+        bio: { type: string, maxLength: 15000 }
+        purpose: { type: string, enum: [job, funding, customers, collaborators, other] }
+        stage: { type: string, maxLength: 500 }
+        targetRoles: { type: string, maxLength: 2000 }
+        industries: { type: string, maxLength: 1000 }
+        geography: { type: string, maxLength: 500 }
+        tone: { type: string, enum: [warm, concise, professional] }
+        mode: { type: string, enum: [auto, manual] }
+        dailyLimit: { type: integer, minimum: 1, maximum: 25 }
+        maxFollowups: { type: integer, minimum: 0, maximum: 3 }
+        exclusions: { type: string, maxLength: 3000 }
+        timezone: { type: string, maxLength: 100 }
+        onboardingComplete: { type: boolean }
+        liveEnabled: { type: boolean }
+    Profile:
+      allOf:
+        - { $ref: "#/components/schemas/ProfileInput" }
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string }
+    CampaignInput:
+      type: object
+      required: [title, goal, audience, outcome, channel, mode, targetCount]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 160 }
+        goal: { type: string, minLength: 5, maxLength: 3000 }
+        audience: { type: string, minLength: 3, maxLength: 2000 }
+        outcome: { type: string, minLength: 3, maxLength: 500 }
+        channel: { type: string, enum: [linkedin, email] }
+        mode: { type: string, enum: [auto, manual] }
+        targetCount: { type: integer, minimum: 1, maximum: 100 }
+    CampaignUpdate:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 160 }
+        goal: { type: string, minLength: 5, maxLength: 3000 }
+        audience: { type: string, minLength: 3, maxLength: 2000 }
+        outcome: { type: string, minLength: 3, maxLength: 500 }
+        status: { type: string, enum: [draft, active, paused, completed] }
+        mode: { type: string, enum: [auto, manual] }
+        strategy: { type: string, maxLength: 15000 }
+        strategyApproved: { type: boolean }
+    Campaign:
+      allOf:
+        - { $ref: "#/components/schemas/CampaignInput" }
+        - type: object
+          required: [id, status, strategy, strategyApproved, createdAt]
+          properties:
+            id: { type: string }
+            status: { type: string }
+            strategy: { type: string }
+            strategyApproved: { type: boolean }
+            createdAt: { type: string }
+    ContactInput:
+      type: object
+      required: [campaignId, name, role, company, email, linkedinUrl, rationale, sourceUrl]
+      properties:
+        campaignId: { type: string }
+        name: { type: string, minLength: 1, maxLength: 150 }
+        role: { type: string, maxLength: 300 }
+        company: { type: string, maxLength: 200 }
+        email: { type: string, maxLength: 320 }
+        linkedinUrl: { type: string, maxLength: 600 }
+        rationale: { type: string, maxLength: 3000 }
+        sourceUrl: { type: string, maxLength: 2000 }
+    ContactUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 150 }
+        role: { type: string, maxLength: 300 }
+        company: { type: string, maxLength: 200 }
+        email: { type: string, maxLength: 320 }
+        linkedinUrl: { type: string, maxLength: 600 }
+        rationale: { type: string, maxLength: 3000 }
+        excluded: { type: boolean }
+    Contact:
+      allOf:
+        - { $ref: "#/components/schemas/ContactInput" }
+        - type: object
+          required: [id, status, score, excluded, createdAt]
+          properties:
+            id: { type: string }
+            status: { type: string }
+            score: { type: integer }
+            excluded: { type: boolean }
+            createdAt: { type: string }
+    DraftInput:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [connection_request, linkedin_message, email, reply, followup] }
+        instructions: { type: string, maxLength: 3000 }
+    AgentAction:
+      type: object
+      required: [id, campaignId, contactId, contactName, campaignTitle, kind, channel, subject, body, status, error, createdAt, scheduledAt, metadata]
+      properties:
+        id: { type: string }
+        campaignId: { type: string }
+        contactId: { type: string }
+        contactName: { type: string }
+        campaignTitle: { type: string }
+        kind: { type: string }
+        channel: { type: string }
+        subject: { type: string }
+        body: { type: string }
+        status: { type: string, enum: [pending, queued, running, sent, failed, uncertain, rejected] }
+        error: { type: string }
+        createdAt: { type: string }
+        scheduledAt: { type: string }
+        metadata: { type: string }
+    ActionDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, reject, retry, confirm_sent] }
+        subject: { type: string, maxLength: 500 }
+        body: { type: string, maxLength: 6000 }
+    ReplyInput:
+      type: object
+      required: [contactId, body]
+      properties:
+        contactId: { type: string }
+        body: { type: string, minLength: 1, maxLength: 15000 }
+    Reply:
+      type: object
+      required: [id, contactId, contactName, body, channel, createdAt]
+      properties:
+        id: { type: string }
+        contactId: { type: string }
+        contactName: { type: string }
+        body: { type: string }
+        channel: { type: string }
+        createdAt: { type: string }
+    Activity:
+      type: object
+      required: [id, title, detail, kind, createdAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        detail: { type: string }
+        kind: { type: string }
+        createdAt: { type: string }
+    Stats:
+      type: object
+      required: [campaigns, contacts, sent, replies, meetings, pending]
+      properties:
+        campaigns: { type: integer }
+        contacts: { type: integer }
+        sent: { type: integer }
+        replies: { type: integer }
+        meetings: { type: integer }
+        pending: { type: integer }
+    Workspace:
+      type: object
+      required: [profile, campaigns, contacts, actions, replies, activity, documents, stats, isDemo]
+      properties:
+        profile: { $ref: "#/components/schemas/Profile" }
+        campaigns: { type: array, items: { $ref: "#/components/schemas/Campaign" } }
+        contacts: { type: array, items: { $ref: "#/components/schemas/Contact" } }
+        actions: { type: array, items: { $ref: "#/components/schemas/AgentAction" } }
+        replies: { type: array, items: { $ref: "#/components/schemas/Reply" } }
+        activity: { type: array, items: { $ref: "#/components/schemas/Activity" } }
+        documents: { type: array, items: { $ref: "#/components/schemas/Document" } }
+        stats: { $ref: "#/components/schemas/Stats" }
+        isDemo: { type: boolean }
+    Connection:
+      type: object
+      required: [id, name, status, detail, connectedAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [connected, disconnected, setup_required, offline] }
+        detail: { type: string }
+        connectedAt: { type: string }
+    ConnectResult:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string }
+    CalendarSlot:
+      type: object
+      required: [start, end, label]
+      properties:
+        start: { type: string }
+        end: { type: string }
+        label: { type: string }
+    MeetingInput:
+      type: object
+      required: [contactId, start, end, title]
+      properties:
+        contactId: { type: string }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        title: { type: string, minLength: 1, maxLength: 200 }
+    DocumentInput:
+      type: object
+      required: [name, contentType, size]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        contentType: { type: string }
+        size: { type: integer, minimum: 1, maximum: 5242880 }
+    Document:
+      type: object
+      required: [id, name, contentType, size, status, extractedText, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        contentType: { type: string }
+        size: { type: integer }
+        status: { type: string }
+        extractedText: { type: string }
+        createdAt: { type: string }
+    UploadResult:
+      type: object
+      required: [document, uploadUrl]
+      properties:
+        document: { $ref: "#/components/schemas/Document" }
+        uploadUrl: { type: string }
+    PairingResult:
+      type: object
+      required: [code, expiresAt, downloadUrl]
+      properties:
+        code: { type: string }
+        expiresAt: { type: string }
+        downloadUrl: { type: string }

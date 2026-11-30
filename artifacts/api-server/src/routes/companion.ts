@@ -1,0 +1,112 @@
+import { Router, type Request } from "express";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { join } from "node:path";
+import { ZipArchive } from "archiver";
+import { z } from "zod/v4";
+import { pool } from "@workspace/db";
+import { hash } from "../lib/orbit/google";
+import { mutate, readState, ownerByDevice, findAction, findContact, canSend, HttpError, activity, now, id } from "../lib/orbit/store";
+import { ingestReply } from "../lib/orbit/worker";
+
+export const companionRouter=Router();
+const recent=new Map<string,{count:number;until:number}>();
+const scans=new Map<string,number>();
+async function device(req:Request) {
+  const raw=req.get("authorization");
+  if(!raw?.startsWith("Bearer ")||raw.length>300)throw new HttpError(401,"Pair this companion first.");
+  const digest=hash(raw.slice(7)),uid=await ownerByDevice(digest);
+  if(!uid)throw new HttpError(401,"Companion access was revoked. Pair again.");
+  return {uid,digest};
+}
+function checkDevice(s:{device?:{hash:string}},digest:string) {
+  if(!s.device||!timingSafeEqual(Buffer.from(s.device.hash),Buffer.from(digest)))throw new HttpError(401,"Companion access revoked.");
+}
+companionRouter.get("/download.zip",(_req,res,next)=>{
+  res.attachment("orbit-companion.zip");
+  const archive=new ZipArchive({zlib:{level:9}});
+  archive.on("error",next);archive.pipe(res);
+  // Resolve correctly in both tsx dev and bundled deployment.
+  const root=process.cwd().endsWith("api-server")?process.cwd():join(process.cwd(),"artifacts/api-server");
+  archive.directory(join(root,"companion"),false);
+  void archive.finalize();
+});
+companionRouter.post("/pair",async(req,res)=>{
+  const ip=req.ip||"unknown",current=recent.get(ip);
+  const limit=current&&current.until>Date.now()?current:{count:0,until:Date.now()+60000};
+  limit.count++;recent.set(ip,limit);
+  if(recent.size>1000)for(const [key,val]of recent)if(val.until<Date.now())recent.delete(key);
+  if(limit.count>10)throw new HttpError(429,"Too many pairing attempts. Wait a minute.");
+  const {code}=z.object({code:z.string().regex(/^[A-F0-9]{8}$/i)}).parse(req.body);
+  const codeHash=hash(code.toUpperCase());
+  const r=await pool.query("SELECT user_id FROM orbit_workspaces WHERE payload->'pairing'->>'hash'=$1 LIMIT 1",[codeHash]);
+  const uid=r.rows[0]?.user_id as string|undefined;
+  if(!uid)throw new HttpError(400,"Invalid or expired pairing code.");
+  const token=randomBytes(32).toString("base64url");
+  await mutate(uid,s=>{
+    if(!s.pairing||s.pairing.hash!==codeHash||Date.parse(s.pairing.expiresAt)<Date.now())throw new HttpError(400,"Invalid or expired pairing code.");
+    delete s.pairing;s.device={hash:hash(token),lastSeen:now(),pairedAt:now()};
+    activity(s,"Your browser companion was paired","No LinkedIn password or cookies were shared.","connection");
+  });res.json({token});
+});
+companionRouter.post("/poll",async(req,res)=>{
+  const {uid,digest}=await device(req);
+  const result=await mutate(uid,s=>{
+    checkDevice(s,digest);s.device!.lastSeen=now();
+    if(!s.profile.liveEnabled)return {action:null,reason:"Live sending is off."};
+    if(s.actions.some(a=>a.status==="running"&&a.channel==="linkedin"))return {action:null,reason:"Waiting for the current action."};
+    for(const a of s.actions.filter(a=>a.status==="queued"&&a.channel==="linkedin"&&Date.parse(a.scheduledAt)<=Date.now())) {
+      try{canSend(s,a);}catch{continue;}
+      a.status="running";a.leaseId=randomBytes(16).toString("hex");a.leaseUntil=new Date(Date.now()+180000).toISOString();a.completedAt=now();
+      const contact=findContact(s,a.contactId);
+      return {action:{id:a.id,kind:a.kind,body:a.body,subject:a.subject,linkedinUrl:contact.linkedinUrl,contactName:contact.name,leaseId:a.leaseId},reason:"Action claimed."};
+    }
+    return {action:null,reason:"No approved LinkedIn action ready."};
+  });
+  if(!result.action&&Date.now()-(scans.get(uid)||0)>180000) {
+    const s=await readState(uid);
+    if(s.profile.liveEnabled&&s.device?.hash===digest) {
+      const contacts=s.contacts.filter(c=>!c.excluded&&c.linkedinUrl&&s.actions.some(a=>a.contactId===c.id&&a.channel==="linkedin"&&a.status==="sent")&&s.campaigns.some(p=>p.id===c.campaignId&&p.status==="active"));
+      if(contacts.length){
+        const index=Math.floor(Date.now()/180000)%contacts.length,contact=contacts[index];
+        scans.set(uid,Date.now());
+        res.json({...result,scan:{contactId:contact.id,linkedinUrl:contact.linkedinUrl,contactName:contact.name}});return;
+      }
+    }
+  }
+  res.json(result);
+});
+companionRouter.post("/authorize/:id",async(req,res)=>{
+  const {uid,digest}=await device(req),{leaseId}=z.object({leaseId:z.string()}).parse(req.body);
+  await mutate(uid,s=>{
+    checkDevice(s,digest);const a=findAction(s,String(req.params.id));
+    if(a.status!=="running"||a.leaseId!==leaseId||Date.parse(a.leaseUntil||"")<Date.now())throw new HttpError(409,"This action lease expired.");
+    // Exclude this already-counted running action when checking the daily budget.
+    a.status="queued";
+    try{canSend(s,a);}finally{a.status="running";}
+  });res.json({authorized:true});
+});
+companionRouter.post("/result/:id",async(req,res)=>{
+  const {uid,digest}=await device(req);
+  const input=z.object({leaseId:z.string(),status:z.enum(["sent","failed","uncertain"]),detail:z.string().max(2000)}).parse(req.body);
+  await mutate(uid,s=>{
+    checkDevice(s,digest);const a=findAction(s,String(req.params.id));
+    if(a.status!=="running"||a.leaseId!==input.leaseId)throw new HttpError(409,"This action no longer belongs to this execution.");
+    a.status=input.status;a.error=input.status==="sent"?"":input.detail;a.completedAt=now();
+    if(input.status==="sent")findContact(s,a.contactId).status=a.kind==="connection_request"?"connection_requested":"contacted";
+    activity(s,input.status==="sent"?"LinkedIn confirmed the action":"LinkedIn action needs attention",`${a.contactName}: ${input.detail}`,input.status==="sent"?"sent":"warning");
+    if(/verification|captcha|restriction|checkpoint|account|login|sign.in/i.test(input.detail)&&input.status!=="sent"){
+      s.profile.liveEnabled=false;
+      for(const c of s.campaigns)if(c.status==="active")c.status="paused";
+      activity(s,"Live sending was stopped","Resolve the platform prompt yourself, then review before re-enabling.","pause");
+    }
+  });res.json({ok:true});
+});
+companionRouter.post("/reply",async(req,res)=>{
+  const {uid,digest}=await device(req);
+  const input=z.object({contactId:z.string(),body:z.string().min(1).max(15000)}).parse(req.body);
+  await mutate(uid,s=>{
+    checkDevice(s,digest);const c=findContact(s,input.contactId);
+    if(!s.actions.some(a=>a.contactId===c.id&&a.channel==="linkedin"&&a.status==="sent"))throw new HttpError(409,"No prior LinkedIn outreach exists for this contact.");
+    ingestReply(s,{id:id(),contactId:c.id,contactName:c.name,body:input.body,channel:"linkedin",createdAt:now(),providerId:`linkedin:${hash(`${c.id}:${input.body}`)}`});
+  });res.json({ok:true});
+});

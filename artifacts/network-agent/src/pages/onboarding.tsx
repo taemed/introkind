@@ -1,0 +1,184 @@
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "wouter";
+import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
+import { useSaveProfile, type ProfileInput } from "@workspace/api-client-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { OrbitMark, PageSkeleton, ErrorPanel } from "@/components/bits";
+import { DocumentUpload } from "@/components/document-upload";
+import { Seg } from "@/components/campaign-form";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import { errMsg, toggleToken, tokens, useRefresh, useWorkspace, PURPOSE_LABEL } from "@/lib/orbit";
+
+type Purpose = ProfileInput["purpose"];
+const BRANCH: Record<Purpose, { stageQ: string; stages: string[]; rolesQ: string; roles: string[] }> = {
+  job: { stageQ: "Where are you in your career?", stages: ["Student", "New grad", "Early career", "Career switcher", "Experienced"], rolesQ: "Who do you want to talk to?", roles: ["Hiring managers", "Recruiters", "Alumni", "Engineers on the team", "Founders"] },
+  funding: { stageQ: "What round are you raising?", stages: ["Pre-seed", "Seed", "Series A", "Series B+", "Bridge"], rolesQ: "Which investors?", roles: ["Angels", "Operator angels", "Seed funds", "Partners at multi-stage funds", "Syndicate leads"] },
+  customers: { stageQ: "Where is the product?", stages: ["Pre-launch", "First customers", "Finding repeatability", "Scaling"], rolesQ: "Who buys or champions it?", roles: ["Founders", "Heads of operations", "Engineering leads", "Procurement", "Marketing leads"] },
+  collaborators: { stageQ: "What stage is your project?", stages: ["Exploring", "Building", "Launched", "Established"], rolesQ: "Who would you collaborate with?", roles: ["Researchers", "Designers", "Engineers", "Writers", "Community builders"] },
+  other: { stageQ: "Where are you starting from?", stages: ["Just starting", "In progress", "Established"], rolesQ: "Who do you want to meet?", roles: ["Mentors", "Peers", "Experts", "Decision-makers"] },
+};
+const INDUSTRIES = ["AI and software", "Climate", "Fintech", "Health", "Consumer", "Developer tools", "Education", "Hardware"];
+const GEO = ["Remote", "San Francisco Bay Area", "New York", "London", "Berlin", "Bangalore", "Toronto"];
+const STEPS = ["Purpose", "Situation", "Focus", "Document", "You", "Autonomy", "Review"];
+
+export default function Onboarding() {
+  const { data, isLoading, error, refetch } = useWorkspace();
+  const [, setLocation] = useLocation();
+  const [step, setStep] = useState(0);
+  const [p, setP] = useState<ProfileInput | null>(null);
+  const init = useRef(false);
+  const save = useSaveProfile();
+  const refresh = useRefresh();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (data && !init.current) {
+      init.current = true;
+      const { id: _id, ...rest } = data.profile;
+      void _id;
+      setP({ ...rest, timezone: rest.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone, dailyLimit: rest.dailyLimit || 10 });
+    }
+  }, [data]);
+
+  if (isLoading) return <div className="mx-auto max-w-2xl p-10"><PageSkeleton /></div>;
+  if (error || !data || !p) return <div className="mx-auto max-w-2xl p-10"><ErrorPanel error={error} onRetry={() => refetch()} /></div>;
+
+  const set = <K extends keyof ProfileInput>(k: K, v: ProfileInput[K]) => setP((x) => (x ? { ...x, [k]: v } : x));
+  const b = BRANCH[p.purpose] ?? BRANCH.other;
+  const canNext = [true, !!p.stage.trim(), !!p.targetRoles.trim(), true, !!p.name.trim(), true, true][step];
+
+  const finish = (goCreate: boolean) =>
+    save.mutate({ data: { ...p, onboardingComplete: true } }, {
+      onSuccess: () => { refresh(); setLocation(goCreate ? "/campaigns?new=1" : "/dashboard"); },
+      onError: (e) => toast({ title: "Couldn't save your profile", description: errMsg(e), variant: "destructive" }),
+    });
+
+  return (
+    <div className="min-h-[100dvh] bg-background">
+      <div className="mx-auto max-w-2xl px-5 py-8">
+        <div className="mb-10 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-primary"><OrbitMark className="h-7 w-7" /><span className="font-display text-2xl">Orbit</span></div>
+          <div className="font-mono text-xs text-muted-foreground">{step + 1} / {STEPS.length} · {STEPS[step]}</div>
+        </div>
+        <div className="mb-10 flex gap-1">{STEPS.map((s, i) => <div key={s} className={cn("h-1 flex-1 rounded-full transition-colors duration-500", i <= step ? "bg-comet" : "bg-secondary")} />)}</div>
+
+        <div key={step} className="rise min-h-[380px]">
+          {step === 0 && (
+            <Q title="What should Orbit help you make happen?">
+              <div className="grid gap-2">
+                {(Object.keys(PURPOSE_LABEL) as Purpose[]).map((k) => (
+                  <Choice key={k} active={p.purpose === k} onClick={() => { set("purpose", k); setStep(1); }} testid={`choice-purpose-${k}`}>{PURPOSE_LABEL[k]}</Choice>
+                ))}
+              </div>
+            </Q>
+          )}
+          {step === 1 && (
+            <Q title={b.stageQ}>
+              <div className="grid gap-2 sm:grid-cols-2">{b.stages.map((s) => <Choice key={s} active={p.stage === s} onClick={() => set("stage", s)} testid={`choice-stage-${s}`}>{s}</Choice>)}</div>
+              <Input className="mt-4" placeholder="Or describe it in your words" value={b.stages.includes(p.stage) ? "" : p.stage} onChange={(e) => set("stage", e.target.value)} data-testid="input-stage" />
+            </Q>
+          )}
+          {step === 2 && (
+            <Q title={b.rolesQ}>
+              <Chips options={b.roles} value={p.targetRoles} onChange={(v) => set("targetRoles", v)} />
+              <Input className="mt-3" placeholder="Add others, comma separated" value={p.targetRoles} onChange={(e) => set("targetRoles", e.target.value)} data-testid="input-target-roles" />
+              <Label className="mt-8 block">Industries</Label>
+              <Chips options={INDUSTRIES} value={p.industries} onChange={(v) => set("industries", v)} />
+              <Label className="mt-6 block">Geography</Label>
+              <Chips options={GEO} value={p.geography} onChange={(v) => set("geography", v)} />
+            </Q>
+          )}
+          {step === 3 && (
+            <Q title="Have a resume or deck handy?" sub="Optional. Orbit extracts the text so you can borrow from it. Nothing is used until you put it in your bio yourself.">
+              <DocumentUpload documents={data.documents} onAdopt={(t) => { set("bio", t.slice(0, 15000)); setStep(4); }} />
+            </Q>
+          )}
+          {step === 4 && (
+            <Q title="How should Orbit introduce you?" sub="Only what's true. Orbit won't invent credentials you didn't write here.">
+              <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <F label="Name"><Input value={p.name} maxLength={120} onChange={(e) => set("name", e.target.value)} data-testid="input-name" /></F>
+                  <F label="Headline"><Input value={p.headline} maxLength={240} onChange={(e) => set("headline", e.target.value)} placeholder="CS junior at Michigan, building in climate" data-testid="input-headline" /></F>
+                </div>
+                <F label="Bio"><Textarea rows={6} value={p.bio} maxLength={15000} onChange={(e) => set("bio", e.target.value)} placeholder="A few honest sentences about what you've done and what you're looking for." data-testid="input-bio" /></F>
+                <F label="Tone"><Seg value={p.tone} options={[["warm", "Warm"], ["concise", "Concise"], ["professional", "Professional"]]} onChange={(v) => set("tone", v as ProfileInput["tone"])} /></F>
+                <F label="Never contact"><Textarea rows={2} value={p.exclusions} maxLength={3000} onChange={(e) => set("exclusions", e.target.value)} placeholder="Current employer, specific people or companies" data-testid="input-exclusions" /></F>
+              </div>
+            </Q>
+          )}
+          {step === 5 && (
+            <Q title="How much should Orbit do on its own?">
+              <div className="grid gap-3">
+                <Choice active={p.mode === "manual"} onClick={() => set("mode", "manual")} testid="choice-mode-manual">
+                  <div className="font-medium">Manual</div><div className="text-sm text-muted-foreground">Every message waits for your approval. Recommended to start.</div>
+                </Choice>
+                <Choice active={p.mode === "auto"} onClick={() => set("mode", "auto")} testid="choice-mode-auto">
+                  <div className="font-medium">Auto</div><div className="text-sm text-muted-foreground">Queues messages on its own, only inside goals whose strategy you approved and activated, within your daily limit.</div>
+                </Choice>
+              </div>
+              <p className="mt-4 text-xs text-muted-foreground">Either way, live sending stays off until you turn it on in Settings.</p>
+            </Q>
+          )}
+          {step === 6 && (
+            <Q title="Look right?" sub="You can change any of this later in Settings.">
+              <dl className="divide-y divide-border rounded-xl border border-border bg-card">
+                {([["Purpose", PURPOSE_LABEL[p.purpose], 0], ["Situation", p.stage, 1], ["Talking to", p.targetRoles, 2], ["Industries", p.industries || "Any", 2], ["Geography", p.geography || "Anywhere", 2], ["Name", p.name, 4], ["Headline", p.headline || "None", 4], ["Bio", p.bio ? `${p.bio.slice(0, 140)}${p.bio.length > 140 ? "..." : ""}` : "None", 4], ["Tone", p.tone, 4], ["Mode", p.mode, 5]] as const).map(([k, v, s]) => (
+                  <div key={k} className="flex gap-4 px-4 py-3 text-sm">
+                    <dt className="w-24 shrink-0 text-muted-foreground">{k}</dt><dd className="flex-1 capitalize-first">{v}</dd>
+                    <button className="text-xs text-comet hover:underline" onClick={() => setStep(s)}>Edit</button>
+                  </div>
+                ))}
+              </dl>
+            </Q>
+          )}
+        </div>
+
+        <div className="mt-10 flex items-center justify-between">
+          <Button variant="ghost" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} data-testid="button-back"><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
+          {step < 6 ? (
+            <Button onClick={() => setStep((s) => s + 1)} disabled={!canNext} data-testid="button-next">{step === 3 ? "Continue" : "Next"}<ArrowRight className="ml-2 h-4 w-4" /></Button>
+          ) : (
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => finish(false)} disabled={save.isPending} data-testid="button-finish-dashboard">Go to overview</Button>
+              <Button onClick={() => finish(true)} disabled={save.isPending} data-testid="button-finish-goal">{save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}Save and set a goal</Button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Q({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
+  return <div><h1 className="font-display text-4xl leading-tight md:text-5xl">{title}</h1>{sub && <p className="mt-2 text-muted-foreground">{sub}</p>}<div className="mt-8">{children}</div></div>;
+}
+function F({ label, children }: { label: string; children: ReactNode }) {
+  return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
+}
+function Choice({ active, onClick, children, testid }: { active: boolean; onClick: () => void; children: ReactNode; testid: string }) {
+  return (
+    <button type="button" onClick={onClick} data-testid={testid}
+      className={cn("flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-left transition-all active:scale-[0.99]", active ? "border-comet bg-comet/5 shadow-[0_0_0_3px_hsl(var(--comet)/0.12)]" : "border-border bg-card hover:border-foreground/30")}>
+      <span className={cn("flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition", active ? "border-comet bg-comet" : "border-input")}>{active && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
+      <div className="flex-1">{children}</div>
+    </button>
+  );
+}
+function Chips({ options, value, onChange }: { options: string[]; value: string; onChange: (v: string) => void }) {
+  const sel = tokens(value);
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {options.map((o) => (
+        <button key={o} type="button" onClick={() => onChange(toggleToken(value, o))} data-testid={`chip-${o}`}
+          className={cn("rounded-full border px-3.5 py-1.5 text-sm transition-all active:scale-95", sel.includes(o) ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-foreground/30")}>
+          {o}
+        </button>
+      ))}
+    </div>
+  );
+}

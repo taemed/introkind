@@ -1,0 +1,1 @@
+- [LinkedIn integration scope](linkedin-scope.md) — research conclusions, accepted private-prototype risk, and controlled-test boundaries.
