@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
-import { useSaveProfile, type ProfileInput } from "@workspace/api-client-react";
+import { useSaveProfile, getGetWorkspaceQueryKey, type ProfileInput, type ProfileSuggestion, type Workspace } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +14,7 @@ import { Seg } from "@/components/campaign-form";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { errMsg, toggleToken, tokens, useRefresh, useWorkspace, PURPOSE_LABEL } from "@/lib/orbit";
+import { mergeDocumentProfile, type AutofilledProfile } from "@/lib/document-profile";
 
 type Purpose = ProfileInput["purpose"];
 const BRANCH: Record<Purpose, { stageQ: string; stages: string[]; rolesQ: string; roles: string[] }> = {
@@ -31,10 +33,33 @@ export default function Onboarding() {
   const [, setLocation] = useLocation();
   const [step, setStep] = useState(0);
   const [p, setP] = useState<ProfileInput | null>(null);
+  const [documentBusy, setDocumentBusy] = useState(false);
+  const [profilePrefilled, setProfilePrefilled] = useState(false);
+  const profileRef = useRef<ProfileInput | null>(null);
+  const autofillRef = useRef<AutofilledProfile>({});
+  profileRef.current = p;
   const init = useRef(false);
   const save = useSaveProfile();
+  const queryClient = useQueryClient();
   const refresh = useRefresh();
   const { toast } = useToast();
+  const prefillProfile = async (suggestion: ProfileSuggestion) => {
+    const latest = profileRef.current;
+    if (!latest) return;
+    const result = mergeDocumentProfile(latest, suggestion, autofillRef.current);
+    autofillRef.current = result.autofilled;
+    profileRef.current = result.profile;
+    setP(result.profile);
+    setProfilePrefilled(true);
+    try {
+      await save.mutateAsync({ data: result.profile });
+      refresh();
+    } catch (e) {
+      toast({ title: "Your profile is filled, but couldn't be saved yet", description: `Your edits are still here. ${errMsg(e)} Finish onboarding to retry.`, variant: "destructive" });
+    }
+    setStep(4);
+    toast({ title: "Your profile is ready to review", description: "We filled the details we could find and kept your existing edits. Everything is editable." });
+  };
 
   useEffect(() => {
     if (data && !init.current) {
@@ -54,7 +79,14 @@ export default function Onboarding() {
 
   const finish = (goCreate: boolean) =>
     save.mutate({ data: { ...p, onboardingComplete: true } }, {
-      onSuccess: () => { refresh(); setLocation(goCreate ? "/campaigns?new=1" : "/dashboard"); },
+      onSuccess: async (profile) => {
+        // Cancel older poll results and update the route guard's cached profile
+        // before navigating, rather than waiting for a background refetch.
+        await queryClient.cancelQueries({ queryKey: getGetWorkspaceQueryKey() });
+        queryClient.setQueryData<Workspace>(getGetWorkspaceQueryKey(), current => current ? { ...current, profile } : current);
+        setLocation(goCreate ? "/campaigns?new=1" : "/dashboard");
+        refresh();
+      },
       onError: (e) => toast({ title: "Couldn't save your profile", description: errMsg(e), variant: "destructive" }),
     });
 
@@ -94,12 +126,12 @@ export default function Onboarding() {
             </Q>
           )}
           {step === 3 && (
-            <Q title="Have a resume or deck handy?" sub="Optional. Orbit extracts the text so you can borrow from it. Nothing is used until you put it in your bio yourself.">
-              <DocumentUpload documents={data.documents} onAdopt={(t) => { set("bio", t.slice(0, 15000)); setStep(4); }} />
+            <Q title="Have a resume or deck handy?" sub="Optional. Upload it and Orbit will fill your name, headline and bio from the document. Review and edit the details next; anything we can't identify stays blank.">
+              <DocumentUpload documents={data.documents} onPrefill={prefillProfile} onBusyChange={setDocumentBusy} />
             </Q>
           )}
           {step === 4 && (
-            <Q title="How should Orbit introduce you?" sub="Only what's true. Orbit won't invent credentials you didn't write here.">
+            <Q title={profilePrefilled ? "Review your profile" : "How should Orbit introduce you?"} sub={profilePrefilled ? "These details were prepared from your document. Edit anything, and fill any details we couldn't identify." : "Only what's true. Upload a document in the previous step to fill these fields automatically."}>
               <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <F label="Name"><Input value={p.name} maxLength={120} onChange={(e) => set("name", e.target.value)} data-testid="input-name" /></F>
@@ -139,9 +171,9 @@ export default function Onboarding() {
         </div>
 
         <div className="mt-10 flex items-center justify-between">
-          <Button variant="ghost" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} data-testid="button-back"><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
+          <Button variant="ghost" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0 || documentBusy} data-testid="button-back"><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
           {step < 6 ? (
-            <Button onClick={() => setStep((s) => s + 1)} disabled={!canNext} data-testid="button-next">{step === 3 ? "Continue" : "Next"}<ArrowRight className="ml-2 h-4 w-4" /></Button>
+            <Button onClick={() => setStep((s) => s + 1)} disabled={!canNext || documentBusy} data-testid="button-next">{documentBusy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Preparing your profile</> : step === 3 ? "Continue" : "Next"}<ArrowRight className="ml-2 h-4 w-4" /></Button>
           ) : (
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => finish(false)} disabled={save.isPending} data-testid="button-finish-dashboard">Go to overview</Button>

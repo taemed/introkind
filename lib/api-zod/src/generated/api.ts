@@ -937,6 +937,25 @@ export const ExtractDocumentResponse = zod.object({
 })
 
 
+export const SuggestDocumentProfileParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const suggestDocumentProfileResponseNameMax = 120;
+
+export const suggestDocumentProfileResponseHeadlineMax = 240;
+
+export const suggestDocumentProfileResponseBioMax = 4000;
+
+
+
+export const SuggestDocumentProfileResponse = zod.object({
+  "name": zod.string().max(suggestDocumentProfileResponseNameMax),
+  "headline": zod.string().max(suggestDocumentProfileResponseHeadlineMax),
+  "bio": zod.string().max(suggestDocumentProfileResponseBioMax)
+})
+
+
 export const DeleteDocumentParams = zod.object({
   "id": zod.coerce.string()
 })

@@ -38,6 +38,7 @@ export * from './profileInput';
 export * from './profileInputMode';
 export * from './profileInputPurpose';
 export * from './profileInputTone';
+export * from './profileSuggestion';
 export * from './reply';
 export * from './replyInput';
 export * from './stats';

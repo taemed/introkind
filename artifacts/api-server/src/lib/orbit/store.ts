@@ -5,6 +5,7 @@ import {
   SaveProfileBody, CreateCampaignResponse, CreateContactResponse,
   DraftOutreachResponse, RecordReplyResponse, ExtractDocumentResponse,
   GetWorkspaceResponse,
+  SuggestDocumentProfileResponse,
 } from "@workspace/api-zod";
 
 export type Profile = z.infer<typeof SaveProfileBody> & { id: string };
@@ -14,7 +15,10 @@ export type Action = z.infer<typeof DraftOutreachResponse> & {
   leaseUntil?: string; leaseId?: string; completedAt?: string; providerId?: string;
 };
 export type Reply = z.infer<typeof RecordReplyResponse> & { providerId?: string };
-export type Document = z.infer<typeof ExtractDocumentResponse> & { objectPath: string };
+export type Document = z.infer<typeof ExtractDocumentResponse> & {
+  objectPath: string;
+  profileSuggestion?: z.infer<typeof SuggestDocumentProfileResponse>;
+};
 type Activity = { id: string; title: string; detail: string; kind: string; createdAt: string };
 export interface State {
   profile: Profile;

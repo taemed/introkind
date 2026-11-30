@@ -271,6 +271,17 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Document" }
+  /orbit/documents/{id}/profile:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: suggestDocumentProfile
+      responses:
+        "200":
+          description: Editable name, headline and bio grounded in this user's document
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProfileSuggestion" }
   /orbit/documents/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
@@ -522,6 +533,13 @@ components:
         status: { type: string }
         extractedText: { type: string }
         createdAt: { type: string }
+    ProfileSuggestion:
+      type: object
+      required: [name, headline, bio]
+      properties:
+        name: { type: string, maxLength: 120 }
+        headline: { type: string, maxLength: 240 }
+        bio: { type: string, maxLength: 4000 }
     UploadResult:
       type: object
       required: [document, uploadUrl]

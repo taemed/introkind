@@ -404,6 +404,15 @@ export interface DocumentInput {
   size: number;
 }
 
+export interface ProfileSuggestion {
+  /** @maxLength 120 */
+  name: string;
+  /** @maxLength 240 */
+  headline: string;
+  /** @maxLength 4000 */
+  bio: string;
+}
+
 export interface UploadResult {
   document: Document;
   uploadUrl: string;

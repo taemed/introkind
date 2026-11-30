@@ -14,6 +14,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { PageHeader, PageSkeleton, ErrorPanel, Panel } from "@/components/bits";
 import { Seg } from "@/components/campaign-form";
 import { DocumentUpload } from "@/components/document-upload";
+import { mergeDocumentProfile, type AutofilledProfile } from "@/lib/document-profile";
 import { useToast } from "@/hooks/use-toast";
 import { errMsg, useRefresh, useWorkspace, PURPOSE_LABEL } from "@/lib/orbit";
 
@@ -22,6 +23,9 @@ const TZS: string[] = (() => { try { return (Intl as unknown as { supportedValue
 export default function Settings() {
   const { data, isLoading, error, refetch } = useWorkspace();
   const [p, setP] = useState<ProfileInput | null>(null);
+  const profileRef = useRef<ProfileInput | null>(null);
+  const autofillRef = useRef<AutofilledProfile>({});
+  profileRef.current = p;
   const [liveOpen, setLiveOpen] = useState(false);
   const [ack, setAck] = useState(false);
   const [typed, setTyped] = useState("");
@@ -67,7 +71,15 @@ export default function Settings() {
             </div>
           </Panel>
           <Panel title="Documents">
-            <DocumentUpload documents={data.documents} onAdopt={(t) => { set("bio", t.slice(0, 15000)); toast({ title: "Copied into your bio", description: "Edit it, then save." }); }} />
+            <DocumentUpload documents={data.documents} onPrefill={(suggestion) => {
+              const latest = profileRef.current;
+              if (!latest) return;
+              const result = mergeDocumentProfile(latest, suggestion, autofillRef.current);
+              autofillRef.current = result.autofilled;
+              profileRef.current = result.profile;
+              setP(result.profile);
+              toast({ title: result.updated.length ? "Your profile is ready to review" : "Your existing profile was kept", description: result.updated.length ? "Document details filled the available fields. Review and edit, then save changes." : "Your handwritten details were not overwritten." });
+            }} />
           </Panel>
         </div>
 

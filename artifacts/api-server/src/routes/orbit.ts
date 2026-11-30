@@ -12,6 +12,7 @@ import { initialState, readState, mutate, workspace, activity, id, now, findCamp
 import { plan, research, draft } from "../lib/orbit/ai";
 import { googleConfigured, googleUrl, oauth, encrypt, hash, freeSlots } from "../lib/orbit/google";
 import { ingestReply, syncMail } from "../lib/orbit/worker";
+import { profileFromDocument } from "../lib/orbit/document-profile";
 
 export const orbitRouter = Router();
 const owner = (req: Request) => {
@@ -284,9 +285,28 @@ orbitRouter.post("/documents/:id/extract",async(req,res)=>{
   if(!text.trim())throw new HttpError(422,"No readable text found. Try a text-based PDF, DOCX or TXT file.");
   const result=await mutate(uid,t=>{
     const d=t.documents.find(d=>d.id===did);if(!d)throw new HttpError(404,"Document no longer exists.");
-    d.status="ready";d.extractedText=text.slice(0,15000);activity(t,"Document text is ready for review",d.name,"document");return d;
+    d.status="ready";d.extractedText=text.slice(0,15000);delete d.profileSuggestion;activity(t,"Document text is ready for review",d.name,"document");return d;
   });
   res.json(schemas.ExtractDocumentResponse.parse(result));
+});
+orbitRouter.post("/documents/:id/profile",async(req,res)=>{
+  const uid=owner(req),did=schemas.SuggestDocumentProfileParams.parse(req.params).id;
+  const suggestion=await bounded(`document-profile:${uid}:${did}`,async()=>{
+    const s=await readState(uid),doc=s.documents.find(d=>d.id===did);
+    if(!doc)throw new HttpError(404,"Document not found.");
+    if(doc.status!=="ready"||!doc.extractedText.trim())throw new HttpError(409,"Extract the document text before filling your profile.");
+    if(doc.profileSuggestion)return doc.profileSuggestion;
+    const result=await profileFromDocument(doc.extractedText);
+    return mutate(uid,t=>{
+      const current=t.documents.find(d=>d.id===did);
+      if(!current)throw new HttpError(404,"Document no longer exists.");
+      if(current.extractedText!==doc.extractedText)throw new HttpError(409,"This document changed while preparing your profile. Try again.");
+      current.profileSuggestion=result;
+      activity(t,"Profile details prepared from your document",doc.name,"profile");
+      return result;
+    });
+  });
+  res.json(schemas.SuggestDocumentProfileResponse.parse(suggestion));
 });
 orbitRouter.delete("/documents/:id",async(req,res)=>{
   const uid=owner(req),did=param(req),s=await readState(uid),doc=s.documents.find(d=>d.id===did);

@@ -24,7 +24,7 @@ A private, goal-driven networking prototype for finding relevant people and turn
 
 ## Product
 
-- Branching multiple-choice profile onboarding; documents optional.
+- Branching multiple-choice profile onboarding; documents optional. An uploaded document automatically prefills editable name, headline and bio fields rather than requiring manual copying. Unknown facts stay blank and existing user-written edits are preserved.
 - Goal campaigns with strategies, source-backed contact research, sample approval, personalization and follow-ups.
 - Manual approvals or Auto mode, with per-goal overrides, daily limits, exclusions, pause and an activity log.
 - Separate queued, running, confirmed-delivered, failed and uncertain states.

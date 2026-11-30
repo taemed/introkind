@@ -65,8 +65,15 @@ browser CORS and deletion using disposable fixtures. This intentionally writes
 and removes small test objects in the configured private bucket.
 
 PDF, DOCX and TXT files are limited to 5 MB and 10 documents per user. Uploads
-go directly to private object storage using signed URLs. Extracted background
-is shown for review; it is never silently turned into profile claims.
+go directly to private object storage using signed URLs. After extraction, the
+app generates document-grounded name, headline and bio suggestions and fills
+the editable onboarding draft automatically. The user reviews these before
+finishing onboarding; unknown facts stay blank. Existing handwritten edits
+are preserved when another document is used.
+
+Previously uploaded documents have a **Fill profile** action, so users do not
+need to reupload them. Onboarding saves the prefilled draft; Settings keeps
+changes editable until **Save changes** is selected.
 
 ## Verification performed
 

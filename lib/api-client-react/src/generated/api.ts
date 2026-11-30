@@ -45,6 +45,7 @@ import type {
   PairingResult,
   Profile,
   ProfileInput,
+  ProfileSuggestion,
   Reply,
   ReplyInput,
   UploadResult,
@@ -1987,6 +1988,74 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getExtractDocumentMutationOptions(options), queryClient);
+    }
+
+export const getSuggestDocumentProfileUrl = (id: string,) => {
+
+
+
+
+  return `/api/orbit/documents/${id}/profile`
+}
+
+export const suggestDocumentProfile = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<ProfileSuggestion> => {
+
+  return customFetch<ProfileSuggestion>(getSuggestDocumentProfileUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSuggestDocumentProfileMutationKey = () => ['suggestDocumentProfile'] as const;
+
+export const getSuggestDocumentProfileMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suggestDocumentProfile>>, TError,SuggestDocumentProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof suggestDocumentProfile>>, TError,SuggestDocumentProfileMutationVariables, TContext> => {
+
+const mutationKey = getSuggestDocumentProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suggestDocumentProfile>>, SuggestDocumentProfileMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  suggestDocumentProfile(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SuggestDocumentProfileMutationResult = NonNullable<Awaited<ReturnType<typeof suggestDocumentProfile>>>
+
+    export type SuggestDocumentProfileMutationError = ErrorType<unknown>
+    export type SuggestDocumentProfileMutationVariables = {id: string}
+
+    export const useSuggestDocumentProfile = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suggestDocumentProfile>>, TError,SuggestDocumentProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof suggestDocumentProfile>>,
+        TError,
+        SuggestDocumentProfileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSuggestDocumentProfileMutationOptions(options), queryClient);
     }
 
 export const getDeleteDocumentUrl = (id: string,) => {
