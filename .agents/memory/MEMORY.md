@@ -1,1 +1,2 @@
 - [LinkedIn integration scope](linkedin-scope.md) — research conclusions, accepted private-prototype risk, and controlled-test boundaries.
+- [Private-storage verification](storage-verification.md) — signed uploads alone do not verify server-side reads or extraction.

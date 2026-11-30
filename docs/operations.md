@@ -53,11 +53,16 @@ Calendar bookings recheck availability and use a deterministic event ID.
 
 ## Optional documents
 
-App Storage's default bucket setup failed twice with an internal provisioning
-error. The rest of onboarding works without it. Use the project's App Storage
-tool to establish a private bucket and its private object directory, then
-retry uploads. The server requires `PRIVATE_OBJECT_DIR` supplied by storage
-setup; do not substitute a local filesystem folder or database file bytes.
+Private App Storage is configured. Initial automatic provisioning failed;
+after manual bucket creation in App Storage, setup succeeded and populated the
+required configuration. The storage SDK is kept on the compatible major
+version for the provided Replit authentication template. Do not replace
+sidecar authentication with personal Google Cloud credentials.
+
+Run `pnpm --filter @workspace/api-server test:storage` to check signed upload,
+metadata and download access, TXT/PDF/DOCX extraction, anonymous-read protection,
+browser CORS and deletion using disposable fixtures. This intentionally writes
+and removes small test objects in the configured private bucket.
 
 PDF, DOCX and TXT files are limited to 5 MB and 10 documents per user. Uploads
 go directly to private object storage using signed URLs. Extracted background
@@ -73,4 +78,4 @@ is shown for review; it is never silently turned into profile claims.
 - Desktop public preview rendered without application errors.
 
 Not verified live: LinkedIn UI sending, a user's Google authorization, live
-emails, live meetings or document uploads while storage is unprovisioned.
+emails or live meetings.

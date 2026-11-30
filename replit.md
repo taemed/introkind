@@ -41,6 +41,6 @@ A private, goal-driven networking prototype for finding relevant people and turn
 - Every user record is owner-scoped. Row locks serialize state changes and queue claims.
 - LinkedIn passwords, cookies and session tokens are never collected. Stop on verification, restriction, premium gates or unknown UI; do not bypass them.
 - Calendar/Gmail are unavailable until Google OAuth credentials are configured and a user connects.
-- Optional document uploads require App Storage. Provisioning failed internally during initial setup; endpoints explicitly return 503 while unconfigured. No upload was falsely marked successful.
+- Optional document uploads use private App Storage. Signed uploads, authenticated downloads, PDF/DOCX/TXT extraction, anonymous-read protection, browser CORS and deletion have been verified. Run `pnpm --filter @workspace/api-server test:storage` for a storage round-trip check with disposable fixtures.
 - Signed-out example workspace is fictional and read-only, never copied into a user's real records.
 - This is a private prototype, not a production launch. Consult `docs/operations.md` before live tests.
