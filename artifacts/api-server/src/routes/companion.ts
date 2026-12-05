@@ -3,6 +3,8 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { join } from "node:path";
 import { ZipArchive } from "archiver";
 import { z } from "zod/v4";
+import { CompleteCompanionProfileImportBody } from "@workspace/api-zod";
+import { pendingProfileImport, profileImportView, completeProfileImport } from "../lib/orbit/linkedin-profile";
 import { pool } from "@workspace/db";
 import { hash } from "../lib/orbit/google";
 import { mutate, readState, ownerByDevice, findAction, findContact, HttpError, activity, now, id, confirmInstagramFirstSend } from "../lib/orbit/store";
@@ -90,6 +92,23 @@ companionRouter.post("/poll",async(req,res)=>{
     }
   }
   res.json(result);
+});
+companionRouter.post("/profile-import/request",async(req,res):Promise<void>=>{
+  const {uid,digest}=await device(req);
+  res.json(await mutate(uid,s=>{
+    pendingProfileImport(s,digest);
+    s.device!.lastSeen=now();
+    return profileImportView(s);
+  }));
+});
+companionRouter.post("/profile-import/result",async(req,res):Promise<void>=>{
+  const {uid,digest}=await device(req);
+  const input=CompleteCompanionProfileImportBody.parse(req.body);
+  res.json(await mutate(uid,s=>{
+    const result=completeProfileImport(s,digest,input);
+    if(input.status==="ready")activity(s,"LinkedIn profile details imported","Read-only import ready for review. Live sending and outreach permissions were not changed.","profile");
+    return result;
+  }));
 });
 companionRouter.post("/authorize/:id",async(req,res)=>{
   const {uid,digest}=await device(req),{leaseId}=z.object({leaseId:z.string()}).parse(req.body);

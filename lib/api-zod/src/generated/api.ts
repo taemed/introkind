@@ -8,6 +8,131 @@
 import * as zod from 'zod';
 
 
+export const getLinkedInProfileImportResponseSuggestionNameMax = 120;
+
+export const getLinkedInProfileImportResponseSuggestionHeadlineMax = 240;
+
+export const getLinkedInProfileImportResponseSuggestionBioMax = 4000;
+
+
+
+export const GetLinkedInProfileImportResponse = zod.object({
+  "paired": zod.boolean(),
+  "requestId": zod.string(),
+  "status": zod.enum(['none', 'pending', 'ready', 'failed', 'expired', 'revoked']),
+  "expiresAt": zod.string(),
+  "detail": zod.string(),
+  "sourceUrl": zod.string(),
+  "suggestion": zod.object({
+  "name": zod.string().max(getLinkedInProfileImportResponseSuggestionNameMax),
+  "headline": zod.string().max(getLinkedInProfileImportResponseSuggestionHeadlineMax),
+  "bio": zod.string().max(getLinkedInProfileImportResponseSuggestionBioMax)
+}).optional()
+})
+
+
+export const RequestLinkedInProfileImportBody = zod.object({
+  "consent": zod.literal(true)
+})
+
+export const requestLinkedInProfileImportResponseSuggestionNameMax = 120;
+
+export const requestLinkedInProfileImportResponseSuggestionHeadlineMax = 240;
+
+export const requestLinkedInProfileImportResponseSuggestionBioMax = 4000;
+
+
+
+export const RequestLinkedInProfileImportResponse = zod.object({
+  "paired": zod.boolean(),
+  "requestId": zod.string(),
+  "status": zod.enum(['none', 'pending', 'ready', 'failed', 'expired', 'revoked']),
+  "expiresAt": zod.string(),
+  "detail": zod.string(),
+  "sourceUrl": zod.string(),
+  "suggestion": zod.object({
+  "name": zod.string().max(requestLinkedInProfileImportResponseSuggestionNameMax),
+  "headline": zod.string().max(requestLinkedInProfileImportResponseSuggestionHeadlineMax),
+  "bio": zod.string().max(requestLinkedInProfileImportResponseSuggestionBioMax)
+}).optional()
+})
+
+
+export const CancelLinkedInProfileImportResponse = zod.void()
+
+
+export const getCompanionProfileImportResponseSuggestionNameMax = 120;
+
+export const getCompanionProfileImportResponseSuggestionHeadlineMax = 240;
+
+export const getCompanionProfileImportResponseSuggestionBioMax = 4000;
+
+
+
+export const GetCompanionProfileImportResponse = zod.object({
+  "paired": zod.boolean(),
+  "requestId": zod.string(),
+  "status": zod.enum(['none', 'pending', 'ready', 'failed', 'expired', 'revoked']),
+  "expiresAt": zod.string(),
+  "detail": zod.string(),
+  "sourceUrl": zod.string(),
+  "suggestion": zod.object({
+  "name": zod.string().max(getCompanionProfileImportResponseSuggestionNameMax),
+  "headline": zod.string().max(getCompanionProfileImportResponseSuggestionHeadlineMax),
+  "bio": zod.string().max(getCompanionProfileImportResponseSuggestionBioMax)
+}).optional()
+})
+
+
+export const completeCompanionProfileImportBodyRequestIdMax = 100;
+
+export const completeCompanionProfileImportBodyDetailMax = 500;
+
+export const completeCompanionProfileImportBodySourceUrlMax = 300;
+
+export const completeCompanionProfileImportBodySuggestionNameMax = 120;
+
+export const completeCompanionProfileImportBodySuggestionHeadlineMax = 240;
+
+export const completeCompanionProfileImportBodySuggestionBioMax = 4000;
+
+
+
+export const CompleteCompanionProfileImportBody = zod.object({
+  "requestId": zod.string().min(1).max(completeCompanionProfileImportBodyRequestIdMax),
+  "status": zod.enum(['ready', 'failed']),
+  "detail": zod.string().max(completeCompanionProfileImportBodyDetailMax),
+  "sourceUrl": zod.string().max(completeCompanionProfileImportBodySourceUrlMax).optional(),
+  "suggestion": zod.object({
+  "name": zod.string().max(completeCompanionProfileImportBodySuggestionNameMax),
+  "headline": zod.string().max(completeCompanionProfileImportBodySuggestionHeadlineMax),
+  "bio": zod.string().max(completeCompanionProfileImportBodySuggestionBioMax)
+}).optional()
+})
+
+export const completeCompanionProfileImportResponseSuggestionNameMax = 120;
+
+export const completeCompanionProfileImportResponseSuggestionHeadlineMax = 240;
+
+export const completeCompanionProfileImportResponseSuggestionBioMax = 4000;
+
+
+
+export const CompleteCompanionProfileImportResponse = zod.object({
+  "paired": zod.boolean(),
+  "requestId": zod.string(),
+  "status": zod.enum(['none', 'pending', 'ready', 'failed', 'expired', 'revoked']),
+  "expiresAt": zod.string(),
+  "detail": zod.string(),
+  "sourceUrl": zod.string(),
+  "suggestion": zod.object({
+  "name": zod.string().max(completeCompanionProfileImportResponseSuggestionNameMax),
+  "headline": zod.string().max(completeCompanionProfileImportResponseSuggestionHeadlineMax),
+  "bio": zod.string().max(completeCompanionProfileImportResponseSuggestionBioMax)
+}).optional()
+})
+
+
 export const getJourneyResponseDelegationInstagramDefault = false;
 export const getJourneyResponseDelegationWorkdaysItemMin = 0;
 export const getJourneyResponseDelegationWorkdaysItemMax = 6;

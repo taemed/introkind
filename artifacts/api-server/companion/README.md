@@ -1,5 +1,29 @@
 # Introkind private companion
 
+## Read-only onboarding profile import (0.4.0)
+
+1. In onboarding's Background step, download and unzip this companion, then load
+   it in desktop Chrome. Reload it if you had an older version.
+2. Generate a pairing code in onboarding and enter the app HTTPS origin and code
+   in the extension popup. Pairing alone does not verify a LinkedIn account.
+3. In Introkind, choose **Read my LinkedIn profile**. This authorizes one read
+   for ten minutes, only by the currently paired browser.
+4. Sign into LinkedIn directly and open **Me → View profile**. In the extension
+   popup choose **Import my LinkedIn profile**, then return to Introkind.
+5. Review the editable name, headline and biography. Visible About, experience
+   and education are included where readable. Missing details stay blank;
+   handwritten fields are not replaced.
+
+This does not require Start, enable live sending or change any outreach
+permission. It reads visible DOM only after verifying own-profile edit controls.
+Another person's profile, ambiguous markup, verification or restriction stops
+the read. Cancel, expiry, revocation or changing the paired device invalidates
+the request. Mobile users can skip this and use a document or manual entry.
+Only synthetic offline fixtures have been verified; live LinkedIn markup is
+not yet verified. Do not claim an approved LinkedIn OAuth integration.
+
+## Outreach setup
+
 1. Visit `chrome://extensions`, enable Developer mode and choose **Load unpacked**.
 2. Select this extracted directory.
 3. Open Introkind → Connections → create a one-use pairing code.

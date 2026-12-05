@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { errMsg, toggleToken, tokens, useRefresh, useWorkspace, PURPOSE_LABEL, DEFAULT_DELEGATION } from "@/lib/orbit";
 import { DelegationSettings } from "@/components/delegation-settings";
 import { mergeDocumentProfile, type AutofilledProfile } from "@/lib/document-profile";
+import { LinkedInProfileImport } from "@/components/linkedin-profile-import";
 
 type Purpose = ProfileInput["purpose"];
 const BRANCH: Record<Purpose, { stageQ: string; stages: string[]; rolesQ: string; roles: string[] }> = {
@@ -28,7 +29,7 @@ const BRANCH: Record<Purpose, { stageQ: string; stages: string[]; rolesQ: string
 };
 const INDUSTRIES = ["AI and software", "Climate", "Fintech", "Health", "Consumer", "Developer tools", "Education", "Hardware"];
 const GEO = ["Remote", "San Francisco Bay Area", "New York", "London", "Berlin", "Bangalore", "Toronto"];
-const STEPS = ["Purpose", "Situation", "Focus", "Document", "You", "Autonomy", "Review"];
+const STEPS = ["Purpose", "Situation", "Focus", "Background", "You", "Autonomy", "Review"];
 
 export default function Onboarding() {
   const { data, isLoading, error, refetch } = useWorkspace();
@@ -37,6 +38,8 @@ export default function Onboarding() {
   const [p, setP] = useState<ProfileInput | null>(null);
   const [documentBusy, setDocumentBusy] = useState(false);
   const [profilePrefilled, setProfilePrefilled] = useState(false);
+  const [profileSource, setProfileSource] = useState("your document");
+  const [linkedinAppliedId, setLinkedinAppliedId] = useState("");
   const profileRef = useRef<ProfileInput | null>(null);
   const autofillRef = useRef<AutofilledProfile>({});
   profileRef.current = p;
@@ -45,7 +48,7 @@ export default function Onboarding() {
   const queryClient = useQueryClient();
   const refresh = useRefresh();
   const { toast } = useToast();
-  const prefillProfile = async (suggestion: ProfileSuggestion) => {
+  const prefillProfile = async (suggestion: ProfileSuggestion, source = "your document") => {
     const latest = profileRef.current;
     if (!latest) return;
     const result = mergeDocumentProfile(latest, suggestion, autofillRef.current);
@@ -53,6 +56,7 @@ export default function Onboarding() {
     profileRef.current = result.profile;
     setP(result.profile);
     setProfilePrefilled(true);
+    setProfileSource(source);
     try {
       await save.mutateAsync({ data: result.profile });
       refresh();
@@ -131,12 +135,17 @@ export default function Onboarding() {
             </Q>
           )}
           {step === 3 && (
-            <Q title="Have a resume or deck handy?" sub="Optional. Upload it and Introkind will fill your name, headline and bio from the document. Review and edit the details next; anything we can't identify stays blank.">
-              <DocumentUpload documents={data.documents} onPrefill={prefillProfile} onBusyChange={setDocumentBusy} />
+            <Q title="Start with your LinkedIn profile" sub="Connect your own profile to fill in your background, upload a document, or continue and enter your details yourself. Everything stays editable.">
+              <LinkedInProfileImport key={data.profile.id} ownerId={data.profile.id} appliedRequestId={linkedinAppliedId} onPrefill={async (suggestion, requestId) => {
+                setLinkedinAppliedId(requestId);
+                await prefillProfile(suggestion, "your LinkedIn profile");
+              }} />
+              <h2 className="mb-3 mt-8 font-display text-2xl">Or upload a resume or deck</h2>
+              <DocumentUpload documents={data.documents} onPrefill={suggestion => prefillProfile(suggestion)} onBusyChange={setDocumentBusy} />
             </Q>
           )}
           {step === 4 && (
-            <Q title={profilePrefilled ? "Review your profile" : "How should Introkind introduce you?"} sub={profilePrefilled ? "These details were prepared from your document. Edit anything, and fill any details we couldn't identify." : "Only what's true. Upload a document in the previous step to fill these fields automatically."}>
+            <Q title={profilePrefilled ? "Review your profile" : "How should Introkind introduce you?"} sub={profilePrefilled ? `These details were prepared from ${profileSource}. Edit anything, and fill any details we couldn't identify.` : "Only what's true. Connect LinkedIn or upload a document in the previous step to fill these fields automatically."}>
               <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <F label="Name"><Input value={p.name} maxLength={120} onChange={(e) => set("name", e.target.value)} data-testid="input-name" /></F>

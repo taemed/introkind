@@ -17,6 +17,16 @@ preparation; keep live tests off until a recipient and exact message are
 explicitly approved. Never bypass verification or account restrictions.
 An untested browser integration must be described as untested.
 
+Onboarding profile import must remain separate from outreach authorization.
+Connecting a browser or importing a profile is not consent to send messages.
+
+**Why:** The user asked for connecting LinkedIn during onboarding to read their
+information, not to begin outreach as a side effect.
+
+**How to apply:** Allow read-only setup while outreach is paused. Ask separately
+for live outreach permissions and keep profile details editable rather than
+treating imported text as approved message content.
+
 Research found no established public partnership route for autonomous
 connection/message outreach. HeyReach's presence in an integration catalog is
 not evidence of LinkedIn approval; its own materials acknowledge the absence

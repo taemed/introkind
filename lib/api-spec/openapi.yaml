@@ -6,6 +6,55 @@ info:
 servers:
   - url: /api
 paths:
+  /orbit/linkedin/profile-import:
+    get:
+      operationId: getLinkedInProfileImport
+      responses:
+        "200":
+          description: Owner-private read-only profile import status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkedInProfileImport" }
+    post:
+      operationId: requestLinkedInProfileImport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LinkedInProfileConsent" }
+      responses:
+        "201":
+          description: Short-lived import request bound to the paired browser
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkedInProfileImport" }
+    delete:
+      operationId: cancelLinkedInProfileImport
+      responses:
+        "204": { description: Profile import cancelled }
+  /orbit/companion/profile-import/request:
+    post:
+      operationId: getCompanionProfileImport
+      responses:
+        "200":
+          description: Explicitly requested import for the authenticated companion
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkedInProfileImport" }
+  /orbit/companion/profile-import/result:
+    post:
+      operationId: completeCompanionProfileImport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LinkedInProfileResult" }
+      responses:
+        "200":
+          description: Read-only profile details ready for owner review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkedInProfileImport" }
   /orbit/journey:
     get:
       operationId: getJourney
@@ -340,6 +389,31 @@ paths:
         "204": { description: Device access revoked }
 components:
   schemas:
+    LinkedInProfileConsent:
+      type: object
+      required: [consent]
+      properties:
+        consent: { type: boolean, enum: [true] }
+    LinkedInProfileResult:
+      type: object
+      required: [requestId, status, detail]
+      properties:
+        requestId: { type: string, minLength: 1, maxLength: 100 }
+        status: { type: string, enum: [ready, failed] }
+        detail: { type: string, maxLength: 500 }
+        sourceUrl: { type: string, maxLength: 300 }
+        suggestion: { $ref: "#/components/schemas/ProfileSuggestion" }
+    LinkedInProfileImport:
+      type: object
+      required: [paired, requestId, status, expiresAt, detail, sourceUrl]
+      properties:
+        paired: { type: boolean }
+        requestId: { type: string }
+        status: { type: string, enum: [none, pending, ready, failed, expired, revoked] }
+        expiresAt: { type: string }
+        detail: { type: string }
+        sourceUrl: { type: string }
+        suggestion: { $ref: "#/components/schemas/ProfileSuggestion" }
     Delegation:
       type: object
       required: [approved, email, linkedin, scheduling, workdays, startHour, endHour, durationMinutes, noticeHours, bufferMinutes, dailyAiTokens, dailyToolCalls]

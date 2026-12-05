@@ -5,6 +5,63 @@
  * Orbit private networking agent
  * OpenAPI spec version: 1.0.0
  */
+export interface LinkedInProfileConsent {
+  consent: true;
+}
+
+export type LinkedInProfileResultStatus = typeof LinkedInProfileResultStatus[keyof typeof LinkedInProfileResultStatus];
+
+
+export const LinkedInProfileResultStatus = {
+  ready: 'ready',
+  failed: 'failed',
+} as const;
+
+export interface ProfileSuggestion {
+  /** @maxLength 120 */
+  name: string;
+  /** @maxLength 240 */
+  headline: string;
+  /** @maxLength 4000 */
+  bio: string;
+}
+
+export interface LinkedInProfileResult {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  requestId: string;
+  status: LinkedInProfileResultStatus;
+  /** @maxLength 500 */
+  detail: string;
+  /** @maxLength 300 */
+  sourceUrl?: string;
+  suggestion?: ProfileSuggestion;
+}
+
+export type LinkedInProfileImportStatus = typeof LinkedInProfileImportStatus[keyof typeof LinkedInProfileImportStatus];
+
+
+export const LinkedInProfileImportStatus = {
+  none: 'none',
+  pending: 'pending',
+  ready: 'ready',
+  failed: 'failed',
+  expired: 'expired',
+  revoked: 'revoked',
+} as const;
+
+export interface LinkedInProfileImport {
+  paired: boolean;
+  requestId: string;
+  status: LinkedInProfileImportStatus;
+  expiresAt: string;
+  detail: string;
+  sourceUrl: string;
+  suggestion?: ProfileSuggestion;
+}
+
 export type DelegationDurationMinutes = typeof DelegationDurationMinutes[keyof typeof DelegationDurationMinutes];
 
 
@@ -588,15 +645,6 @@ export interface DocumentInput {
      * @maximum 5242880
      */
   size: number;
-}
-
-export interface ProfileSuggestion {
-  /** @maxLength 120 */
-  name: string;
-  /** @maxLength 240 */
-  headline: string;
-  /** @maxLength 4000 */
-  bio: string;
 }
 
 export interface UploadResult {

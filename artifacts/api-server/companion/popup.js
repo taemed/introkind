@@ -1,4 +1,17 @@
+import { readOwnLinkedInProfile } from "./linkedin-profile.js";
+
 const el=id=>document.getElementById(id);
+async function profileApi(path, body = {}) {
+  const s=await chrome.storage.local.get(["origin","token"]);
+  if(!s.origin||!s.token)throw new Error("Pair the companion with your Introkind account first.");
+  const r=await fetch(`${s.origin}/api/orbit/companion/profile-import/${path}`,{
+    method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",Authorization:`Bearer ${s.token}`},
+    body:JSON.stringify(body),signal:AbortSignal.timeout(30000),
+  });
+  const result=await r.json();
+  if(!r.ok)throw new Error(result.error||"Profile import failed.");
+  return result;
+}
 async function show(){
   const s=await chrome.storage.local.get(["origin","token","running","status"]);
   el("pair").style.display=s.token?"none":"block";
@@ -23,6 +36,26 @@ el("pair").addEventListener("submit",async e=>{
   }catch(e){el("status").textContent=e.message;}finally{el("pairButton").disabled=false;}
 });
 el("start").onclick=async()=>{await chrome.storage.local.set({running:true,status:"Starting. Only approved, enabled actions will execute."});await chrome.runtime.sendMessage({type:"start"});await show();};
+el("importProfile").onclick=async()=>{
+  el("importProfile").disabled=true;
+  let pending;
+  try{
+    pending=await profileApi("request");
+    const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+    if(!tab?.id||!/^https:\/\/www\.linkedin\.com\/in\/[^/?#]+\/?(?:[?#].*)?$/.test(tab.url||""))
+      throw new Error("Open your own LinkedIn profile using Me → View profile, then reopen this popup.");
+    const result=await chrome.scripting.executeScript({target:{tabId:tab.id},func:readOwnLinkedInProfile});
+    const profile=result[0]?.result;
+    if(!profile?.suggestion?.name)throw new Error("Your own profile could not be read. Nothing was imported.");
+    if(Date.now()>=Date.parse(pending.expiresAt))throw new Error("Import permission expired. Request a new import in Introkind.");
+    await profileApi("result",{requestId:pending.requestId,status:"ready",detail:"Read-only profile import.",...profile});
+    await chrome.storage.local.set({status:"Profile imported. Return to Introkind to review and edit your details. Outreach has not been enabled."});
+  }catch(e){
+    const detail=String(e.message||"Profile import failed.").slice(0,500);
+    if(pending?.requestId)await profileApi("result",{requestId:pending.requestId,status:"failed",detail}).catch(()=>{});
+    await chrome.storage.local.set({status:detail});
+  }finally{el("importProfile").disabled=false;await show();}
+};
 el("stop").onclick=async()=>{await chrome.storage.local.set({running:false,status:"Paused. An already clicked send may still complete."});await show();};
 el("forget").onclick=async()=>{await chrome.storage.local.remove(["token","origin"]);await chrome.storage.local.set({running:false,status:"Pairing forgotten. Revoke the device in Introkind Connections too."});await show();};
 el("instagram").onclick=async()=>{

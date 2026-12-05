@@ -10,6 +10,7 @@ A private, goal-driven networking prototype for finding relevant people and turn
 - `pnpm --filter @workspace/api-server test` — queue safeguards, suppression, data isolation
 - `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-concierge.mjs` — offline concierge rendering checks
 - `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-instagram.mjs` — offline Instagram forms and first-send approval rendering
+- `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-linkedin-profile.mjs` — offline onboarding import rendering and preservation of handwritten fields
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate clients and validation
 - `pnpm --filter @workspace/db run push` — development schema only
 - Workflows supply `PORT` and frontend `BASE_PATH`. Do not hardcode ports or start duplicate servers.
@@ -26,7 +27,7 @@ A private, goal-driven networking prototype for finding relevant people and turn
 
 ## Product
 
-- Branching multiple-choice profile onboarding; documents optional. An uploaded document automatically prefills editable name, headline and bio fields rather than requiring manual copying. Unknown facts stay blank and existing user-written edits are preserved.
+- Branching multiple-choice profile onboarding; LinkedIn and documents optional. The Background step can pair Chrome companion 0.4.0 and request a short-lived, read-only own-profile import. LinkedIn details or an uploaded document prefill editable name, headline and bio fields. Unknown facts stay blank and existing user-written edits are preserved.
 - Goal campaigns with strategies, source-backed contact research, sample approval, personalization and follow-ups.
 - Manual approvals or Auto mode, with per-goal overrides, daily limits, exclusions, pause and an activity log.
 - Product direction: a fully integrated personal networking agent that uses the user's information and life goals to arrange relevant conversations, rather than just generating outreach text.

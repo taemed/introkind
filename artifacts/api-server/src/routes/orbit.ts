@@ -10,6 +10,7 @@ import mammoth from "mammoth";
 import { logger } from "../lib/logger";
 import { initialState, readState, mutate, workspace, activity, id, now, findCampaign, findContact, findAction, cancelContactQueue, HttpError, publicAction, approveInstagramFirstSend, confirmInstagramFirstSend, revokeInstagramConsent } from "../lib/orbit/store";
 import { instagramIdentity } from "../lib/orbit/instagram";
+import { profileImportView, requestProfileImport } from "../lib/orbit/linkedin-profile";
 import { applyFreeLimits, hasFreeGoalCapacity } from "../lib/orbit/free-plan";
 import { instagramSyncDetail } from "../lib/orbit/instagram-sync";
 import { plan, research, draft } from "../lib/orbit/ai";
@@ -73,6 +74,17 @@ orbitRouter.get("/connections/google/callback",async(req,res)=>{
   res.redirect("/connections?connected=google");
 });
 orbitRouter.use((req,_res,next)=>{owner(req);next();});
+orbitRouter.get("/linkedin/profile-import",async(req,res):Promise<void>=>{
+  res.json(profileImportView(await readState(owner(req))));
+});
+orbitRouter.post("/linkedin/profile-import",async(req,res):Promise<void>=>{
+  schemas.RequestLinkedInProfileImportBody.parse(req.body);
+  res.status(201).json(await mutate(owner(req),s=>requestProfileImport(s)));
+});
+orbitRouter.delete("/linkedin/profile-import",async(req,res):Promise<void>=>{
+  await mutate(owner(req),s=>{delete s.linkedinImport;});
+  res.sendStatus(204);
+});
 orbitRouter.get("/journey",async(req,res)=>{
   const result=await mutate(owner(req),s=>{reminders(s);return journey(s);});
   res.json(result);
@@ -399,7 +411,7 @@ orbitRouter.post("/companion/pairing",async(req,res)=>{
   res.status(201).json({code,expiresAt,downloadUrl:"/api/orbit/companion/download.zip"});
 });
 orbitRouter.delete("/companion/pairing",async(req,res)=>{
-  await mutate(owner(req),s=>{delete s.device;delete s.pairing;activity(s,"Browser companion revoked","Future actions cannot be claimed. Already dispatched actions may finish.","connection");});res.sendStatus(204);
+  await mutate(owner(req),s=>{delete s.device;delete s.pairing;delete s.linkedinImport;activity(s,"Browser companion revoked","Future actions cannot be claimed. Already dispatched actions may finish.","connection");});res.sendStatus(204);
 });
 export const orbitErrors:ErrorRequestHandler=(err,_req,res,_next)=>{
   if(err instanceof z.ZodError){res.status(400).json({error:err.issues.map(i=>`${i.path.join(".")}: ${i.message}`).join("; ")});return;}

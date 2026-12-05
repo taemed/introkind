@@ -41,6 +41,9 @@ import type {
   DraftInput,
   HealthStatus,
   Journey,
+  LinkedInProfileConsent,
+  LinkedInProfileImport,
+  LinkedInProfileResult,
   MeetingInput,
   MessageResult,
   PairingResult,
@@ -80,6 +83,401 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetLinkedInProfileImportUrl = () => {
+
+
+
+
+  return `/api/orbit/linkedin/profile-import`
+}
+
+export const getLinkedInProfileImport = async ( options?: Parameters<typeof customFetch>[1]): Promise<LinkedInProfileImport> => {
+
+  return customFetch<LinkedInProfileImport>(getGetLinkedInProfileImportUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLinkedInProfileImportQueryKey = () => {
+    return [
+    `/api/orbit/linkedin/profile-import`
+    ] as const;
+    }
+
+
+export const getGetLinkedInProfileImportQueryOptions = <TData = Awaited<ReturnType<typeof getLinkedInProfileImport>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLinkedInProfileImport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLinkedInProfileImportQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLinkedInProfileImport>>> = ({ signal }) => getLinkedInProfileImport({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLinkedInProfileImport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetLinkedInProfileImportQueryResult = NonNullable<Awaited<ReturnType<typeof getLinkedInProfileImport>>>
+export type GetLinkedInProfileImportQueryError = ErrorType<unknown>
+
+
+export function useGetLinkedInProfileImport<TData = Awaited<ReturnType<typeof getLinkedInProfileImport>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLinkedInProfileImport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLinkedInProfileImport>>,
+          TError,
+          Awaited<ReturnType<typeof getLinkedInProfileImport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLinkedInProfileImport<TData = Awaited<ReturnType<typeof getLinkedInProfileImport>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLinkedInProfileImport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLinkedInProfileImport>>,
+          TError,
+          Awaited<ReturnType<typeof getLinkedInProfileImport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLinkedInProfileImport<TData = Awaited<ReturnType<typeof getLinkedInProfileImport>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLinkedInProfileImport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetLinkedInProfileImport<TData = Awaited<ReturnType<typeof getLinkedInProfileImport>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLinkedInProfileImport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetLinkedInProfileImportQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestLinkedInProfileImportUrl = () => {
+
+
+
+
+  return `/api/orbit/linkedin/profile-import`
+}
+
+export const requestLinkedInProfileImport = async (linkedInProfileConsent: LinkedInProfileConsent, options?: Parameters<typeof customFetch>[1]): Promise<LinkedInProfileImport> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LinkedInProfileImport>(getRequestLinkedInProfileImportUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(linkedInProfileConsent)
+  }
+);}
+
+
+
+
+
+export const getRequestLinkedInProfileImportMutationKey = () => ['requestLinkedInProfileImport'] as const;
+
+export const getRequestLinkedInProfileImportMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestLinkedInProfileImport>>, TError,RequestLinkedInProfileImportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestLinkedInProfileImport>>, TError,RequestLinkedInProfileImportMutationVariables, TContext> => {
+
+const mutationKey = getRequestLinkedInProfileImportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestLinkedInProfileImport>>, RequestLinkedInProfileImportMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestLinkedInProfileImport(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestLinkedInProfileImportMutationResult = NonNullable<Awaited<ReturnType<typeof requestLinkedInProfileImport>>>
+    export type RequestLinkedInProfileImportMutationBody = BodyType<LinkedInProfileConsent>
+    export type RequestLinkedInProfileImportMutationError = ErrorType<unknown>
+    export type RequestLinkedInProfileImportMutationVariables = {data: BodyType<LinkedInProfileConsent>}
+
+    export const useRequestLinkedInProfileImport = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestLinkedInProfileImport>>, TError,RequestLinkedInProfileImportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestLinkedInProfileImport>>,
+        TError,
+        RequestLinkedInProfileImportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestLinkedInProfileImportMutationOptions(options), queryClient);
+    }
+
+export const getCancelLinkedInProfileImportUrl = () => {
+
+
+
+
+  return `/api/orbit/linkedin/profile-import`
+}
+
+export const cancelLinkedInProfileImport = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getCancelLinkedInProfileImportUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelLinkedInProfileImportMutationKey = () => ['cancelLinkedInProfileImport'] as const;
+
+export const getCancelLinkedInProfileImportMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelLinkedInProfileImport>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelLinkedInProfileImport>>, TError,void, TContext> => {
+
+const mutationKey = getCancelLinkedInProfileImportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelLinkedInProfileImport>>, void> = () => {
+
+
+          return  cancelLinkedInProfileImport(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelLinkedInProfileImportMutationResult = NonNullable<Awaited<ReturnType<typeof cancelLinkedInProfileImport>>>
+
+    export type CancelLinkedInProfileImportMutationError = ErrorType<unknown>
+
+
+    export const useCancelLinkedInProfileImport = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelLinkedInProfileImport>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelLinkedInProfileImport>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCancelLinkedInProfileImportMutationOptions(options), queryClient);
+    }
+
+export const getGetCompanionProfileImportUrl = () => {
+
+
+
+
+  return `/api/orbit/companion/profile-import/request`
+}
+
+export const getCompanionProfileImport = async ( options?: Parameters<typeof customFetch>[1]): Promise<LinkedInProfileImport> => {
+
+  return customFetch<LinkedInProfileImport>(getGetCompanionProfileImportUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCompanionProfileImportMutationKey = () => ['getCompanionProfileImport'] as const;
+
+export const getGetCompanionProfileImportMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getCompanionProfileImport>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getCompanionProfileImport>>, TError,void, TContext> => {
+
+const mutationKey = getGetCompanionProfileImportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getCompanionProfileImport>>, void> = () => {
+
+
+          return  getCompanionProfileImport(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetCompanionProfileImportMutationResult = NonNullable<Awaited<ReturnType<typeof getCompanionProfileImport>>>
+
+    export type GetCompanionProfileImportMutationError = ErrorType<unknown>
+
+
+    export const useGetCompanionProfileImport = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getCompanionProfileImport>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof getCompanionProfileImport>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getGetCompanionProfileImportMutationOptions(options), queryClient);
+    }
+
+export const getCompleteCompanionProfileImportUrl = () => {
+
+
+
+
+  return `/api/orbit/companion/profile-import/result`
+}
+
+export const completeCompanionProfileImport = async (linkedInProfileResult: LinkedInProfileResult, options?: Parameters<typeof customFetch>[1]): Promise<LinkedInProfileImport> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LinkedInProfileImport>(getCompleteCompanionProfileImportUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(linkedInProfileResult)
+  }
+);}
+
+
+
+
+
+export const getCompleteCompanionProfileImportMutationKey = () => ['completeCompanionProfileImport'] as const;
+
+export const getCompleteCompanionProfileImportMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeCompanionProfileImport>>, TError,CompleteCompanionProfileImportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeCompanionProfileImport>>, TError,CompleteCompanionProfileImportMutationVariables, TContext> => {
+
+const mutationKey = getCompleteCompanionProfileImportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeCompanionProfileImport>>, CompleteCompanionProfileImportMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  completeCompanionProfileImport(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteCompanionProfileImportMutationResult = NonNullable<Awaited<ReturnType<typeof completeCompanionProfileImport>>>
+    export type CompleteCompanionProfileImportMutationBody = BodyType<LinkedInProfileResult>
+    export type CompleteCompanionProfileImportMutationError = ErrorType<unknown>
+    export type CompleteCompanionProfileImportMutationVariables = {data: BodyType<LinkedInProfileResult>}
+
+    export const useCompleteCompanionProfileImport = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeCompanionProfileImport>>, TError,CompleteCompanionProfileImportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeCompanionProfileImport>>,
+        TError,
+        CompleteCompanionProfileImportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteCompanionProfileImportMutationOptions(options), queryClient);
+    }
 
 export const getGetJourneyUrl = () => {
 
