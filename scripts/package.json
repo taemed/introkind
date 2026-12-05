@@ -10,5 +10,11 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "tsx": "catalog:"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@google/genai": "^3.7.0",
+    "@workspace/integrations-openai-ai-server": "workspace:*",
+    "openai": "^6.49.0"
   }
 }

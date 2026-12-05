@@ -1,3 +1,4 @@
 - [LinkedIn integration scope](linkedin-scope.md) — research conclusions, accepted private-prototype risk, and controlled-test boundaries.
 - [Private-storage verification](storage-verification.md) — signed uploads alone do not verify server-side reads or extraction.
 - [Cost-based pricing](pricing.md) — USD subscriptions must be grounded in inference costs; cheaper Starter/Pro and Ultra around $60.
+- [Research evidence quality](research-verification.md) — source retrieval and valid JSON do not prove a real, current, relevant networking contact.

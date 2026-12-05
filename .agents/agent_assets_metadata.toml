@@ -1,0 +1,30 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "CFy_VHPRh1RRV9UB_TTuF"
+uri = "file://generated-artifacts/orbit-model-benchmark/report.html"
+type = "html"
+title = "Orbit — model cost and quality benchmark"
+description = "Six models, 120 drafts and six research calls; costs, latency, safety findings and a recommended provider strategy."
+logical_id = "a51acd9c-7c85-4d99-9fe2-04ea5d708fd7"
+content_hash = "sha256:ddaebcb5432f19329124e342a47c8d323bda3f6679a6a2e4ab07a325053ce4a5"
+size = 32367
+mtime_ms = 1796467752599
+storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:114f2524-d39d-4458-8bb8-f84a37c72121/a51acd9c-7c85-4d99-9fe2-04ea5d708fd7/d3dd6c2c-df46-4da2-b6a0-8952eb274872"
+storage_version_token = "1796467763957982"
+content_type = "text/html"
+
+[[outputs]]
+id = "GnB6Xc-eEo7dPohLwAXLz"
+uri = "file://generated-artifacts/orbit-model-benchmark/results.json"
+type = "unspecified"
+title = "Benchmark evidence and usage ledger"
+description = "Per-request tokens, costs, timing, model responses and the $5 spending ledger. Synthetic profiles only."
+logical_id = "c1675cce-f851-41ef-86cf-eba14ce07296"
+content_hash = "sha256:5c2be008c04ead414ad3aa9882fd228e94a982590e0b3b7e761638c9bba4af66"
+size = 255495
+mtime_ms = 1796467548104
+storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:114f2524-d39d-4458-8bb8-f84a37c72121/c1675cce-f851-41ef-86cf-eba14ce07296/9a462f6a-1b6e-47e1-adff-32b2c8dc7f8c"
+storage_version_token = "1796467764632246"
+content_type = "application/octet-stream"
