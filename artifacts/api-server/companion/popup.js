@@ -9,7 +9,9 @@ async function profileApi(path, body = {}) {
     method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",Authorization:`Bearer ${s.token}`},
     body:JSON.stringify(body),signal:AbortSignal.timeout(30000),
   });
-  const result=await r.json();
+  const result=await r.json().catch(()=>null);
+  if(!result)throw new Error(`The paired app did not return a valid API response. Check that its address matches the app open in your browser: ${s.origin}`);
+  if(r.status===409)throw new Error(`${result.error||"No active import permission."} In ${s.origin}, open onboarding's Background step and click Read my LinkedIn profile first. A request in a different app or preview will not authorize this pairing.`);
   if(!r.ok)throw new Error(result.error||"Profile import failed.");
   return result;
 }
@@ -37,15 +39,16 @@ async function show(){
 el("pair").addEventListener("submit",async e=>{
   e.preventDefault();el("pairButton").disabled=true;
   try{
+    await chrome.storage.local.set({status:"Pairing with your Introkind app…"});
     const url=new URL(el("origin").value);
     if(url.protocol!=="https:"||url.username||url.password)throw new Error("Use your Introkind app's HTTPS origin, with no username or password.");
     const granted=await chrome.permissions.request({origins:[`${url.origin}/*`]});
     if(!granted)throw new Error("Permission to connect to your Introkind app was declined.");
     const r=await fetch(`${url.origin}/api/orbit/companion/pair`,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"omit",body:JSON.stringify({code:el("code").value.trim().toUpperCase()})});
     const data=await r.json();if(!r.ok)throw new Error(data.error||"Pairing failed.");
-    await chrome.storage.local.set({origin:url.origin,token:data.token,running:false,status:"Paired. Sign into each enabled platform directly, then click Start."});
+    await chrome.storage.local.set({origin:url.origin,token:data.token,running:false,status:"Paired. For profile import, first click Read my LinkedIn profile in this app's onboarding Background step, then open your own LinkedIn profile and choose Import my LinkedIn profile here. Leave outreach paused."});
     el("code").value="";await show();
-  }catch(e){el("status").textContent=e.message;}finally{el("pairButton").disabled=false;}
+  }catch(e){await chrome.storage.local.set({status:`Pairing failed: ${e.message||"Could not connect to the app."}`});}finally{el("pairButton").disabled=false;await show();}
 });
 el("start").onclick=async()=>{await chrome.storage.local.set({running:true,status:"Starting. Only approved, enabled actions will execute."});await chrome.runtime.sendMessage({type:"start"});await show();};
 el("readNetwork").onclick=async()=>{
@@ -73,7 +76,11 @@ el("importProfile").onclick=async()=>{
   el("importProfile").disabled=true;
   let pending;
   try{
+    await chrome.storage.local.set({status:"Checking profile-import permission with your paired Introkind app…"});
     pending=await profileApi("request");
+    if(pending.status!=="pending"||!pending.requestId||!Number.isFinite(Date.parse(pending.expiresAt))||Date.now()>=Date.parse(pending.expiresAt))
+      throw new Error("The app did not provide active import permission. Return to the paired app's onboarding Background step and request a new read.");
+    await chrome.storage.local.set({status:"Permission received. Checking the active LinkedIn profile…"});
     const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
     if(!tab?.id||!/^https:\/\/www\.linkedin\.com\/in\/[^/?#]+\/?(?:[?#].*)?$/.test(tab.url||""))
       throw new Error("Open your own LinkedIn profile using Me → View profile, then reopen this popup.");
@@ -81,7 +88,9 @@ el("importProfile").onclick=async()=>{
     const profile=result[0]?.result;
     if(!profile?.suggestion?.name)throw new Error("Your own profile could not be read. Nothing was imported.");
     if(Date.now()>=Date.parse(pending.expiresAt))throw new Error("Import permission expired. Request a new import in Introkind.");
-    await profileApi("result",{requestId:pending.requestId,status:"ready",detail:"Read-only profile import.",...profile});
+    await chrome.storage.local.set({status:"Profile read. Sending your details back to the paired Introkind app…"});
+    const saved=await profileApi("result",{requestId:pending.requestId,status:"ready",detail:"Read-only profile import.",...profile});
+    if(saved.status!=="ready"||saved.requestId!==pending.requestId)throw new Error("The app did not confirm this import. Return to the paired app and check its import status before trying again.");
     await chrome.storage.local.set({status:"Profile imported. Return to Introkind to review and edit your details. Outreach has not been enabled."});
   }catch(e){
     const detail=String(e.message||"Profile import failed.").slice(0,500);

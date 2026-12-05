@@ -24,7 +24,7 @@ try {
   const initial = render(React.createElement(NetworkPage));
   assert.match(initial, /Pair the companion first/);
   assert.match(initial, /A network built from what you can see/);
-  assert.match(initial, /0\.5\.0/);
+  assert.match(initial, /0\.5\.1/);
   assert.match(initial, /never need Start/);
   assert.match(initial, /500 records across accounts/);
   const person = {

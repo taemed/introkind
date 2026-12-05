@@ -153,7 +153,7 @@ export function NetworkRelationship({ relationship, contactId, name, linkedinUrl
             {canonical && <a href={linkedinUrl!} target="_blank" rel="noreferrer" className="mt-1 break-all text-sm text-comet underline underline-offset-2">{linkedinUrl}<ArrowUpRight className="ml-1 inline h-3.5 w-3.5" /></a>}
           </div>
           <ol className="space-y-2 text-sm text-muted-foreground">
-            <li><span className="mr-2 font-mono text-comet">01</span>Install or reload companion version 0.5.0.</li>
+            <li><span className="mr-2 font-mono text-comet">01</span>Install or reload companion version 0.5.1.</li>
             <li><span className="mr-2 font-mono text-comet">02</span>Request the check here, then open the exact target profile in LinkedIn.</li>
             <li><span className="mr-2 font-mono text-comet">03</span>Pause the outreach companion, open LinkedIn’s <strong className="text-foreground">Me</strong> menu so View profile stays visible, then choose <strong className="text-foreground">Read approved network page</strong> in the extension.</li>
           </ol>

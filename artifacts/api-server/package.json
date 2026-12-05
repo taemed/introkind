@@ -8,7 +8,7 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsx --test src/lib/orbit/guardrails.test.ts src/lib/orbit/calendar-safety.test.ts src/lib/orbit/journey.test.ts src/lib/orbit/instagram.test.ts src/lib/orbit/linkedin-profile.test.ts src/lib/orbit/network.test.ts companion/instagram.test.js companion/linkedin-profile.test.js companion/linkedin-network.test.js",
+    "test": "tsx --test src/lib/orbit/guardrails.test.ts src/lib/orbit/calendar-safety.test.ts src/lib/orbit/journey.test.ts src/lib/orbit/instagram.test.ts src/lib/orbit/linkedin-profile.test.ts src/lib/orbit/network.test.ts companion/instagram.test.js companion/linkedin-profile.test.js companion/linkedin-network.test.js companion/popup.test.js",
     "test:storage": "tsx --test src/lib/orbit/storage.integration.test.ts"
   },
   "dependencies": {

@@ -21,7 +21,8 @@ try {
   const empty = { paired: false, requestId: "", status: "none", expiresAt: "", detail: "", sourceUrl: "" };
   const unpaired = render(empty);
   assert.match(unpaired, /Connect LinkedIn companion/);
-  assert.match(unpaired, /Download companion 0\.5\.0/);
+  assert.match(unpaired, /Download companion 0\.5\.1/);
+  assert.match(unpaired, /paired app address must match this page/);
   assert.match(unpaired, /without the companion/);
   assert.match(unpaired, /password and cookies stay in your browser/);
   const paired = render({ ...empty, paired: true });
@@ -30,6 +31,8 @@ try {
   const pending = render({ ...empty, paired: true, requestId: "synthetic-request", status: "pending", detail: "Waiting for your own profile." });
   assert.match(pending, /Cancel import/);
   assert.match(pending, /Waiting for your own profile/);
+  assert.match(pending, /Waiting for the Chrome extension/);
+  assert.match(pending, /It will not read LinkedIn until you do that/);
   assert.match(pending, /disabled=""[^>]*data-testid="button-request-linkedin-import"/);
   const failure = render({ ...empty, paired: true, status: "failed", detail: "Own profile could not be verified." });
   assert.match(failure, /Own profile could not be verified/);

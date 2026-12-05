@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetLinkedInProfileImport, getGetLinkedInProfileImportQueryKey,
   useRequestLinkedInProfileImport, useCancelLinkedInProfileImport,
   useCreateCompanionPairing, type PairingResult, type ProfileSuggestion,
+  requestLinkedInProfileImport, createCompanionPairing,
 } from "@workspace/api-client-react";
 import { Linkedin, Loader2, Download, Copy, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,9 +17,14 @@ export function LinkedInProfileImport({ ownerId, appliedRequestId, onPrefill }: 
   const status = useGetLinkedInProfileImport({
     query: { queryKey: [...getGetLinkedInProfileImportQueryKey(), ownerId], refetchInterval: 2000 },
   });
-  const request = useRequestLinkedInProfileImport();
+  const queryClient = useQueryClient();
+  const request = useRequestLinkedInProfileImport({ mutation: {
+    mutationFn: ({ data }) => requestLinkedInProfileImport(data, { signal: AbortSignal.timeout(30000) }),
+  } });
   const cancel = useCancelLinkedInProfileImport();
-  const pair = useCreateCompanionPairing();
+  const pair = useCreateCompanionPairing({ mutation: {
+    mutationFn: () => createCompanionPairing({ signal: AbortSignal.timeout(30000) }),
+  } });
   const [pairing, setPairing] = useState<PairingResult | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -36,7 +43,11 @@ export function LinkedInProfileImport({ ownerId, appliedRequestId, onPrefill }: 
   const requestRead = () => {
     setError("");
     request.mutate({ data: { consent: true } }, {
-      onSuccess: () => { void status.refetch(); },
+      onSuccess: async result => {
+        const queryKey = [...getGetLinkedInProfileImportQueryKey(), ownerId];
+        await queryClient.cancelQueries({ queryKey });
+        queryClient.setQueryData(queryKey, result);
+      },
       onError: e => setError(errMsg(e)),
     });
   };
@@ -46,18 +57,20 @@ export function LinkedInProfileImport({ ownerId, appliedRequestId, onPrefill }: 
       <h2 className="flex items-center gap-2 font-display text-2xl"><Linkedin className="h-5 w-5 text-comet" />Connect LinkedIn</h2>
       <p className="text-sm text-muted-foreground">Import your visible name, headline, About, experience and education where available. We’ll fill your profile for review and keep anything you’ve already written.</p>
       <p className="text-xs text-muted-foreground">This uses the experimental Chrome companion, not an official LinkedIn sign-in integration. Your password and cookies stay in your browser. Importing never enables outreach.</p>
+      <p className="break-all text-xs text-muted-foreground">The extension’s paired app address must match this page: <code>{typeof window !== "undefined" ? window.location.origin : "this app’s address"}</code>. The published app and the Replit preview are different destinations.</p>
+      {request.isPending && <p role="status" className="text-sm font-medium">Requesting permission from Introkind… This should take only a moment.</p>}
       {current?.paired ? (
         <div className="space-y-3">
           <p className="text-sm font-medium">Browser paired · LinkedIn profile not verified until imported</p>
           <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
-            <li>Install or reload companion <strong>0.5.0</strong> using the download below.</li>
+            <li>Download companion <strong>0.5.1</strong> below, replace your unpacked extension files, then reload it in Chrome.</li>
             <li>Choose <strong>Read my LinkedIn profile</strong> here to allow one import for ten minutes.</li>
             <li>Open LinkedIn, sign in directly, then choose <strong>Me → View profile</strong>.</li>
             <li>Open the extension and select <strong>Import my LinkedIn profile</strong>. Return here to review your editable details. You do not need to start the outreach worker.</li>
           </ol>
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={requestRead} disabled={request.isPending || current.status === "pending"} data-testid="button-request-linkedin-import">
-              {request.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Read my LinkedIn profile
+              {request.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{request.isPending ? "Requesting import permission…" : current.status === "pending" ? "Waiting for the Chrome extension" : "Read my LinkedIn profile"}
             </Button>
             <Button variant="outline" type="button" asChild><a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer">Open LinkedIn <ExternalLink className="ml-2 h-4 w-4" /></a></Button>
           </div>
@@ -82,9 +95,10 @@ export function LinkedInProfileImport({ ownerId, appliedRequestId, onPrefill }: 
           </div>}
         </div>
       )}
-      <a className="inline-flex items-center gap-2 text-sm font-medium text-comet hover:underline" href={`${basePath}/api/orbit/companion/download.zip`} data-testid="link-onboarding-companion-download"><Download className="h-4 w-4" />Download companion 0.5.0</a>
+      <a className="inline-flex items-center gap-2 text-sm font-medium text-comet hover:underline" href={`${basePath}/api/orbit/companion/download.zip`} data-testid="link-onboarding-companion-download"><Download className="h-4 w-4" />Download companion 0.5.1</a>
       {current && current.status !== "none" && <div aria-live="polite" className="space-y-2 rounded-xl bg-secondary/50 p-3 text-sm" data-testid="linkedin-import-status">
         <p>{current.detail}</p>
+        {current.status === "pending" && <p className="font-medium">Permission granted. This page is now waiting for you to open your own LinkedIn profile, open the Chrome extension, and click Import my LinkedIn profile. It will not read LinkedIn until you do that. Keep this page open; imported details will appear here automatically.</p>}
         {current.status === "pending" && <Button type="button" variant="outline" size="sm" disabled={cancel.isPending} onClick={() => {
           cancelled.current = current.requestId;
           cancel.mutate(undefined, { onSuccess: () => { void status.refetch(); }, onError: e => setError(errMsg(e)) });
