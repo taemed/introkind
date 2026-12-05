@@ -9,6 +9,7 @@ import { mutate, readState, ownerByDevice, findAction, findContact, HttpError, a
 import { ingestReply, deliveryFailed } from "../lib/orbit/worker";
 import { notify, rules } from "../lib/orbit/journey";
 import { claimBrowserAction, authorizeBrowserAction } from "../lib/orbit/browser-work";
+import { claimInstagramScan, authorizeInstagramScan, ingestInstagramScan, instagramScanResult, instagramProofSchema, saveInstagramProof } from "../lib/orbit/instagram-sync";
 
 export const companionRouter=Router();
 const recent=new Map<string,{count:number;until:number}>();
@@ -47,13 +48,15 @@ companionRouter.post("/pair",async(req,res)=>{
   await mutate(uid,s=>{
     if(!s.pairing||s.pairing.hash!==codeHash||Date.parse(s.pairing.expiresAt)<Date.now())throw new HttpError(400,"Invalid or expired pairing code.");
     delete s.pairing;s.device={hash:hash(token),lastSeen:now(),pairedAt:now()};
+    // Explicit re-pairing clears a stopped scan; never discard saved reply IDs.
+    if(s.instagramSync){delete s.instagramSync.error;delete s.instagramSync.lease;}
     activity(s,"Your browser companion was paired","No LinkedIn or Instagram password or cookies were shared.","connection");
   });res.json({token});
 });
 companionRouter.post("/poll",async(req,res)=>{
   const {uid,digest}=await device(req);
   // Old companions poll without a capability list and must never receive Instagram work.
-  const {channels} = z.object({channels:z.array(z.enum(["linkedin","instagram"])).max(2).default(["linkedin"])}).parse(req.body || {});
+   const {channels,instagramReplies} = z.object({channels:z.array(z.enum(["linkedin","instagram"])).max(2).default(["linkedin"]),instagramReplies:z.literal(1).optional()}).parse(req.body || {});
   const result=await mutate(uid,s=>{
     checkDevice(s,digest);s.device!.lastSeen=now();
     if(!s.profile.liveEnabled)return {action:null,reason:"Live sending is off."};
@@ -64,6 +67,17 @@ companionRouter.post("/poll",async(req,res)=>{
     }
     return {action:null,reason:"No approved action ready for the permitted browser channels."};
   });
+  if(!result.action&&instagramReplies===1&&channels.includes("instagram")){
+    const scan=await mutate(uid,s=>{
+      checkDevice(s,digest);
+      try{return claimInstagramScan(s,digest);}catch(e){
+        // Budget/pause is resumable and must not be reported as a broken connection.
+        if(e instanceof HttpError)return;
+        throw e;
+      }
+    });
+    if(scan){res.json({...result,scan});return;}
+  }
   if(!result.action&&Date.now()-(scans.get(uid)||0)>180000) {
     const s=await readState(uid);
     if(channels.includes("linkedin")&&s.profile.liveEnabled&&rules(s).approved&&rules(s).linkedin&&s.device?.hash===digest) {
@@ -92,14 +106,14 @@ companionRouter.post("/authorize/:id",async(req,res)=>{
 });
 companionRouter.post("/result/:id",async(req,res)=>{
   const {uid,digest}=await device(req);
-  const input=z.object({leaseId:z.string(),status:z.enum(["sent","failed","uncertain"]),detail:z.string().max(2000)}).parse(req.body);
+   const input=z.object({leaseId:z.string(),status:z.enum(["sent","failed","uncertain"]),detail:z.string().max(2000),proof:instagramProofSchema.optional()}).parse(req.body);
   await mutate(uid,s=>{
     checkDevice(s,digest);const a=findAction(s,String(req.params.id));
     if(a.status!=="running"||a.leaseId!==input.leaseId)throw new HttpError(409,"This action no longer belongs to this execution.");
     if(input.status==="sent"&&!a.dispatchAuthorizedAt)throw new HttpError(409,"This send was not authorized.");
     a.status=input.status;a.error=input.status==="sent"?"":input.detail;a.completedAt=now();
     if(input.status==="uncertain"){const goal=s.campaigns.find(c=>c.id===a.campaignId);if(goal)goal.status="paused";}
-    if(input.status==="sent"){findContact(s,a.contactId).status=a.kind==="connection_request"?"connection_requested":"contacted";confirmInstagramFirstSend(s,a);}
+    if(input.status==="sent"){findContact(s,a.contactId).status=a.kind==="connection_request"?"connection_requested":"contacted";confirmInstagramFirstSend(s,a);if(a.channel==="instagram")saveInstagramProof(s,a,input.proof);}
     const platform=a.channel==="instagram"?"Instagram":"LinkedIn";
     activity(s,input.status==="sent"?`${platform} confirmed the action`:`${platform} action needs attention`,`${a.contactName}: ${input.detail}`,input.status==="sent"?"sent":"warning");
     if(input.status!=="sent")notify(s,`${a.channel}:${a.id}`,`${platform} needs attention`,`${a.contactName}: ${input.detail}. Check the destination; uncertain actions are never retried automatically.`);
@@ -109,6 +123,27 @@ companionRouter.post("/result/:id",async(req,res)=>{
       activity(s,"Live sending was stopped","Resolve the platform prompt yourself, then review before re-enabling.","pause");
     }
   });res.json({ok:true});
+});
+companionRouter.post("/instagram/authorize-scan",async(req,res)=>{
+  const {uid,digest}=await device(req),{leaseId}=z.object({leaseId:z.string()}).parse(req.body);
+  await mutate(uid,s=>{checkDevice(s,digest);authorizeInstagramScan(s,digest,leaseId);});
+  res.json({authorized:true});
+});
+companionRouter.post("/instagram/replies",async(req,res)=>{
+  const {uid,digest}=await device(req),input=instagramScanResult.parse(req.body);
+  const result=await mutate(uid,s=>{
+    checkDevice(s,digest);
+    const ours=s.instagramSync?.lease?.id===input.leaseId&&s.instagramSync.lease.device===digest;
+    try{return {count:ingestInstagramScan(s,digest,input)};}catch(e){
+      if(!(e instanceof HttpError))throw e;
+      if(ours&&s.instagramSync){
+        s.instagramSync.lastCheck=now();s.instagramSync.error=e.message;delete s.instagramSync.lease;
+      }
+      return {error:e.message,status:e.status};
+    }
+  });
+  if(result.error){res.status(result.status||409).json({error:result.error});return;}
+  res.json({ok:true,count:result.count});
 });
 companionRouter.post("/reply",async(req,res)=>{
   const {uid,digest}=await device(req);

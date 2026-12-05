@@ -40,11 +40,11 @@ function page(options = {}) {
   } };
   const document = { documentElement: { lang: options.lang ?? "en" }, body: { get innerText() { return options.gate ? "Try again later" : ""; } },
     querySelector: () => options.login ? {} : null,
-    querySelectorAll: selector => selector === "header" ? [profileHeader] : inThread && !options.noEditor ? [editor] : [] };
+    querySelectorAll: selector => selector === 'a[aria-label="Your profile"][href]' ? [{...node(),getAttribute:()=>`/${options.account || "synthetic_owner"}/`}] : selector === "header" ? [profileHeader] : inThread && !options.noEditor ? [editor] : [] };
   const context = { document, location, URL, Date, HTMLTextAreaElement: Textarea, InputEvent: class {},
     getComputedStyle: () => ({ visibility: "visible" }), setTimeout: fn => fn() };
   const task = { instagramUrl: "https://www.instagram.com/synthetic_person/", instagramHandle: "synthetic_person",
-    contactName: "Synthetic Person", kind: "instagram_message", body: "An exact approved message.", authorizedUntil: Date.now() + 5000 };
+    contactName: "Synthetic Person", senderAccount:"synthetic_owner", kind: "instagram_message", body: "An exact approved message.", authorizedUntil: Date.now() + 5000 };
   return { task, editor, location, clicks: () => clicks, run: (stage = options.stage ?? "send") =>
     runInNewContext(`(${instagramTask.toString()})`, context)(task, stage) };
 }
@@ -56,7 +56,7 @@ test("Instagram prepares an exact draft without sending and confirms a distinctl
 });
 test("recipient mismatches, group headers, altered text, old authorization and unknown markup never click Send", async () => {
   for (const options of [{ handle: "another" }, { threadName: "Another Person" }, { group: true }, { unknown: true },
-    { noEditor: true }, { body: "Changed draft" }, { duplicate: true }, { login: true }, { gate: true }, { lang: "fr" }]) {
+     { noEditor: true }, { account:"another_owner" }, { body: "Changed draft" }, { duplicate: true }, { login: true }, { gate: true }, { lang: "fr" }]) {
     const p = page(options); assert.equal((await p.run()).status, "failed", JSON.stringify(options)); assert.equal(p.clicks(), 0);
   }
   const p = page(); p.task.authorizedUntil = Date.now() - 100;
@@ -89,13 +89,19 @@ async function background(options = {}) {
       remove: async keys => { for (const key of typeof keys === "string" ? [keys] : keys) delete state[key]; } } },
     permissions: { contains: async () => options.noPermission ? false : options.revokePermission ? ++permissionChecks === 1 : true },
     tabs: { create: async ({ url }) => { tabs.push(url); return { id: 1 }; }, get: async () => ({ status: "complete" }), remove: async () => {} },
-    scripting: { executeScript: async ({ args }) => { stages.push(args[1]); return [{ result: { status: args[1] === "prepare" ? "prepared" : "sent", detail: "offline" } }]; } },
+    scripting: { executeScript: async ({ args }) => {
+      stages.push(args[1]);
+      if(options.scanPause)state.running=false;
+      if(options.scanInterrupt)throw new Error("Interrupted scan fixture");
+      return [{ result: args[1]==="scan" ? {status:options.scanFail?"failed":"checked",messages:[],proof:args[0].proof,detail:options.scanFail?"Unknown markup":"Checked offline fixture"} : { status: args[1] === "prepare" ? "prepared" : "sent", senderAccount:"synthetic_owner", detail: "offline" } }];
+    } },
     alarms: { create: () => {}, onAlarm: { addListener: () => {} } }, runtime: { onMessage: { addListener: () => {} } },
   };
   const fetch = async (url, init) => {
     const body = JSON.parse(init.body); requests.push({ url, body });
-    if (url.endsWith("/poll")) return { ok: true, json: async () => options.noPermission ? { action: null } : { action } };
+    if (url.endsWith("/poll")) return { ok: true, json: async () => options.noPermission ? { action: null } : options.scan ? {scan:{...action,leaseId:"scan-lease",proof:{thread:"fixture"}}} : { action } };
     if (url.includes("/authorize/") && options.denied) return { ok: false, status: 409, json: async () => ({ error: "Paused or revoked" }) };
+    if (url.endsWith("/instagram/authorize-scan") && options.scanDenied) return {ok:false,status:409,json:async()=>({error:"Scanning permission revoked"})};
     if (url.includes("/authorize/") && options.localPause) state.running = false;
     return { ok: true, json: async () => ({ authorized: true }) };
   };
@@ -110,6 +116,68 @@ test("background routes Instagram only after optional permission and single-acti
   assert.ok(p.requests.some(r => r.url.includes("/authorize/")));
   const blocked = await background({ noPermission: true });
   assert.deepEqual(blocked.requests[0].body.channels, ["linkedin"]); assert.equal(blocked.tabs.length, 0);
+});
+test("Instagram scans use their own ingestion path, pause safely and preserve interrupted scan state", async()=>{
+  const checked=await background({scan:true});
+  assert.deepEqual(checked.stages,["scan"]);
+  assert.equal(checked.tabs[0],"https://www.instagram.com/direct/t/fixture/");
+  assert.ok(checked.requests.some(r=>r.url.endsWith("/instagram/replies")));
+  assert.ok(!checked.requests.some(r=>r.url.endsWith("/reply")||r.url.includes("/authorize/")));
+  assert.equal(checked.state.scanCurrent,undefined);
+  assert.ok(checked.requests.some(r=>r.url.endsWith("/instagram/authorize-scan")));
+  for(const options of [{scanPause:true},{scanInterrupt:true},{revokePermission:true},{scanDenied:true}]){
+    const p=await background({scan:true,...options});
+    assert.equal(p.state.running,false);
+    assert.ok(!p.requests.some(r=>r.url.endsWith("/instagram/replies")));
+  }
+  const failed=await background({scan:true,scanFail:true});
+  assert.equal(failed.state.running,false);
+});
+
+function scanPage(options={}) {
+  const node=(body="",attrs={},children={})=>({
+    textContent:body,innerText:body,getClientRects:()=>[{}],
+    getAttribute:key=>attrs[key]??null,querySelector:()=>options.quoted?{}:null,
+    querySelectorAll:selector=>children[selector]||[],
+  });
+  const proof={account:"synthetic_owner",recipient:"synthetic_person",thread:"fixture",messageId:"anchor",timestamp:"2026-01-01T10:00:00.000Z"};
+  const row=(messageId,sender,timestamp,body)=>node(body,{"data-message-id":messageId,"data-sender":sender},{
+    "time[datetime]":[node("",{datetime:timestamp})],"[data-message-text]":options.unknown?[]:[node(body)],
+  });
+  const rows=[
+    row("old","synthetic_person","2025-12-31T10:00:00Z","Not a new reply"),
+    row("anchor","self",proof.timestamp,"Approved outreach"),
+    row("later","synthetic_person","2026-01-01T11:01:00Z","Later reply"),
+    row("earlier","synthetic_person","2026-01-01T11:00:00Z","Earlier reply"),
+    row("outgoing","self","2026-01-01T11:02:00Z","My own text"),
+  ];
+  if(options.unknownSender)rows.push(row("unknown","stranger","2026-01-01T11:03:00Z","Group"));
+  const log=node("",{"aria-busy":options.loading?"true":"false"},{"[role=\"row\"]":rows,"[data-message-id]":rows});
+  const link=node("Synthetic Person",{href:`/${options.recipient||"synthetic_person"}/`});
+  const header=node("",{},{"a[href]":[link],"h1,h2,span,a":[link]});
+  const root=node("",{},{"header":[header],'[role="log"][aria-label="Messages"]':[log]});
+  const editor={...node(),closest:()=>root};
+  const own=node("",{href:`/${options.account||"synthetic_owner"}/`});
+  const document={documentElement:{lang:"en"},body:{innerText:options.restriction?"Try again later":""},
+    querySelector:()=>null,querySelectorAll:selector=>selector==='a[aria-label="Your profile"][href]'?[own]:[editor]};
+  const location={hostname:"www.instagram.com",origin:"https://www.instagram.com",pathname:`/direct/t/${options.thread||"fixture"}/`};
+  const task={instagramUrl:"https://www.instagram.com/synthetic_person/",instagramHandle:"synthetic_person",contactName:"Synthetic Person",body:"Approved outreach",
+    proof:options.shuffled?Object.fromEntries(Object.entries(proof).reverse()):proof};
+  return ()=>runInNewContext(`(${instagramTask.toString()})`,{document,location,URL,Date,getComputedStyle:()=>({visibility:"visible"})})(task,"scan");
+}
+test("offline Instagram transcript separates incoming messages, excludes old/outgoing text and orders replies",async()=>{
+  const result=await scanPage()();
+  assert.equal(result.status,"checked");
+  assert.deepEqual(Array.from(result.messages,m=>m.body),["Earlier reply","Later reply"]);
+  assert.ok(result.messages.every(m=>m.direction==="incoming"));
+  assert.equal((await scanPage({shuffled:true})()).status,"checked");
+});
+test("account/thread/recipient switches, quoted history, loading and unknown message markup fail closed",async()=>{
+  for(const options of [{account:"different_owner"},{thread:"different"},{recipient:"different"},{unknown:true},{quoted:true},{unknownSender:true},{loading:true},{restriction:true}]){
+    const result=await scanPage(options)();
+    assert.equal(result.status,"failed",JSON.stringify(options));
+    assert.equal(result.messages,undefined);
+  }
 });
 test("interrupted work is reported uncertain before polling; pause and revoked site access block dispatch", async () => {
   const interrupted = await background({ interrupted: true });

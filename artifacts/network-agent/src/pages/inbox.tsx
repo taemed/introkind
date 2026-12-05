@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { Inbox as InboxIcon, RefreshCw, Plus, PenLine, CalendarPlus, Loader2, Copy, ArrowRight } from "lucide-react";
-import { useRecordReply, useSyncInbox, useProposeMeeting, useGetCalendarSlots, getGetCalendarSlotsQueryKey, type Conversation, type CalendarSlot } from "@workspace/api-client-react";
+import { useGetConnections, useRecordReply, useSyncInbox, useProposeMeeting, useGetCalendarSlots, getGetCalendarSlotsQueryKey, type Conversation, type CalendarSlot } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,17 +24,24 @@ export default function InboxPage() {
   const sync = useSyncInbox();
   const refresh = useRefresh();
   const { toast } = useToast();
+  const connections = useGetConnections({ query: { refetchInterval: 10000 } });
+  const instagram = connections.data?.find(c => c.id === "instagram");
   if (isLoading) return <PageSkeleton />;
   if (error || !data) return <ErrorPanel error={error} onRetry={() => refetch()} />;
 
   return (
     <div>
-      <PageHeader eyebrow="Inbox" title="People who wrote back" description="Gmail replies sync by exact conversation. LinkedIn reply scanning needs your online companion and is conservative; import anything it cannot recognize."
+      <PageHeader eyebrow="Inbox" title="People who wrote back" description="Gmail syncs exact conversations. LinkedIn and experimental Instagram reply scanning need your online companion. Import replies it cannot verify."
         actions={<>
           <Button variant="outline" onClick={() => setRecordOpen(true)} disabled={data.contacts.length === 0} data-testid="button-record-reply"><Plus className="mr-2 h-4 w-4" />Record a reply</Button>
           <Button onClick={() => sync.mutate(undefined, { onSuccess: (r) => { refresh(); toast({ title: "Gmail checked", description: r.message }); }, onError: (e) => toast({ title: "Sync failed", description: errMsg(e), variant: "destructive" }) })} disabled={sync.isPending} data-testid="button-sync-gmail">
             <RefreshCw className={cn("mr-2 h-4 w-4", sync.isPending && "animate-spin")} />Sync Gmail</Button>
         </>} />
+      <div className="mb-5 rounded-xl border border-border bg-card p-4 text-sm" data-testid="instagram-reply-status">
+        <p className="font-medium">Instagram reply checks · experimental</p>
+        <p className="mt-1 text-muted-foreground">{instagram?.detail || (connections.error ? "Reply-check status unavailable. No sync is assumed." : "Loading reply-check status…")}</p>
+        <Link href="/connections" className="mt-2 inline-block underline">Review companion connection</Link>
+      </div>
 
       {journey.enabled && journey.isLoading ? (
         <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-36" />)}</div>
@@ -72,7 +79,7 @@ export default function InboxPage() {
         </div>
       )}
 
-      {recordOpen && <RecordDialog contacts={data.contacts.map((c) => ({ id: c.id, name: c.name, company: c.company }))} onClose={() => setRecordOpen(false)} />}
+      {recordOpen && <RecordDialog contacts={data.contacts.map((c) => ({ id: c.id, name: c.name, company: [c.company, data.campaigns.find(g => g.id === c.campaignId)?.title].filter(Boolean).join(" · ") }))} onClose={() => setRecordOpen(false)} />}
       {draftFor && <DraftDialog open contactId={draftFor.contactId} contactName={draftFor.contactName} defaultKind="reply" kinds={["reply", "followup", "email", "linkedin_message"]} onOpenChange={(o) => !o && setDraftFor(null)} />}
       {meetFor && <MeetingDialog person={meetFor} onClose={() => setMeetFor(null)} />}
     </div>
@@ -88,7 +95,7 @@ function RecordDialog({ contacts, onClose }: { contacts: { id: string; name: str
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
-        <DialogHeader><DialogTitle className="font-display text-3xl font-normal">Record a reply</DialogTitle><DialogDescription>Choose the correct person and goal, then paste their actual reply. Use this for LinkedIn or email that could not be matched safely.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle className="font-display text-3xl font-normal">Record a reply</DialogTitle><DialogDescription>Explicit manual import: choose the correct person and goal, then paste their actual reply. Use this for Instagram, LinkedIn or email that could not be matched safely. This does not verify automatic sync.</DialogDescription></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5"><Label>From</Label>
             <Select value={contactId} onValueChange={setContactId}><SelectTrigger data-testid="select-reply-contact"><SelectValue placeholder="Choose a person" /></SelectTrigger>

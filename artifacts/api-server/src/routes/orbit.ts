@@ -10,6 +10,7 @@ import mammoth from "mammoth";
 import { logger } from "../lib/logger";
 import { initialState, readState, mutate, workspace, activity, id, now, findCampaign, findContact, findAction, cancelContactQueue, HttpError, publicAction, approveInstagramFirstSend, confirmInstagramFirstSend, revokeInstagramConsent } from "../lib/orbit/store";
 import { instagramIdentity } from "../lib/orbit/instagram";
+import { instagramSyncDetail } from "../lib/orbit/instagram-sync";
 import { plan, research, draft } from "../lib/orbit/ai";
 import { googleConfigured, googleUrl, oauth, encrypt, hash, freeSlots } from "../lib/orbit/google";
 import { ingestReply, syncMail } from "../lib/orbit/worker";
@@ -267,7 +268,7 @@ orbitRouter.get("/connections",async(req,res)=>{
   const s=await readState(owner(req));
   res.json([
     {id:"linkedin",name:"LinkedIn companion",status:!s.device?"disconnected":Date.now()-Date.parse(s.device.lastSeen)<90000?"connected":"offline",detail:!s.device?"Pair your browser companion. No passwords or cookies are shared.":Date.now()-Date.parse(s.device.lastSeen)<90000?"Companion is online. Your LinkedIn browser session is used locally.":"Paired but offline. Open Chrome and start the companion.",connectedAt:s.device?.pairedAt||""},
-    {id:"instagram",name:"Instagram companion (experimental)",status:!s.device?"disconnected":"setup_required",detail:"Uses the same paired companion with separately granted Instagram site access and channel permission. Sign in directly at Instagram. Browser availability and delivery are not live-verified; replies must be recorded manually in Inbox.",connectedAt:s.device?.pairedAt||""},
+    {id:"instagram",name:"Instagram companion (experimental)",status:!s.device?"disconnected":Date.now()-Date.parse(s.device.lastSeen)>=90000?"offline":"setup_required",detail:instagramSyncDetail(s),connectedAt:s.device?.pairedAt||""},
     {id:"google",name:"Gmail & Google Calendar",status:s.google?(s.google.error?"offline":"connected"):googleConfigured()?"disconnected":"setup_required",detail:s.google?(s.google.error||`Authorized as ${s.google.email}. Authorization is not proof of live delivery.`):googleConfigured()?"Connect to send email, sync replies and read availability.":"A Google OAuth web client must be configured before connecting.",connectedAt:s.google?.connectedAt||""},
   ]);
 });

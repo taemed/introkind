@@ -22,7 +22,7 @@ async function tick(){
   if(processing)return;processing=true;
   let job,tabId;
   try{
-    const s=await chrome.storage.local.get(["running","current","token"]);
+    const s=await chrome.storage.local.get(["running","current","scanCurrent","token"]);
     if(!s.running||!s.token)return;
     if(s.current){
       // A service-worker interruption never causes replay of the original send.
@@ -30,13 +30,37 @@ async function tick(){
       await chrome.storage.local.remove("current");
       await chrome.storage.local.set({running:false,status:"Interrupted delivery needs your review in Introkind."});return;
     }
+    if(s.scanCurrent){
+      await api("/instagram/replies",{leaseId:s.scanCurrent.leaseId,status:"failed",detail:"Instagram scan interrupted. Nothing was imported; review and re-pair before resuming."}).catch(()=>{});
+      await chrome.storage.local.remove("scanCurrent");
+      await chrome.storage.local.set({running:false,status:"Interrupted Instagram scan needs review. Re-pair to resume."});return;
+    }
     const instagramAllowed=await chrome.permissions.contains({origins:["https://www.instagram.com/*"]});
-    const next=await api("/poll",{channels:["linkedin",...(instagramAllowed?["instagram"]:[])]});
+    const next=await api("/poll",{channels:["linkedin",...(instagramAllowed?["instagram"]:[])],instagramReplies:1});
     if(!next.action&&!next.scan){await chrome.storage.local.set({status:next.reason||"Waiting for an approved action."});return;}
     if(next.scan){
       const scan=next.scan;
-      const tab=await chrome.tabs.create({url:scan.linkedinUrl,active:false});tabId=tab.id;
-      await ready(tabId);const result=await inject(tabId,scan,"scan");
+      const instagram=scan.channel==="instagram";
+      if(instagram&&(!await chrome.permissions.contains({origins:["https://www.instagram.com/*"]})||!(await chrome.storage.local.get("running")).running))throw new Error("Instagram scanning paused or site access revoked.");
+      const target=instagram?`https://www.instagram.com/direct/t/${scan.proof?.thread}/`:scan.linkedinUrl;
+      if(instagram&&!/^https:\/\/www\.instagram\.com\/direct\/t\/[a-zA-Z0-9_-]{1,100}\/$/.test(target))throw new Error("Invalid Instagram scan conversation.");
+      const tab=await chrome.tabs.create({url:target,active:instagram});tabId=tab.id;
+      if(instagram)await chrome.storage.local.set({scanCurrent:{leaseId:scan.leaseId},status:"Checking one verified Instagram conversation."});
+      await ready(tabId);
+      if(instagram&&(!await chrome.permissions.contains({origins:["https://www.instagram.com/*"]})||!(await chrome.storage.local.get("running")).running))throw new Error("Instagram scanning paused or site access revoked.");
+      if(instagram){
+        await api("/instagram/authorize-scan",{leaseId:scan.leaseId});
+        if(!await chrome.permissions.contains({origins:["https://www.instagram.com/*"]})||!(await chrome.storage.local.get("running")).running)throw new Error("Instagram scanning paused or site access revoked.");
+      }
+      const result=await inject(tabId,scan,"scan");
+      if(instagram){
+        if(!await chrome.permissions.contains({origins:["https://www.instagram.com/*"]})||!(await chrome.storage.local.get("running")).running)throw new Error("Instagram scanning paused or site access revoked.");
+        await api("/instagram/replies",{leaseId:scan.leaseId,...result});
+        await chrome.storage.local.remove("scanCurrent");
+        await chrome.storage.local.set({running:result.status==="checked",status:result.detail});
+        if(result.status==="checked"){await chrome.tabs.remove(tabId);tabId=undefined;}
+        return;
+      }
       if(result.body)await api("/reply",{contactId:scan.contactId,body:result.body});
       if(/verification|restriction|sign.in/i.test(result.detail||""))await chrome.storage.local.set({running:false,status:result.detail});
       else{await chrome.tabs.remove(tabId);tabId=undefined;await chrome.storage.local.set({status:result.body?"A reply was synced to Introkind.":"Checked a contacted person's conversation. Unrecognized conversations must be recorded manually."});}
@@ -49,6 +73,7 @@ async function tick(){
     const tab=await chrome.tabs.create({url:target,active:true});tabId=tab.id;
     await ready(tabId);
     const prepared=await inject(tabId,job,"prepare");
+    if(job.channel==="instagram")job.senderAccount=prepared.senderAccount;
     if(prepared.status!=="prepared"){
       await api(`/result/${job.id}`,{leaseId:job.leaseId,status:"failed",detail:prepared.detail||"The action could not be prepared."});
       await chrome.storage.local.remove("current");
@@ -64,7 +89,7 @@ async function tick(){
     job.authorizedUntil=Date.now()+5000;
     // One final execution checks recipient + note again immediately before click.
     const result=await inject(tabId,job,"send");
-    await api(`/result/${job.id}`,{leaseId:job.leaseId,status:result.status,detail:result.detail});
+    await api(`/result/${job.id}`,{leaseId:job.leaseId,status:result.status,detail:result.detail,proof:result.proof});
     await chrome.storage.local.remove("current");
     await chrome.storage.local.set({status:result.detail,running:result.status==="sent"});
     if(result.status==="sent"){await chrome.tabs.remove(tabId);tabId=undefined;}

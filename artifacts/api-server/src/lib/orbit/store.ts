@@ -17,6 +17,7 @@ export type Action = z.infer<typeof DraftOutreachResponse> & {
   leaseUntil?: string; leaseId?: string; completedAt?: string; providerId?: string;
   threadId?: string; providerAccount?: string; approvedByOwner?: boolean; cancelledBySystem?: boolean;
   browserSnapshot?: string; dispatchAuthorizedAt?: string;
+  instagramProof?: { account: string; thread: string; messageId: string; timestamp: string; recipient: string };
 };
 export type Reply = z.infer<typeof RecordReplyResponse> & { providerId?: string; threadId?: string };
 export type Document = z.infer<typeof ExtractDocumentResponse> & {
@@ -47,6 +48,10 @@ export interface State {
   instagramFirstSendActionId?: string;
   instagramFirstSendSnapshot?: string;
   instagramFirstSendConfirmed?: boolean;
+  instagramSync?: {
+    lastCheck?: string; error?: string; nextCheck?: string; cursor?: number;
+    lease?: { id: string; device: string; contactId: string; actionId: string; snapshot: string; expires: number };
+  };
   suppressed?: string[];
   device?: { hash: string; lastSeen: string; pairedAt: string };
   pairing?: { hash: string; expiresAt: string; attempts: number };

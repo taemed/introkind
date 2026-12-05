@@ -30,7 +30,7 @@ the initial controlled tests.
 
 ## Optional Instagram outbound DMs
 
-Version 0.2.0 adds an experimental, English-language Instagram browser adapter.
+Version 0.3.0 includes an experimental, English-language Instagram browser adapter.
 This is **not a Meta-approved API integration** and has **not been verified
 against a live Instagram account**. Offline semantic-DOM fixtures are not
 evidence of live compatibility, delivery or account safety.
@@ -73,11 +73,29 @@ interruption is uncertain, pauses work, and is never automatically retried.
 Check Instagram yourself before confirming or explicitly retrying. Revoking a
 permission cannot erase an unresolved first send.
 
-**Instagram replies are not automatically scanned.** Record the actual incoming
-reply in the existing Inbox. That stops cold follow-ups, applies opt-outs across
-matching workspace identities and allows the existing Manual handoff or narrow
-Auto reply/calendar workflow. Calendar invitations still require a verified
-email, connected Google account and the existing scheduling consent.
+**Experimental Instagram reply checks:** only uniquely owner-verified contacted
+handles with original platform-confirmed account/thread/message provenance are
+eligible. Pairing, an owner-confirmed send, or an old sent record alone does not
+establish this proof. Never resend to obtain it; explicitly record those replies
+in Inbox instead.
+
+When idle, version 0.3.0 can inspect one eligible thread every three minutes
+within the shared sync tool allowance. It checks the visible sender account,
+recipient header, exact thread and original outgoing anchor. It requires a
+recognized loaded message list, IDs, absolute timestamps, explicit direction
+and unquoted message bodies. It reads at most 200 visible rows/50 incoming
+messages; no sidebar collection, scrolling or private API access. Unknown
+markup, account switches, duplicate handles across goals, restrictions or
+interruption stop scanning. Review the platform yourself, then revoke/re-pair
+the companion before resuming after an error. Pause/site/device/channel
+revocation prevents importing an in-flight scan.
+
+Verified incoming messages after outreach are ordered and deduplicated in Inbox.
+They stop cold follow-ups, propagate opt-outs, and use the existing Manual
+handoff or narrow Auto reply flow. Calendar invitations still require a
+verified email, Google connection and existing scheduling consent. Last checks
+and errors are shown in Inbox/Connections. These are offline-fixture verified,
+not live-verified; no private inbox or real DM test was used in development.
 
 Offline checks: `pnpm --filter @workspace/api-server test`. The test file in
 this directory is a development fixture, not browser automation or a live test.

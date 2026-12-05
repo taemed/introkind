@@ -21,8 +21,8 @@ or automatically retry an uncertain send.
 
 Instagram campaigns, exact recipient URLs, editable drafts, Manual/Auto rules,
 shared daily limits, suppression and owner-scoped state use the existing app.
-Replies must be recorded manually in Inbox; this release does not claim
-automatic Instagram inbox coverage. Unknown markup stops the companion.
+Version 0.3.0 adds bounded experimental reply checks, not bulk inbox collection
+or a guarantee of live compatibility. Unknown markup stops the companion.
 Confirmed delivery requires a recognizable outgoing copy of the exact message
 and a cleared composer; otherwise check Instagram and resolve uncertainty
 manually. Enabling Instagram site permission is not proof of sign-in or sending.
@@ -31,6 +31,54 @@ The new profile fields are optional on legacy records; missing Instagram
 permission means false. The JSON workspace is extended in place, without a
 database migration or changing internal endpoint/record identifiers. Any
 Instagram identity edit invalidates evidence and pending/queued drafts.
+
+### Instagram reply provenance and limits
+
+Only a uniquely owner-verified handle in an active, approved Instagram goal
+with a confirmed prior send is eligible. The original outgoing message must
+have captured a visible sender account, exact recipient, thread ID, message ID
+and timestamp. Legacy sends and manually confirmed sends lacking this proof
+stay manual-only. **Never resend outreach just to enable reply scanning.**
+
+The companion requests the `instagramReplies: 1` capability when polling;
+older versions cannot receive scans. A server-issued, device/owner-bound lease
+expires after 60 seconds and snapshots the contact, evidence, goal and anchor.
+Immediately before inspecting the loaded thread the companion calls
+`POST /api/orbit/companion/instagram/authorize-scan` with `{leaseId}` to
+recheck server-side pause, consent, owner/device and conversation state.
+It checks at most one contacted conversation per three minutes, only when no
+send is running, charging one tool to the shared sync allowance before opening
+the thread. That lane preserves at least 60% of tool capacity for other work.
+No scrolling, sidebar inbox traversal, private APIs or whole-inbox scraping is
+performed. The visible thread must contain the outgoing anchor and a recognized,
+loaded semantic message list (at most 200 rows, 50 incoming replies per check).
+
+Each message requires an ID, absolute timestamp, explicit self/recipient
+direction and a single unquoted text body. Unknown/nested/quoted rows fail
+closed. Only recipient messages after outreach are ingested, sorted by time;
+stable owner/account/thread/message IDs deduplicate repeated scans. The shared
+reply handler stops cold follow-ups, propagates opt-outs and preserves existing
+Manual/Auto scheduling boundaries. No calendar algorithm or autonomy rule changed.
+
+Pause, revoked device/site/channel permission, duplicate handles across goals,
+account/thread changes, loading/unknown selectors and restrictions prevent
+ingestion. Interrupted scans are not silently replayed. A failed/expired scan
+requires manual review, then revoke/re-pair to resume. Inbox and Connections
+show last-check/error details and explicitly label offline-fixture verification
+separately from live compatibility; pairing is not proof of a working Instagram
+session. Manual import remains available for legacy or unrecognized conversations.
+
+Internal companion result contract: `POST /api/orbit/companion/instagram/replies`
+accepts `{leaseId,status:"checked"|"failed",detail,proof?,messages?}`. Proof is the
+issued `{account,recipient,thread,messageId,timestamp}` anchor. Messages contain
+`{messageId,timestamp,sender,direction:"incoming",body}`. The server derives owner,
+contact and channel from the lease and returns `{ok:true,count}`. No generated
+public web-client contract changed; Connections uses its existing detail field.
+
+Verification uses synthetic DOM/provider fixtures only. No real private inbox
+was read and no DM was sent. A separately approved exact-account/recipient test
+must validate current selectors in the owner's visible browser before relying
+on this feature live; unknown markup must never be worked around by bypasses.
 
 ## First controlled LinkedIn test
 

@@ -2,12 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { randomUUID } from "node:crypto";
+import { pool } from "@workspace/db";
 import { SaveProfileBody, CreateContactBody, CreateCampaignBody, DecideActionBody } from "@workspace/api-zod";
-import { initialState, type Action, type State, now, canSend, approveInstagramFirstSend, confirmInstagramFirstSend, revokeInstagramConsent, suppressionKeys, workspace } from "./store";
-import { defaults, fingerprint, verifyEvidence, groundedOutreach } from "./journey";
+import { initialState, type Action, type State, now, canSend, approveInstagramFirstSend, confirmInstagramFirstSend, revokeInstagramConsent, suppressionKeys, workspace, mutate, readState } from "./store";
+import { defaults, fingerprint, verifyEvidence, groundedOutreach, routineReply, journey } from "./journey";
 import { instagramIdentity } from "./instagram";
 import { claimBrowserAction, authorizeBrowserAction } from "./browser-work";
 import { ingestReply } from "./worker";
+import { claimInstagramScan, ingestInstagramScan, saveInstagramProof, instagramScanResult } from "./instagram-sync";
 
 function fixture() {
   const s = initialState("offline-instagram");
@@ -166,4 +169,114 @@ test("companion capabilities and interruption recovery never silently replay Ins
   assert.ok(!manifest.permissions.includes("cookies"));
   assert.ok(!manifest.host_permissions.some((s: string) => s.includes("instagram")));
   assert.ok(manifest.optional_host_permissions.includes("https://www.instagram.com/*"));
+});
+
+function scanFixture() {
+  const {s,a}=fixture();
+  s.instagramFirstSendConfirmed=true;a.status="sent";a.dispatchAuthorizedAt=new Date(Date.now()-120000).toISOString();
+  a.completedAt=a.dispatchAuthorizedAt;
+  saveInstagramProof(s,a,{account:"synthetic_owner",recipient:"synthetic_person",thread:"thread",
+    messageId:"anchor",timestamp:a.dispatchAuthorizedAt});
+  const claim=()=>claimInstagramScan(s,"offline-device")!;
+  const input=(leaseId:string,messages=[{messageId:"new",timestamp:new Date(Date.now()-60000).toISOString(),
+    sender:"synthetic_person",direction:"incoming" as const,body:"Thanks, tell me more"}])=>
+    instagramScanResult.parse({leaseId,status:"checked",detail:"offline fixture",proof:a.instagramProof,messages});
+  return {s,a,claim,input};
+}
+test("Instagram scan ingestion is chronological, idempotent and stops cold follow-ups immediately",()=>{
+  const {s,a,claim,input}=scanFixture();
+  s.actions.push({...a,id:"followup",kind:"followup",status:"queued"});
+  const scan=claim(),data=input(scan.leaseId);
+  data.messages.unshift({...data.messages[0],messageId:"second",timestamp:new Date(Date.now()-30000).toISOString(),body:"Another message"});
+  assert.equal(ingestInstagramScan(s,"offline-device",data),2);
+  assert.equal(s.replies[0].body,"Another message");
+  assert.equal(s.contacts[0].status,"replied");assert.equal(s.actions[1].status,"rejected");
+  assert.ok(s.notifications?.some(n=>n.title==="Your turn: a reply arrived"));
+  assert.equal(claimInstagramScan(s,"offline-device"),undefined);
+  delete s.instagramSync!.nextCheck;
+  const again=claim();data.leaseId=again.leaseId;
+  assert.equal(ingestInstagramScan(s,"offline-device",data),0);
+  assert.equal(s.replies.length,2);
+});
+test("Instagram scanning requires owner evidence, unique handles, confirmed outreach, first test and consent",()=>{
+  const changes:((s:State,a:Action)=>void)[]=[
+    s=>{delete s.evidence;},s=>{s.contacts.push({...s.contacts[0],id:"duplicate",campaignId:"other"});},
+    (_s,a)=>{delete a.instagramProof;},(_s,a)=>{a.status="uncertain";},
+    s=>{s.instagramFirstSendConfirmed=false;},s=>{s.profile.delegation!.instagram=false;},
+    s=>{s.profile.liveEnabled=false;},s=>{s.campaigns[0].status="paused";},
+    s=>{s.contacts[0].instagramHandle="someone_else";},
+  ];
+  for(const change of changes){const {s,a}=scanFixture();change(s,a);let scan;try{scan=claimInstagramScan(s,"offline-device");}catch{}assert.equal(scan,undefined);}
+});
+test("scan leases reject revocation, mutation, sender/account/thread mismatch and pre-outreach messages",()=>{
+  const changes:((s:State,data:ReturnType<ReturnType<typeof scanFixture>["input"]>)=>void)[]=[
+    s=>{s.device!.hash="another";},s=>{s.profile.liveEnabled=false;},
+    s=>{s.profile.delegation!.instagram=false;},s=>{s.contacts[0].name="Changed";},
+    s=>{s.instagramSync!.lease!.expires=0;},
+    (_s,d)=>{d.proof={...d.proof!,account:"different"};},
+    (_s,d)=>{d.proof={...d.proof!,thread:"different"};},
+    (_s,d)=>{d.messages[0].sender="self";},
+    (_s,d)=>{d.messages[0].timestamp="2000-01-01T00:00:00.000Z";},
+    (_s,d)=>{d.messages.push({...d.messages[0]});},
+  ];
+  for(const change of changes){const {s,claim,input}=scanFixture();const data=input(claim().leaseId);change(s,data);
+    assert.throws(()=>ingestInstagramScan(s,"offline-device",data));assert.equal(s.replies.length,0);}
+});
+test("bounded scanning charges sync lane, pauses on errors/interruption and propagates opt-outs",()=>{
+  const {s,claim,input}=scanFixture();const scan=claim();
+  assert.equal(s.usage?.syncToolCalls,1);
+  const data=input(scan.leaseId);data.messages[0].body="Stop messaging me";
+  ingestInstagramScan(s,"offline-device",data);
+  assert.equal(s.contacts[0].excluded,true);assert.ok(s.suppressed?.length);
+  const f=scanFixture();const failed=f.input(f.claim().leaseId);failed.status="failed";failed.messages=[];failed.detail="Unknown selector";
+  ingestInstagramScan(f.s,"offline-device",failed);
+  delete f.s.instagramSync!.nextCheck;assert.equal(f.claim(),undefined);assert.equal(f.s.instagramSync!.error,"Unknown selector");
+  const interrupted=scanFixture();interrupted.claim();interrupted.s.instagramSync!.lease!.expires=0;delete interrupted.s.instagramSync!.nextCheck;
+  assert.equal(interrupted.claim(),undefined);assert.match(interrupted.s.instagramSync!.error!,/interrupted/);
+  const quota=scanFixture();quota.s.profile.delegation!.dailyToolCalls=1;quota.claim();
+  delete quota.s.instagramSync!.lease;delete quota.s.instagramSync!.nextCheck;
+  assert.throws(()=>quota.claim(),/allowance|budget/);
+});
+test("verified Instagram replies use existing Manual handoff and narrow Auto handling, not new autonomy",()=>{
+  for(const mode of ["manual","auto"] as const){
+    const {s,claim,input}=scanFixture();s.campaigns[0].mode=mode;
+    const data=input(claim().leaseId);data.messages[0].body="How long is the call?";
+    ingestInstagramScan(s,"offline-device",data);
+    const response=routineReply(s,s.contacts[0],[]);
+    assert.ok(response);assert.equal(response.channel,"instagram");assert.equal(response.kind,"reply");
+    assert.equal(response.status,mode==="manual"?"pending":"queued");
+    // The existing exact-recipient and approval guards remain in force.
+    response.recipientUrl=s.contacts[0].instagramUrl;response.approvedByOwner=mode==="manual";
+    assert.doesNotThrow(()=>canSend(s,response));
+    assert.equal(journey(s).conversations[0].messages.some(m=>m.direction==="inbound"),true);
+    s.replies[0].body="Please negotiate a confidential contract for me";
+    assert.equal(routineReply(s,s.contacts[0],[]),undefined);
+  }
+});
+test("saved Instagram provenance survives JSONB round trips and shuffled proof keys",async()=>{
+  const uid=`instagram-roundtrip-${randomUUID()}`,f=scanFixture();
+  f.s.profile.id=uid;
+  try{
+    // Persist confirmed outgoing provenance exactly as delivery does.
+    await mutate(uid,s=>Object.assign(s,f.s));
+    const loaded=await readState(uid);
+    assert.deepEqual(loaded.actions[0].instagramProof,f.a.instagramProof);
+    const scan=await mutate(uid,s=>claimInstagramScan(s,"offline-device"));
+    assert.ok(scan);
+    // Issue the JSONB-loaded proof to the browser; it constructs a fresh object.
+    const browserProof={account:scan.proof.account,recipient:scan.proof.recipient,thread:scan.proof.thread,
+      messageId:scan.proof.messageId,timestamp:scan.proof.timestamp};
+    const data=f.input(scan.leaseId);
+    data.proof=Object.fromEntries(Object.entries(browserProof).reverse()) as typeof browserProof;
+    assert.equal(await mutate(uid,s=>ingestInstagramScan(s,"offline-device",data)),1);
+    assert.equal((await readState(uid)).replies.length,1);
+    // A repeated scan after persistence is idempotent; changed values still fail.
+    const next=await mutate(uid,s=>{delete s.instagramSync!.nextCheck;return claimInstagramScan(s,"offline-device");});
+    assert.ok(next);data.leaseId=next.leaseId;
+    assert.equal(await mutate(uid,s=>ingestInstagramScan(s,"offline-device",data)),0);
+    const changed=await mutate(uid,s=>{delete s.instagramSync!.nextCheck;return claimInstagramScan(s,"offline-device");});
+    assert.ok(changed);data.leaseId=changed.leaseId;data.proof.thread="another-thread";
+    await assert.rejects(mutate(uid,s=>ingestInstagramScan(s,"offline-device",data)),/account, recipient or thread changed/);
+    assert.equal((await readState(uid)).replies.length,1);
+  }finally{await pool.query("DELETE FROM orbit_workspaces WHERE user_id=$1",[uid]);}
 });
