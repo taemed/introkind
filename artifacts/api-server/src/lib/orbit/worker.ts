@@ -1,7 +1,8 @@
 import { pool } from "@workspace/db";
 import { logger } from "../logger";
 import { type State, type Reply, type Action, mutate, readState, canSend, findContact, activity, now, id, cancelContactQueue, suppressionKeys, HttpError, BudgetExceeded, WorkDeferred } from "./store";
-import { executeGoogle, inbox, refreshConference } from "./google";
+import { executeGoogle, inbox, lookupCalendarEvent } from "./google";
+import { originalCalendarRequest } from "./calendar-reconciliation";
 import { research, draft } from "./ai";
 import { latestReply, metadata, validateBooking } from "./calendar-safety";
 import { evidenceStatus, notify, updateCall, reminders, rules, usage, syncRemaining, idleSyncInterval, nextUtcReset } from "./journey";
@@ -33,6 +34,13 @@ export function ingestReply(s:State,reply:Reply) {
 const findMode=(s:State,campaignId:string)=>s.campaigns.find(c=>c.id===campaignId)?.mode;
 const handlesSource=(a:Action,replyId:string)=>metadata(a).sourceReplyId===replyId&&!(a.status==="rejected"&&a.cancelledBySystem);
 export function deliveryFailed(s:State,a:Action,e:unknown){
+  if(a.kind==="calendar_event"&&a.calendarRequest){
+    a.status="uncertain";
+    const goal=s.campaigns.find(c=>c.id===a.campaignId);if(goal)goal.status="paused";
+    a.error="Google did not confirm this invitation. Introkind will check the exact event read-only; no second invitation will be sent.";
+    notify(s,`delivery:${a.id}`,"Invitation needs verification",`${a.contactName}: ${a.error}`);
+    return;
+  }
   if(e instanceof BudgetExceeded||(e instanceof HttpError&&e.status===429)){
     a.status="queued";a.scheduledAt=e instanceof WorkDeferred?e.resumeAt:nextUtcReset();
     a.error=e.message;delete a.leaseUntil;delete a.leaseId;
@@ -96,13 +104,52 @@ export async function syncMail(userId:string,request?:Parameters<typeof inbox>[1
 }
 let busy=false;
 const working=new Set<string>();
+export async function reconcileBooking(userId:string,actionId:string,lookup=lookupCalendarEvent) {
+  const claim=await mutate(userId,s=>{
+    const a=s.actions.find(a=>a.id===actionId);
+    if(!a||a.kind!=="calendar_event"||a.status!=="uncertain")return;
+    if(a.calendarCheck&&Date.parse(a.calendarCheck.nextAt)>Date.now())return;
+    a.calendarCheck={attempts:(a.calendarCheck?.attempts||0)+1,nextAt:new Date(Date.now()+3600000).toISOString()};
+    try{originalCalendarRequest(s,a);}catch(e){
+      a.error=e instanceof Error?e.message:"Inspect the original Google event manually.";
+      notify(s,`calendar-review:${a.id}`,"Invitation still needs review",`${a.contactName}: ${a.error}`);return;
+    }
+    return {s,action:a,check:a.calendarCheck.nextAt,attempt:a.calendarCheck.attempts,identity:JSON.stringify(a.calendarRequest)};
+  });
+  if(!claim)return;
+  try{
+    const result=await lookup(claim.s,claim.action);
+    await mutate(userId,s=>{
+      const a=s.actions.find(a=>a.id===actionId);
+      if(!a||a.status!=="uncertain"||a.calendarCheck?.nextAt!==claim.check||a.calendarCheck.attempts!==claim.attempt||
+          JSON.stringify(a.calendarRequest)!==claim.identity)return;
+      // Recheck the owner, account and original request after the external read.
+      originalCalendarRequest(s,a);
+      a.status="sent";a.providerId=result.providerId;a.providerAccount=a.calendarRequest!.account;
+      a.completedAt=now();a.error="";delete a.leaseUntil;delete a.leaseId;
+      a.metadata=JSON.stringify({...metadata(a),attendee:a.calendarRequest!.attendee,eventUrl:result.eventUrl,joinUrl:result.joinUrl});
+      findContact(s,a.contactId).status="meeting_booked";
+      updateCall(s,a);
+      activity(s,"The original invitation was verified",`${a.contactName}. No invitation was resent; the goal remains paused.`,"calendar");
+    });
+  }catch(e){
+    await mutate(userId,s=>{
+      const a=s.actions.find(a=>a.id===actionId);
+      if(!a||a.status!=="uncertain"||a.calendarCheck?.nextAt!==claim.check||a.calendarCheck.attempts!==claim.attempt)return;
+      a.error=`Invitation remains uncertain: ${e instanceof Error?e.message:"Google lookup failed"}. Inspect the original Google calendar; do not create another invitation. Outreach stays paused.${claim.attempt>=6?" Automatic checks stopped after six attempts. Check original event allows another hourly read-only check.":""}`;
+      notify(s,`calendar-review:${a.id}`,"Invitation still needs review",`${a.contactName}: ${a.error}`);
+    });
+  }
+}
 async function refreshCalls(userId:string,s:State){
   for(const call of (s.calls||[]).filter(c=>c.status==="conference_pending"&&Date.parse(c.end)>Date.now()).slice(0,2)){
     if(s.activity.some(a=>a.kind===`conference:${call.id}`&&Date.now()-Date.parse(a.createdAt)<3600000))continue;
     await mutate(userId,t=>activity(t,"Checking conference status",call.contactName,`conference:${call.id}`));
     try{
-      const links=await refreshConference(s,call.providerId);
-      if(links.joinUrl)await mutate(userId,t=>{const a=t.actions.find(a=>a.id===call.id);if(a){a.metadata=JSON.stringify({...metadata(a),...links});updateCall(t,a);notify(t,`conference-ready:${call.id}`,"Your meeting link is ready",`${call.contactName} · ${call.start}`,links.joinUrl);}});
+      const original=s.actions.find(a=>a.id===call.id);
+      if(!original?.calendarRequest)continue; // Legacy calls lack verifiable dispatch identity.
+      const links=await lookupCalendarEvent(s,original);
+      if(links.joinUrl)await mutate(userId,t=>{const a=t.actions.find(a=>a.id===call.id);if(a&&a.status==="sent"){originalCalendarRequest(t,a);a.metadata=JSON.stringify({...metadata(a),...links});updateCall(t,a);notify(t,`conference-ready:${call.id}`,"Your meeting link is ready",`${call.contactName} · ${call.start}`,links.joinUrl);}});
     }catch(e){logger.warn({err:e},"Conference status unavailable");}
   }
 }
@@ -220,6 +267,10 @@ async function tick() {
         }
       });
       s=await readState(userId);
+       for(const a of s.actions.filter(a=>a.kind==="calendar_event"&&a.status==="uncertain"&&a.calendarRequest&&
+         (a.calendarCheck?.attempts||0)<6&&(!a.calendarCheck||Date.parse(a.calendarCheck.nextAt)<=Date.now())).slice(0,2))
+         await reconcileBooking(userId,a.id);
+       s=await readState(userId);
        if(s.google&&!s.google.error)await refreshCalls(userId,s);
        if(!s.profile.liveEnabled){await runAgent(userId);continue;}
       const candidate=s.actions.find(a=>a.status==="queued"&&(a.channel==="email"||a.kind==="calendar_event")&&Date.parse(a.scheduledAt)<=Date.now());
@@ -255,17 +306,30 @@ async function tick() {
                 if(action.body!==active.body||action.metadata!==active.metadata||current.google?.encrypted!==fresh.google?.encrypted||findContact(current,action.contactId).email!==findContact(fresh,active.contactId).email)
                   throw new HttpError(409,"The message, recipient or connected account changed before dispatch.");
               },
-              beforeCalendarDispatch:async()=>{
+              beforeCalendarDispatch:async(identity)=>{
                 const current=await readState(userId),action=current.actions.find(a=>a.id===active.id);
                 if(!action||action.status!=="running")throw new HttpError(409,"The meeting changed before dispatch. Review it again.");
                 canSend(current,action);
                 validateBooking(current,action);
-                if(action.metadata!==active.metadata||findContact(current,action.contactId).email!==findContact(fresh,active.contactId).email)
+                if(action.metadata!==active.metadata||current.google?.encrypted!==fresh.google?.encrypted||current.google?.email!==fresh.google?.email||findContact(current,action.contactId).email!==findContact(fresh,active.contactId).email)
                   throw new HttpError(409,"The meeting or attendee changed. Review it again.");
+                await mutate(userId,t=>{
+                  const a=t.actions.find(a=>a.id===active.id);
+                  if(!a||a.status!=="running"||a.calendarRequest)throw new HttpError(409,"The invitation already dispatched or changed.");
+                  canSend(t,a);validateBooking(t,a);
+                  a.calendarRequest=identity;
+                  // The transaction is the final authorization boundary; persist
+                  // identity before the write so lost responses can be recovered.
+                  originalCalendarRequest(t,a);
+                });
               },
             });
             await mutate(userId,t=>{
               const a=t.actions.find(a=>a.id===claimed.a.id);if(!a)return;
+               if(a.kind==="calendar_event"){
+                 if(a.status!=="running")throw new HttpError(409,"The invitation changed while Google was responding.");
+                 originalCalendarRequest(t,a);
+               }
               a.status="sent";a.providerId=providerId;a.completedAt=now();a.error="";
                a.threadId=active.threadId;
                a.providerAccount=active.providerAccount;

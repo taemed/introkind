@@ -2,10 +2,11 @@ import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
-import { initialState, now, mutate, readState, canSend, BudgetExceeded, WorkDeferred, type Action, type State } from "./store";
+import { initialState, now, mutate, readState, canSend, HttpError, BudgetExceeded, WorkDeferred, type Action, type State } from "./store";
 import { defaults, verifyEvidence, evidenceStatus, reserve, usage, routineReply, journey, updateCall, reminders, schedulingAllowed, metered, syncToolLimit, nextUtcReset } from "./journey";
-import { inbox, matchThread, textPart, executeGoogle, freeSlots } from "./google";
-import { ingestReply, runAgent, deliveryFailed, syncMail, syncDue, syncFailed } from "./worker";
+import { inbox, matchThread, textPart, executeGoogle, freeSlots, lookupCalendarEvent, hash } from "./google";
+import { ingestReply, runAgent, deliveryFailed, syncMail, syncDue, syncFailed, reconcileBooking } from "./worker";
+import { calendarRequest, type ProviderEvent } from "./calendar-reconciliation";
 import { metadata, validateBooking } from "./calendar-safety";
 import { applyFreeLimits, FREE_PLAN, hasFreeGoalCapacity } from "./free-plan";
 
@@ -199,7 +200,7 @@ test("Auto and Manual complete offline reply transitions and callable booking wi
       const requests:string[]=[];
       const request=async<T>(_s:unknown,url:string):Promise<T>=>{
         requests.push(url);
-        return (url.includes("freeBusy")?{calendars:{primary:{busy:[]}}}:{id:"stub-event",htmlLink:"https://calendar.google.com/calendar/event?eid=offline",hangoutLink:"https://meet.google.com/offline-fixture"}) as T;
+        return (url.includes("freeBusy")?{calendars:{primary:{busy:[]}}}:{id:hash(meeting.id).slice(0,40),htmlLink:"https://calendar.google.com/calendar/event?eid=offline",hangoutLink:"https://meet.google.com/offline-fixture"}) as T;
       };
       meeting.providerId=await executeGoogle(state,meeting,c,{request,beforeCalendarDispatch:async()=>{canSend(state,meeting);validateBooking(state,meeting);}});
       meeting.status="sent";updateCall(state,meeting);updateCall(state,meeting);
@@ -466,7 +467,7 @@ test("Auto and Manual preserve the newest response and invitation while older Gm
       assert.doesNotThrow(()=>canSend(state,keptResponse));
       assert.doesNotThrow(()=>validateBooking(state,keptMeeting));
       const bookingRequest=async<T>(_s:State,url:string):Promise<T>=>(url.includes("freeBusy")
-        ?{calendars:{primary:{busy:[]}}}:{id:"offline-history-event",htmlLink:"https://calendar.google.com/calendar/event?eid=history-fixture",hangoutLink:"https://meet.google.com/history-fixture"}) as T;
+        ?{calendars:{primary:{busy:[]}}}:{id:hash(keptMeeting.id).slice(0,40),htmlLink:"https://calendar.google.com/calendar/event?eid=history-fixture",hangoutLink:"https://meet.google.com/history-fixture"}) as T;
       keptMeeting.providerId=await executeGoogle(state,keptMeeting,c,{request:bookingRequest,beforeCalendarDispatch:async()=>{canSend(state,keptMeeting);validateBooking(state,keptMeeting);}});
       keptMeeting.status="sent";updateCall(state,keptMeeting);
       assert.equal(state.calls?.length,1);
@@ -503,5 +504,141 @@ test("a system-canceled reply may be replaced but an intentional owner rejection
       if(system)assert.equal(responses.find(a=>a.id!==rejected.id)!.status,"pending");
     }finally{await pool.query("DELETE FROM orbit_workspaces WHERE user_id=$1",[uid]);}
   }
+});
+function uncertainFixture(uid:string) {
+  const {s,c,a}=fixture(uid),slot=nextSlot(s);
+  const meeting:Action={...a,id:"uncertain-meeting",kind:"calendar_event",channel:"calendar",status:"uncertain",
+    providerId:undefined,threadId:undefined,metadata:JSON.stringify({...slot,title:"Reviewed meeting",timezone:"UTC",origin:"manual",reviewed:true})};
+  meeting.calendarRequest=calendarRequest(s,meeting,c.email);
+  s.actions.unshift(meeting);s.campaigns[0].status="paused";
+  const r=meeting.calendarRequest;
+  const event:ProviderEvent={id:r.eventId,status:"confirmed",summary:r.title,description:r.description,
+    organizer:{self:true,email:r.account},attendees:[{email:r.attendee}],
+    start:{dateTime:r.start},end:{dateTime:r.end},extendedProperties:{private:{introkindBooking:r.marker}},
+    htmlLink:"https://calendar.google.com/reconciled-fixture",hangoutLink:"https://meet.google.com/reconciled-fixture"};
+  return {s,c,meeting,event};
+}
+test("a lost create response or event conflict is reconciled once without another write or approval",async()=>{
+  for(const failure of [new Error("Lost response after create"),new HttpError(409,"Fixture event ID conflict"),new WorkDeferred(nextUtcReset(),"Fixture deferral after dispatch")]){
+    const uid=`orbit-calendar-recovery-${randomUUID()}`;
+    try{
+      const {s,c,meeting,event}=uncertainFixture(uid);
+      meeting.status="running";delete meeting.calendarRequest;s.campaigns[0].status="active";
+      await mutate(uid,t=>Object.assign(t,s));
+      let writes=0,reads=0;
+      await assert.rejects(executeGoogle(s,meeting,c,{
+        request:async<T>(_s:State,url:string):Promise<T>=>{
+          if(url.includes("freeBusy"))return {calendars:{primary:{busy:[]}}} as T;
+          writes++;throw failure;
+        },
+        beforeCalendarDispatch:async(identity)=>{await mutate(uid,t=>{t.actions[0].calendarRequest=identity;});},
+      }));
+      await mutate(uid,t=>deliveryFailed(t,t.actions[0],failure));
+      assert.equal((await readState(uid)).actions[0].status,"uncertain");
+      const lookup=(state:State,action:Action)=>lookupCalendarEvent(state,action,async<T>(_s:State,_url:string,init:RequestInit={}):Promise<T>=>{
+        assert.equal(init.method,"GET");reads++;return event as T;
+      });
+      await Promise.all([reconcileBooking(uid,meeting.id,lookup),reconcileBooking(uid,meeting.id,lookup)]);
+      await reconcileBooking(uid,meeting.id,lookup);
+      const saved=await readState(uid),action=saved.actions[0],view=journey(saved);
+      assert.equal(writes,1);assert.equal(reads,1);assert.equal(action.status,"sent");
+      assert.equal(action.approvedByOwner,true);assert.equal(saved.campaigns[0].status,"paused");
+      assert.equal(saved.calls!.length,1);assert.equal(saved.notifications!.filter(n=>n.key===`booking:${meeting.id}`).length,1);
+      assert.equal(view.calls[0].joinUrl,event.hangoutLink);assert.equal(view.calls[0].eventUrl,event.htmlLink);
+      assert.ok(view.calls[0].briefing.includes(c.name));
+      assert.throws(()=>validateBooking(saved,{...action,id:"duplicate",status:"queued"}),/duplicate/);
+    }finally{await pool.query("DELETE FROM orbit_workspaces WHERE user_id=$1",[uid]);}
+  }
+});
+test("lookup failure persists uncertainty, approval and hourly backoff without calls",async()=>{
+  const uid=`orbit-calendar-missing-${randomUUID()}`;let clock=Date.now();
+  mock.method(Date,"now",()=>clock);
+  try{
+    const {s,meeting,event}=uncertainFixture(uid);await mutate(uid,t=>Object.assign(t,s));let checks=0;
+    const missing=async()=>{checks++;throw new Error("Fixture event missing or inaccessible");};
+    await reconcileBooking(uid,meeting.id,missing);await reconcileBooking(uid,meeting.id,missing);
+    let saved=await readState(uid);
+    assert.equal(checks,1);assert.equal(saved.actions[0].status,"uncertain");assert.equal(saved.calls?.length||0,0);
+    assert.equal(saved.actions[0].approvedByOwner,true);assert.match(saved.actions[0].error,/Inspect the original/);
+    clock+=3600001;
+    await reconcileBooking(uid,meeting.id,(state,action)=>lookupCalendarEvent(state,action,async<T>()=>event as T));
+    saved=await readState(uid);assert.equal(saved.calls!.length,1);assert.equal(saved.campaigns[0].status,"paused");
+  }finally{mock.restoreAll();await pool.query("DELETE FROM orbit_workspaces WHERE user_id=$1",[uid]);}
+});
+test("an account or booking change during lookup prevents confirmation",async()=>{
+  for(const change of ["account","attendee","metadata","owner"]){
+    const uid=`orbit-calendar-change-${randomUUID()}`;
+    try{
+      const {s,meeting,event}=uncertainFixture(uid);await mutate(uid,t=>Object.assign(t,s));
+      await reconcileBooking(uid,meeting.id,async(state,action)=>{
+        const result=await lookupCalendarEvent(state,action,async<T>()=>event as T);
+        await mutate(uid,t=>{
+          if(change==="account")t.google!.email="different@example.invalid";
+          if(change==="attendee")t.contacts[0].email="different@example.invalid";
+          if(change==="metadata")t.actions[0].metadata=JSON.stringify({...metadata(t.actions[0]),title:"Changed"});
+          if(change==="owner")t.profile.id="different-owner";
+        });
+        return result;
+      });
+      const saved=await readState(uid);
+      assert.equal(saved.actions[0].status,"uncertain");assert.equal(saved.calls?.length||0,0);
+      assert.equal(saved.notifications?.filter(n=>n.key.startsWith("booking:")).length||0,0);
+    }finally{await pool.query("DELETE FROM orbit_workspaces WHERE user_id=$1",[uid]);}
+  }
+});
+test("interrupted reconciliation checkpoints survive restart and late results cannot duplicate records",async()=>{
+  const uid=`orbit-calendar-interrupted-${randomUUID()}`;let clock=Date.now();
+  mock.method(Date,"now",()=>clock);
+  try{
+    const {s,meeting,event}=uncertainFixture(uid);await mutate(uid,t=>Object.assign(t,s));
+    let release!:()=>void,started!:()=>void;
+    const waiting=new Promise<void>(resolve=>{release=resolve;}),ready=new Promise<void>(resolve=>{started=resolve;});
+    const late=reconcileBooking(uid,meeting.id,async(state,action)=>{
+      started();await waiting;return lookupCalendarEvent(state,action,async<T>()=>event as T);
+    });
+    await ready;
+    let saved=await readState(uid);
+    assert.equal(saved.actions[0].calendarCheck!.attempts,1);assert.equal(saved.actions[0].status,"uncertain");
+    clock+=3600001; // A replacement process can recover after the persisted lease.
+    await reconcileBooking(uid,meeting.id,(state,action)=>lookupCalendarEvent(state,action,async<T>()=>event as T));
+    release();await late;
+    saved=await readState(uid);assert.equal(saved.calls!.length,1);
+    assert.equal(saved.actions[0].calendarCheck!.attempts,2);
+    assert.equal(saved.notifications!.filter(n=>n.key.startsWith("booking:")).length,1);
+  }finally{mock.restoreAll();await pool.query("DELETE FROM orbit_workspaces WHERE user_id=$1",[uid]);}
+});
+test("call, confirmation and notification roll back together on interrupted persistence",async()=>{
+  const uid=`orbit-calendar-atomic-${randomUUID()}`;
+  try{
+    const {s}=uncertainFixture(uid);await mutate(uid,t=>Object.assign(t,s));
+    await assert.rejects(mutate(uid,t=>{
+      const a=t.actions[0];a.status="sent";a.providerId=a.calendarRequest!.eventId;updateCall(t,a);
+      throw new Error("Fixture interrupted before commit");
+    }),/before commit/);
+    const saved=await readState(uid);
+    assert.equal(saved.actions[0].status,"uncertain");assert.equal(saved.calls?.length||0,0);
+    assert.equal(saved.notifications?.length||0,0);
+  }finally{await pool.query("DELETE FROM orbit_workspaces WHERE user_id=$1",[uid]);}
+});
+test("a reconciliation budget failure never requeues or revokes approval",async()=>{
+  const uid=`orbit-calendar-budget-${randomUUID()}`;
+  try{
+    const {s,meeting}=uncertainFixture(uid);await mutate(uid,t=>Object.assign(t,s));
+    await reconcileBooking(uid,meeting.id,async()=>{throw new BudgetExceeded("daily",nextUtcReset());});
+    const saved=await readState(uid);
+    assert.equal(saved.actions[0].status,"uncertain");assert.equal(saved.actions[0].approvedByOwner,true);
+    assert.equal(saved.campaigns[0].status,"paused");assert.equal(saved.calls?.length||0,0);
+  }finally{await pool.query("DELETE FROM orbit_workspaces WHERE user_id=$1",[uid]);}
+});
+test("reconciled invitations without conference links remain pending, without fabricated join reminders",async()=>{
+  const uid=`orbit-calendar-links-${randomUUID()}`;
+  try{
+    const {s,meeting,event}=uncertainFixture(uid);delete event.hangoutLink;await mutate(uid,t=>Object.assign(t,s));
+    await reconcileBooking(uid,meeting.id,(state,action)=>lookupCalendarEvent(state,action,async<T>()=>event as T));
+    const saved=await readState(uid);reminders(saved);
+    assert.equal(saved.actions[0].status,"sent");assert.equal(saved.calls![0].status,"conference_pending");
+    assert.equal(saved.calls![0].joinUrl,"");assert.equal(saved.calls![0].eventUrl,event.htmlLink);
+    assert.equal(saved.notifications!.some(n=>n.key.startsWith("reminder:")),false);
+  }finally{await pool.query("DELETE FROM orbit_workspaces WHERE user_id=$1",[uid]);}
 });
 test.after(async()=>{await pool.end();});

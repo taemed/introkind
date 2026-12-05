@@ -14,7 +14,7 @@ import { applyFreeLimits, hasFreeGoalCapacity } from "../lib/orbit/free-plan";
 import { instagramSyncDetail } from "../lib/orbit/instagram-sync";
 import { plan, research, draft } from "../lib/orbit/ai";
 import { googleConfigured, googleUrl, oauth, encrypt, hash, freeSlots } from "../lib/orbit/google";
-import { ingestReply, syncMail } from "../lib/orbit/worker";
+import { ingestReply, syncMail, reconcileBooking } from "../lib/orbit/worker";
 import { profileFromDocument } from "../lib/orbit/document-profile";
 import { interval, metadata, timezone, validateBooking, latestReply } from "../lib/orbit/calendar-safety";
 import { journey, verifyEvidence, notify, metered, rules, schedulingAllowed, reminders } from "../lib/orbit/journey";
@@ -132,6 +132,7 @@ orbitRouter.delete("/campaigns/:id",async(req,res)=>{
   await mutate(owner(req),s=>{
     const c=findCampaign(s,param(req));
     if(s.actions.some(a=>a.campaignId===c.id&&a.status==="running"))throw new HttpError(409,"An action is in flight. Pause and wait for its result before deleting.");
+    if(s.actions.some(a=>a.campaignId===c.id&&a.kind==="calendar_event"&&a.status==="uncertain"))throw new HttpError(409,"An invitation is unresolved. Keep its original booking record to prevent duplicates.");
     if(s.actions.some(a=>a.campaignId===c.id&&a.id===s.instagramFirstSendActionId&&a.status==="uncertain"))throw new HttpError(409,"Verify the uncertain first Instagram send before deleting this goal.");
     if(s.actions.some(a=>a.campaignId===c.id&&a.id===s.instagramFirstSendActionId)){delete s.instagramFirstSendActionId;delete s.instagramFirstSendSnapshot;}
     const contactIds=new Set(s.contacts.filter(x=>x.campaignId===c.id).map(x=>x.id));
@@ -199,6 +200,7 @@ orbitRouter.delete("/contacts/:id",async(req,res)=>{
   await mutate(owner(req),s=>{
     const c=findContact(s,param(req));
     if(s.actions.some(a=>a.contactId===c.id&&a.status==="running"))throw new HttpError(409,"An action is in flight. Wait for its result before deleting.");
+    if(s.actions.some(a=>a.contactId===c.id&&a.kind==="calendar_event"&&a.status==="uncertain"))throw new HttpError(409,"An invitation is unresolved. Keep its original booking record to prevent duplicates.");
     if(s.actions.some(a=>a.contactId===c.id&&a.id===s.instagramFirstSendActionId&&a.status==="uncertain"))throw new HttpError(409,"Verify the uncertain first Instagram send before deleting this person.");
     if(s.actions.some(a=>a.contactId===c.id&&a.id===s.instagramFirstSendActionId)){delete s.instagramFirstSendActionId;delete s.instagramFirstSendSnapshot;}
     s.contacts=s.contacts.filter(p=>p.id!==c.id);s.actions=s.actions.filter(a=>a.contactId!==c.id);s.replies=s.replies.filter(r=>r.contactId!==c.id);
@@ -224,8 +226,15 @@ orbitRouter.post("/contacts/:id/draft",async(req,res)=>{
 });
 orbitRouter.post("/actions/:id/decision",async(req,res)=>{
   const input=schemas.DecideActionBody.parse(req.body);
+  const existing=findAction(await readState(owner(req)),param(req));
+  if(existing.kind==="calendar_event"&&existing.status==="uncertain"&&input.decision==="retry"){
+    await reconcileBooking(owner(req),existing.id);
+    res.json(publicAction(findAction(await readState(owner(req)),existing.id)));return;
+  }
   const a=await mutate(owner(req),s=>{
     const a=findAction(s,param(req));
+    if(a.kind==="calendar_event"&&(a.status==="uncertain"||a.calendarRequest))
+      throw new HttpError(409,"This invitation can only be verified against its original Google event. It cannot be edited, rejected or resent.");
     if(["running","sent"].includes(a.status))throw new HttpError(409,"A running or delivered action cannot be edited or resent.");
     if(input.decision==="confirm_sent"){
       if(a.status!=="uncertain")throw new HttpError(409,"Only uncertain deliveries can be manually confirmed.");

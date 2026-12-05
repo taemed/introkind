@@ -15,6 +15,11 @@ export type Profile = z.infer<typeof SaveProfileBody> & { id: string };
 export type Campaign = z.infer<typeof CreateCampaignResponse>;
 export type Contact = z.infer<typeof CreateContactResponse>;
 export type Action = z.infer<typeof DraftOutreachResponse> & {
+  calendarRequest?: {
+    owner: string; account: string; connection: string; calendarId: string; eventId: string;
+    marker: string; attendee: string; start: string; end: string; title: string; description: string;
+  };
+  calendarCheck?: { attempts: number; nextAt: string };
   leaseUntil?: string; leaseId?: string; completedAt?: string; providerId?: string;
   threadId?: string; providerAccount?: string; approvedByOwner?: boolean; cancelledBySystem?: boolean;
   browserSnapshot?: string; dispatchAuthorizedAt?: string;

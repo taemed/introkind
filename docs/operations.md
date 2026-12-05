@@ -169,8 +169,8 @@ Calendar bookings recheck availability and use a deterministic event ID.
 - Scheduling still uses **primary calendar only** and the existing narrow
   full-date/time/timezone acceptance grammar. Availability, notice, duration,
   hours, buffers, permission, latest reply and duplicate dispatch are rechecked.
-  Unknown booking outcomes stay uncertain; there is no automatic reconciliation
-  or second invitation.
+   Unknown booking outcomes stay uncertain until a read-only lookup verifies the
+   exact original event; there is never an automatic second invitation.
 - Google invitations request actual Google Meet conference data. Confirmed
   provider event IDs, attendee snapshots, event URLs and video URLs are saved.
   Missing video URLs are **conference_pending**, never fabricated. Read-only
@@ -187,6 +187,51 @@ Calendar bookings recheck availability and use a deterministic event ID.
   Uncertain delivery pauses the affected goal. LinkedIn needs the local
   companion online, with conservative scanning and manual import as fallback.
   Parallel LinkedIn goal identities cannot be auto-associated with a reply.
+
+### Recovering uncertain Google invitations
+
+Before event dispatch, the worker atomically saves the owner, Google account and
+authorization fingerprint, concrete primary-calendar address, deterministic event
+ID, attendee, interval, title, description and an owner/action-specific private
+event marker. A lost response, provider conflict or interruption after this
+checkpoint stays uncertain, even if the error would normally defer queued work.
+The original approval is retained and the goal stays paused.
+
+The worker checks at most two uncertain invitations per pass, once hourly per
+action, for at most six automatic attempts. The checkpoint precedes the GET so
+restarts cannot cause rapid polling. In **Approvals → Needs attention**, **Check
+original event** requests the same read-only check, subject to the hourly limit;
+it can be used again after automatic attempts end. It does not edit an event,
+dispatch invitations, request another conference, replay a write, change
+availability/acceptance rules or resume outreach. The check uses existing tool
+budgets. Quota exhaustion during a check leaves the invitation uncertain.
+
+Only a confirmed event from the exact saved calendar/event URL, with the original
+organizer account (`self`), private marker, sole attendee, interval and content,
+is adopted. Owner/account/authorization or booking changes before or during the
+GET block adoption. Missing, cancelled, mismatched, inaccessible and legacy
+events without the saved identity remain unresolved, with an actionable error.
+Reconnecting with a different stored authorization deliberately requires manual
+inspection rather than trusting the replacement connection. Do not retry the
+write or delete an unresolved booking's contact/goal to bypass the duplicate
+guard. There is no manual “I see it was sent” override for calendar actions.
+
+Verified action status, actual provider links, call/briefing and deduplicated
+booking notification are committed in one workspace transaction. Late or
+concurrent checks cannot create another call or notification. Missing conference
+links remain pending; subsequent conference polling also verifies the saved
+identity. Legacy calls without it require manual inspection. A verified booking
+does **not** reactivate its paused goal or clear any other approvals.
+
+Offline fixture regressions cover lost create responses, post-dispatch
+conflicts/deferrals, exact/missing/cancelled/mismatched/inaccessible events,
+account/owner/attendee/content changes, concurrent checks, interrupted reads,
+hourly recovery checkpoints and transactional rollback. They verify saved links,
+briefings, notifications and duplicate-invitation guards, not Google's live
+behavior. No live provider writes or attendee tests were run. Live OAuth,
+deterministic-ID conflict responses and actual Meet generation still require a
+separately approved, exact-recipient controlled test; this work grants no such
+approval.
 
 ## Bounded operation and usage
 

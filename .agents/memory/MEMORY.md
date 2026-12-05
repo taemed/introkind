@@ -3,6 +3,7 @@
 - [Launch and future pricing](pricing.md) — launch free with limited use and paid plans coming soon; Stripe deferred; future paid pricing must be cost-based.
 - [Research evidence quality](research-verification.md) — source retrieval and valid JSON do not prove a real, current, relevant networking contact.
 - [Calendar consent boundaries](calendar-consent.md) — narrow deterministic acceptance is intentional; prefer human review to interpreting vague scheduling replies.
+- [Calendar recovery boundaries](calendar-recovery.md) — recover by exact-event reads, never replay; compare persisted JSON identities by fields.
 - [Conversation provenance](conversation-provenance.md) — missing legacy threads and mailbox switches must not be repaired using sender address alone.
 - [Background budget fairness](background-budget-fairness.md) — polling must preserve useful-work capacity, incremental progress and approval across quota resets.
 - [Product brand identity](brand-identity.md) — Introkind is the selected replacement brand; Orbit is the previous working name.

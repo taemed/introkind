@@ -111,13 +111,13 @@ export function ActionCard({ a, instagramConfirmed }: { a: AgentAction; instagra
         </div>
       )}
       {a.error && <p className="mt-3 rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive">{a.error}</p>}
-      {a.status === "uncertain" && <p className="mt-3 text-sm text-muted-foreground">Introkind couldn't confirm delivery. Check the actual {a.channel} conversation before confirming or explicitly retrying. Uncertain sends are never automatically retried.</p>}
+      {a.status === "uncertain" && <p className="mt-3 text-sm text-muted-foreground">{a.kind === "calendar_event" ? "Check original event performs a read-only Google lookup, at most once hourly. It never sends another invitation. Missing or mismatched events stay unresolved; inspect the original Google calendar. Your goal stays paused even after verification." : `Introkind couldn't confirm delivery. Check the actual ${a.channel} conversation before confirming or explicitly retrying. Uncertain sends are never automatically retried.`}</p>}
       {needsInstagramFirst && ["pending", "failed", "uncertain"].includes(a.status) && <label className="mt-4 flex items-start gap-3 rounded-xl border border-border bg-secondary/40 p-4 text-sm"><Checkbox checked={firstAck} onCheckedChange={(v) => setFirstAck(v === true)} data-testid={`checkbox-instagram-first-${a.id}`} /><span>I approve this exact recipient and message as Instagram's separate controlled first send. Only this action may run until I or Instagram confirm delivery. Before retrying, I have checked the destination for an existing send.</span></label>}
       {(a.status === "queued" || a.status === "running") && <p className="mt-3 text-xs text-muted-foreground">{a.status === "queued" ? "Approved and waiting for the sender. Not sent yet." : "A sender has picked this up."}{a.scheduledAt && ` Scheduled ${when(a.scheduledAt)}.`}</p>}
       <footer className="mt-4 flex flex-wrap justify-end gap-2">
         {a.status === "pending" && <><B d="reject" icon={X} label="Reject" msg="Draft rejected" variant="ghost" /><B d="approve" icon={Check} label="Approve" msg="Approved and queued. Not sent yet." variant="default" /></>}
         {a.status === "failed" && <><B d="reject" icon={X} label="Drop it" msg="Dropped" variant="ghost" /><B d="retry" icon={RotateCw} label="Retry" msg="Queued for another try" /></>}
-        {a.status === "uncertain" && <><B d="retry" icon={RotateCw} label="Retry" msg="Queued for another try" /><B d="confirm_sent" icon={CircleCheck} label="I see it was sent" msg="Marked as sent" variant="default" /></>}
+        {a.status === "uncertain" && (a.kind === "calendar_event" ? <B d="retry" icon={RotateCw} label="Check original event" msg="Booking status refreshed. No invitation sent; unresolved checks are limited to once hourly." /> : <><B d="retry" icon={RotateCw} label="Retry" msg="Queued for another try" /><B d="confirm_sent" icon={CircleCheck} label="I see it was sent" msg="Marked as sent" variant="default" /></>)}
       </footer>
     </article>
   );

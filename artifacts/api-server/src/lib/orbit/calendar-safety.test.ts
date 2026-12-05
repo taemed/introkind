@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { initialState, type Action } from "./store";
 import { checkDraft, confirms, interval, offeredSlots, validateBooking, type Slot } from "./calendar-safety";
-import { executeGoogle } from "./google";
+import { executeGoogle, lookupCalendarEvent, hash } from "./google";
+import { calendarRequest, compareCalendarEvent, type ProviderEvent } from "./calendar-reconciliation";
 
 const fixtures = JSON.parse(readFileSync(new URL("../../../../../test-fixtures/orbit-calendar.json", import.meta.url), "utf8")) as {
   id: string; body: string; previouslyOfferedSlots: Slot[]; availableCalendarSlots: Slot[]; confirmation: string | null;
@@ -12,6 +13,7 @@ const slots = fixtures[1].previouslyOfferedSlots;
 const exact = fixtures[2].body;
 function fixture(body = exact) {
   const s = initialState("synthetic-calendar-test");
+  s.google={email:"owner@example.invalid",encrypted:"offline-only",connectedAt:"2027-02-01T00:00:00Z"};
   const offer: Action = {
     id: "offer", campaignId: "goal", campaignTitle: "Synthetic goal", contactId: "person", contactName: "Example",
     kind: "reply", channel: "email", subject: "Chat", body: slots.map(slot => slot.label).join("\n"),
@@ -115,13 +117,13 @@ test("execution rechecks availability and timezone before an entirely stubbed ev
     const calls: { url: string; data: Record<string, any> }[] = [];
     const request = async <T>(_s: unknown, url: string, init: RequestInit = {}): Promise<T> => {
       calls.push({ url, data: JSON.parse(String(init.body)) });
-      return (url.includes("freeBusy") ? response : { id: "stub-event" }) as T;
+      return (url.includes("freeBusy") ? response : { id: hash(meeting.id).slice(0,40) }) as T;
     };
     const options = { request, beforeCalendarDispatch: async () => { validateBooking(s, meeting); } };
     const primary = response.calendars?.primary;
     const available = Boolean(primary && Array.isArray(primary.busy) && primary.busy.length === 0 && !primary.errors);
     if (available) {
-      assert.equal(await executeGoogle(s, meeting, contact, options), "stub-event");
+      assert.equal(await executeGoogle(s, meeting, contact, options), hash(meeting.id).slice(0,40));
       assert.equal(calls.length, 2);
       assert.equal(calls[1].data.start.timeZone, "Europe/London");
       assert.equal(calls[1].data.start.dateTime, slots[0].start);
@@ -131,7 +133,7 @@ test("execution rechecks availability and timezone before an entirely stubbed ev
     }
     assert.equal(calls[0].data.timeZone, s.profile.timezone);
     s.profile.timezone = "America/New_York";
-    await assert.rejects(executeGoogle(s, meeting, contact, options), /timezone/);
+    await assert.rejects(executeGoogle(s, meeting, contact, options), /timezone|cannot be resent/);
     assert.equal(calls.length, available ? 2 : 1);
   }
 });
@@ -155,4 +157,74 @@ test("a reply or pause during the availability lookup prevents event dispatch", 
     beforeCalendarDispatch: async () => { throw new Error("Live actions are off."); },
   }), /Live actions are off/);
   assert.equal(calls, 2);
+});
+function providerFixture() {
+  const {s,meeting}=fixture();
+  s.contacts.push({id:"person",campaignId:"goal",name:"Example",role:"",company:"",email:"person@example.invalid",
+    linkedinUrl:"",rationale:"",sourceUrl:"",score:0,status:"replied",excluded:false,createdAt:"2027-02-01T00:00:00Z"});
+  meeting.calendarRequest=calendarRequest(s,meeting,s.contacts[0].email);
+  const r=meeting.calendarRequest;
+  const event:ProviderEvent={id:r.eventId,status:"confirmed",summary:r.title,description:r.description,
+    organizer:{self:true,email:r.account},attendees:[{email:r.attendee}],
+    start:{dateTime:r.start},end:{dateTime:r.end},extendedProperties:{private:{introkindBooking:r.marker}},
+    htmlLink:"https://calendar.google.com/fixture",hangoutLink:"https://meet.google.com/fixture"};
+  return {s,meeting,r,event};
+}
+test("provider comparison requires the exact owner event, attendee, interval and intended content",()=>{
+  const {r,event}=providerFixture();
+  assert.equal(compareCalendarEvent(r,event),undefined);
+  const variants:ProviderEvent[]=[
+    {},{...event,status:"cancelled"},{...event,status:"tentative"},{...event,id:"other"},
+    {...event,organizer:{self:true,email:"another@example.invalid"}},{...event,organizer:{self:false,email:r.account}},
+    {...event,attendees:[]},{...event,attendees:[{email:"other@example.invalid"}]},
+    {...event,attendees:[{email:r.attendee},{email:"extra@example.invalid"}]},
+    {...event,start:{dateTime:r.end}},{...event,end:{dateTime:r.start}},
+    {...event,start:{}},{...event,summary:"Other title"},{...event,description:"Other purpose"},
+    {...event,extendedProperties:{private:{introkindBooking:"different-action"}}},
+  ];
+  for(const variant of variants)assert.ok(compareCalendarEvent(r,variant));
+  assert.equal(compareCalendarEvent(r,{...event,start:{dateTime:new Date(r.start).toISOString()}}),undefined);
+});
+test("read-only lookup targets the exact original calendar/event and never lists or writes",async()=>{
+  const {s,meeting,event,r}=providerFixture();
+  let calls=0;
+  const request=async<T>(_s:unknown,url:string,init:RequestInit={}):Promise<T>=>{
+    calls++;assert.equal(init.method,"GET");assert.equal(init.body,undefined);
+    assert.equal(url,`calendar/v3/calendars/${encodeURIComponent(r.calendarId)}/events/${r.eventId}`);
+    return event as T;
+  };
+  assert.deepEqual(await lookupCalendarEvent(s,meeting,request),{providerId:r.eventId,eventUrl:event.htmlLink,joinUrl:event.hangoutLink});
+  assert.equal(calls,1);
+  s.google!.email="another@example.invalid";
+  await assert.rejects(lookupCalendarEvent(s,meeting,request),/identity/);
+  assert.equal(calls,1);
+  s.google!.email=r.account;s.google!.encrypted="different-authorization";
+  await assert.rejects(lookupCalendarEvent(s,meeting,request),/identity/);
+  assert.equal(calls,1);
+});
+test("missing, inaccessible, mismatched and legacy events cannot be adopted",async()=>{
+  const {s,meeting,event}=providerFixture();
+  for(const value of [{},{...event,status:"cancelled"},{...event,summary:"Unrelated"}])
+    await assert.rejects(lookupCalendarEvent(s,meeting,async<T>()=>value as T),/uncertain/);
+  for(const status of [403,404,410,500])
+    await assert.rejects(lookupCalendarEvent(s,meeting,async()=>{throw new Error(`Fixture Google ${status}`);}),new RegExp(String(status)));
+  delete meeting.calendarRequest;
+  await assert.rejects(lookupCalendarEvent(s,meeting,async<T>()=>event as T),/identity/);
+});
+test("an already dispatched event cannot perform availability checks or another invitation",async()=>{
+  const {s,meeting}=providerFixture();let calls=0;
+  await assert.rejects(executeGoogle(s,meeting,s.contacts[0],{
+    request:async<T>()=>{calls++;return {} as T;},beforeCalendarDispatch:async()=>{},
+  }),/cannot be resent/);
+  assert.equal(calls,0);
+});
+test("an unexpected create-response event ID is not accepted as confirmation",async()=>{
+  const {s,meeting}=providerFixture();delete meeting.calendarRequest;
+  let calls=0;
+  await assert.rejects(executeGoogle(s,meeting,s.contacts[0],{
+    request:async<T>(_s:unknown,url:string):Promise<T>=>{
+      calls++;return (url.includes("freeBusy")?{calendars:{primary:{busy:[]}}}:{id:"unrelated-event"}) as T;
+    },beforeCalendarDispatch:async()=>{},
+  }),/exact requested event/);
+  assert.equal(calls,2);assert.ok(meeting.calendarRequest);
 });

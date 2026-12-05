@@ -3,6 +3,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import { type State, type Action, type Contact, type Reply, HttpError, now, id } from "./store";
 import { timezone, validateBooking } from "./calendar-safety";
 import { metered, rules, schedulingAllowed } from "./journey";
+import { calendarRequest, originalCalendarRequest, compareCalendarEvent, eventLinks, type ProviderEvent, type CalendarRequest } from "./calendar-reconciliation";
 
 const scopes = [
   "https://www.googleapis.com/auth/gmail.send",
@@ -57,6 +58,14 @@ export async function refreshConference(s:State,eventId:string){
   const event=await api<{htmlLink?:string;hangoutLink?:string;conferenceData?:{entryPoints?:{entryPointType:string;uri:string}[]}}>(s,`calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`);
   return {eventUrl:event.htmlLink||"",joinUrl:event.hangoutLink||event.conferenceData?.entryPoints?.find(p=>p.entryPointType==="video")?.uri||""};
 }
+// Exact event GET only: never lists candidates, creates conferences or replays writes.
+export async function lookupCalendarEvent(s:State,a:Action,request:typeof api=api) {
+  const r=originalCalendarRequest(s,a);
+  const event=await request<ProviderEvent>(s,`calendar/v3/calendars/${encodeURIComponent(r.calendarId)}/events/${encodeURIComponent(r.eventId)}`,{method:"GET"});
+  const mismatch=compareCalendarEvent(r,event);
+  if(mismatch)throw new HttpError(409,`${mismatch} Inspect Google manually; the booking remains uncertain and no invitation was resent.`);
+  return {providerId:r.eventId,...eventLinks(event)};
+}
 export async function freeSlots(s: State) {
   if(!s.google)throw new HttpError(409,"Connect Google Calendar first.");
   if(s.google.error)throw new HttpError(409,s.google.error);
@@ -81,24 +90,27 @@ export async function freeSlots(s: State) {
   return slots;
 }
 export async function executeGoogle(s:State,a:Action,c:Contact,options: {
-  request?: typeof api; beforeCalendarDispatch: () => Promise<void>; beforeMessageDispatch?: () => Promise<void>;
+  request?: typeof api; beforeCalendarDispatch: (identity:CalendarRequest) => Promise<void>; beforeMessageDispatch?: () => Promise<void>;
 }) {
   const request=options.request||api;
   if(!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(c.email))throw new HttpError(400,"A valid recipient email is required.");
   if(a.kind==="calendar_event") {
+    if(a.calendarRequest)throw new HttpError(409,"This invitation already reached dispatch. Only read-only verification is allowed; it cannot be resent.");
     const m=validateBooking(s,a);
     if(!schedulingAllowed(s,m.start,m.end))throw new HttpError(409,"Meeting falls outside your scheduling boundaries. Review duration, working hours and notice.");
     const buffer=rules(s).bufferMinutes*60000;
     const free=await request<{calendars?:Record<string,{busy?:unknown[];errors?:unknown[]}>}>(s,"calendar/v3/freeBusy",{method:"POST",body:JSON.stringify({timeMin:new Date(Date.parse(m.start)-buffer).toISOString(),timeMax:new Date(Date.parse(m.end)+buffer).toISOString(),timeZone:m.timezone,items:[{id:"primary"}]})});
     if(!free.calendars?.primary||free.calendars.primary.errors?.length||!Array.isArray(free.calendars.primary.busy)||free.calendars.primary.busy.length) throw new HttpError(409,"That time is no longer available. Select a new time.");
-    await options.beforeCalendarDispatch();
+    const identity=calendarRequest(s,a,c.email);
+    await options.beforeCalendarDispatch(identity);
     validateBooking(s,a);
+    a.calendarRequest=identity;
     // Deterministic provider ID makes event creation idempotent.
     const eventId=hash(a.id).slice(0,40);
     const result=await request<{id:string;htmlLink?:string;hangoutLink?:string;conferenceData?:{entryPoints?:{entryPointType:string;uri:string}[]}}>(s,"calendar/v3/calendars/primary/events?sendUpdates=all&conferenceDataVersion=1",{
-      method:"POST",body:JSON.stringify({id:eventId,summary:m.title,description:a.body,start:{dateTime:m.start,timeZone:m.timezone},end:{dateTime:m.end,timeZone:m.timezone},attendees:[{email:c.email}],conferenceData:{createRequest:{requestId:eventId,conferenceSolutionKey:{type:"hangoutsMeet"}}}})
+      method:"POST",body:JSON.stringify({id:eventId,summary:m.title,description:a.body,extendedProperties:{private:{introkindBooking:identity.marker}},start:{dateTime:m.start,timeZone:m.timezone},end:{dateTime:m.end,timeZone:m.timezone},attendees:[{email:c.email}],conferenceData:{createRequest:{requestId:eventId,conferenceSolutionKey:{type:"hangoutsMeet"}}}})
     });
-    if(typeof result.id!=="string"||!result.id)throw new HttpError(502,"Calendar did not confirm the event. Check the destination before retrying.");
+    if(result.id!==eventId)throw new HttpError(502,"Calendar did not confirm the exact requested event. Only read-only verification is allowed.");
     a.metadata=JSON.stringify({...JSON.parse(a.metadata),attendee:c.email,eventUrl:result.htmlLink||"",joinUrl:result.hangoutLink||result.conferenceData?.entryPoints?.find(p=>p.entryPointType==="video")?.uri||""});
     return result.id;
   }
