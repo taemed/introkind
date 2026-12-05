@@ -11,6 +11,7 @@ A private, goal-driven networking prototype for finding relevant people and turn
 - `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-concierge.mjs` — offline concierge rendering checks
 - `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-instagram.mjs` — offline Instagram forms and first-send approval rendering
 - `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-linkedin-profile.mjs` — offline onboarding import rendering and preservation of handwritten fields
+- `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-onboarding-targeting.mjs` — city/industry/ICP choices, custom entries and broad-selection checks
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate clients and validation
 - `pnpm --filter @workspace/db run push` — development schema only
 - Workflows supply `PORT` and frontend `BASE_PATH`. Do not hardcode ports or start duplicate servers.

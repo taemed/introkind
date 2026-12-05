@@ -14,21 +14,21 @@ import { DocumentUpload } from "@/components/document-upload";
 import { Seg } from "@/components/campaign-form";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { errMsg, toggleToken, tokens, useRefresh, useWorkspace, PURPOSE_LABEL, DEFAULT_DELEGATION } from "@/lib/orbit";
+import { errMsg, useRefresh, useWorkspace, PURPOSE_LABEL, DEFAULT_DELEGATION } from "@/lib/orbit";
 import { DelegationSettings } from "@/components/delegation-settings";
 import { mergeDocumentProfile, type AutofilledProfile } from "@/lib/document-profile";
 import { LinkedInProfileImport } from "@/components/linkedin-profile-import";
+import { OnboardingTargeting } from "@/components/onboarding-targeting";
+import { CITIES, INDUSTRIES } from "@/lib/onboarding-targeting";
 
 type Purpose = ProfileInput["purpose"];
 const BRANCH: Record<Purpose, { stageQ: string; stages: string[]; rolesQ: string; roles: string[] }> = {
-  job: { stageQ: "Where are you in your career?", stages: ["Student", "New grad", "Early career", "Career switcher", "Experienced"], rolesQ: "Who do you want to talk to?", roles: ["Hiring managers", "Recruiters", "Alumni", "Engineers on the team", "Founders"] },
-  funding: { stageQ: "What round are you raising?", stages: ["Pre-seed", "Seed", "Series A", "Series B+", "Bridge"], rolesQ: "Which investors?", roles: ["Angels", "Operator angels", "Seed funds", "Partners at multi-stage funds", "Syndicate leads"] },
-  customers: { stageQ: "Where is the product?", stages: ["Pre-launch", "First customers", "Finding repeatability", "Scaling"], rolesQ: "Who buys or champions it?", roles: ["Founders", "Heads of operations", "Engineering leads", "Procurement", "Marketing leads"] },
-  collaborators: { stageQ: "What stage is your project?", stages: ["Exploring", "Building", "Launched", "Established"], rolesQ: "Who would you collaborate with?", roles: ["Researchers", "Designers", "Engineers", "Writers", "Community builders"] },
-  other: { stageQ: "Where are you starting from?", stages: ["Just starting", "In progress", "Established"], rolesQ: "Who do you want to meet?", roles: ["Mentors", "Peers", "Experts", "Decision-makers"] },
+  job: { stageQ: "Where are you in your career?", stages: ["Student", "New grad", "Early career", "Career switcher", "Experienced"], rolesQ: "Who do you want to talk to?", roles: ["Hiring managers", "Recruiters", "Alumni", "Engineers on the team", "Founders", "Talent acquisition leads", "Team leads", "Department heads", "Career mentors", "Internship coordinators", "People operations leaders", "Industry professionals", "Product managers", "Design leaders"] },
+  funding: { stageQ: "What round are you raising?", stages: ["Pre-seed", "Seed", "Series A", "Series B+", "Bridge"], rolesQ: "Which investors?", roles: ["Angels", "Operator angels", "Seed funds", "Partners at multi-stage funds", "Syndicate leads", "Pre-seed funds", "Growth investors", "Family offices", "Corporate venture capital", "Impact investors", "Accelerators", "Micro VCs", "University venture funds", "Sector-focused investors"] },
+  customers: { stageQ: "Where is the product?", stages: ["Pre-launch", "First customers", "Finding repeatability", "Scaling"], rolesQ: "Who buys or champions it?", roles: ["Founders", "Heads of operations", "Engineering leads", "Procurement", "Marketing leads", "CEOs", "CTOs", "CFOs", "Sales leaders", "Product leaders", "HR leaders", "IT directors", "Security leaders", "Customer success leaders", "Small business owners", "Enterprise buyers", "Agency owners", "Partnership leaders"] },
+  collaborators: { stageQ: "What stage is your project?", stages: ["Exploring", "Building", "Launched", "Established"], rolesQ: "Who would you collaborate with?", roles: ["Researchers", "Designers", "Engineers", "Writers", "Community builders", "Potential co-founders", "Product managers", "Data scientists", "Creators", "Academic collaborators", "Open-source maintainers", "Growth specialists", "Operators", "Nonprofit leaders"] },
+  other: { stageQ: "Where are you starting from?", stages: ["Just starting", "In progress", "Established"], rolesQ: "Who do you want to meet?", roles: ["Mentors", "Peers", "Experts", "Decision-makers", "Founders", "Investors", "Advisors", "Community leaders", "Researchers", "Creators", "Potential partners", "Industry leaders", "Event organizers", "Journalists"] },
 };
-const INDUSTRIES = ["AI and software", "Climate", "Fintech", "Health", "Consumer", "Developer tools", "Education", "Hardware"];
-const GEO = ["Remote", "San Francisco Bay Area", "New York", "London", "Berlin", "Bangalore", "Toronto"];
 const STEPS = ["Purpose", "Situation", "Focus", "Background", "You", "Autonomy", "Review"];
 
 export default function Onboarding() {
@@ -123,15 +123,12 @@ export default function Onboarding() {
           )}
           {step === 2 && (
             <Q title={b.rolesQ}>
-              <Chips options={b.roles} value={p.targetRoles} onChange={(v) => set("targetRoles", v)} />
-              <Input className="mt-3" placeholder="Add others, comma separated" value={p.targetRoles} onChange={(e) => set("targetRoles", e.target.value)} data-testid="input-target-roles" />
+              <OnboardingTargeting id="icps" title="People / ideal customer profiles (ICPs)" options={b.roles} broadOption="Anyone relevant" value={p.targetRoles} onChange={v => set("targetRoles", v)} maxLength={2000} placeholder="Example: CTOs at early-stage climate startups" />
               <Label className="mt-8 block">What do you want to make happen? One objective per line</Label>
               <Textarea className="mt-2" rows={3} maxLength={4000} value={p.objectives ?? ""} onChange={(e) => set("objectives", e.target.value)} placeholder={"Land a product role at a climate startup by June\nGet feedback from five grid operators"} data-testid="input-objectives" />
               <p className="mt-1 text-xs text-muted-foreground">Introkind turns each objective into a goal you can edit.</p>
-              <Label className="mt-8 block">Industries</Label>
-              <Chips options={INDUSTRIES} value={p.industries} onChange={(v) => set("industries", v)} />
-              <Label className="mt-6 block">Geography</Label>
-              <Chips options={GEO} value={p.geography} onChange={(v) => set("geography", v)} />
+              <div className="mt-8"><OnboardingTargeting id="industries" title="Industries" options={INDUSTRIES} broadOption="Any industry" value={p.industries} onChange={v => set("industries", v)} maxLength={1000} placeholder="Example: Space technology, marine conservation" /></div>
+              <div className="mt-8"><OnboardingTargeting id="cities" title="Cities and regions" options={CITIES} broadOption="Worldwide" value={p.geography} onChange={v => set("geography", v)} maxLength={500} placeholder="Example: Edinburgh, Middle East, Latin America" /></div>
             </Q>
           )}
           {step === 3 && (
@@ -217,18 +214,5 @@ function Choice({ active, onClick, children, testid }: { active: boolean; onClic
       <span className={cn("flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition", active ? "border-comet bg-comet" : "border-input")}>{active && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
       <div className="flex-1">{children}</div>
     </button>
-  );
-}
-function Chips({ options, value, onChange }: { options: string[]; value: string; onChange: (v: string) => void }) {
-  const sel = tokens(value);
-  return (
-    <div className="mt-2 flex flex-wrap gap-2">
-      {options.map((o) => (
-        <button key={o} type="button" onClick={() => onChange(toggleToken(value, o))} data-testid={`chip-${o}`}
-          className={cn("rounded-full border px-3.5 py-1.5 text-sm transition-all active:scale-95", sel.includes(o) ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-foreground/30")}>
-          {o}
-        </button>
-      ))}
-    </div>
   );
 }
