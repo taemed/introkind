@@ -6,7 +6,8 @@ import { z } from "zod/v4";
 import { pool } from "@workspace/db";
 import { hash } from "../lib/orbit/google";
 import { mutate, readState, ownerByDevice, findAction, findContact, canSend, HttpError, activity, now, id } from "../lib/orbit/store";
-import { ingestReply } from "../lib/orbit/worker";
+import { ingestReply, deliveryFailed } from "../lib/orbit/worker";
+import { reserve, notify } from "../lib/orbit/journey";
 
 export const companionRouter=Router();
 const recent=new Map<string,{count:number;until:number}>();
@@ -55,7 +56,7 @@ companionRouter.post("/poll",async(req,res)=>{
     if(!s.profile.liveEnabled)return {action:null,reason:"Live sending is off."};
     if(s.actions.some(a=>a.status==="running"&&a.channel==="linkedin"))return {action:null,reason:"Waiting for the current action."};
     for(const a of s.actions.filter(a=>a.status==="queued"&&a.channel==="linkedin"&&Date.parse(a.scheduledAt)<=Date.now())) {
-      try{canSend(s,a);}catch{continue;}
+      try{canSend(s,a);}catch(e){if(e instanceof HttpError&&e.status===429){deliveryFailed(s,a,e);continue;}a.status="pending";a.error=e instanceof Error?e.message:"Review before sending.";notify(s,`blocked:${a.id}`,"LinkedIn work needs review",a.error);continue;}
       a.status="running";a.leaseId=randomBytes(16).toString("hex");a.leaseUntil=new Date(Date.now()+180000).toISOString();a.completedAt=now();
       const contact=findContact(s,a.contactId);
       return {action:{id:a.id,kind:a.kind,body:a.body,subject:a.subject,linkedinUrl:contact.linkedinUrl,contactName:contact.name,leaseId:a.leaseId},reason:"Action claimed."};
@@ -77,13 +78,19 @@ companionRouter.post("/poll",async(req,res)=>{
 });
 companionRouter.post("/authorize/:id",async(req,res)=>{
   const {uid,digest}=await device(req),{leaseId}=z.object({leaseId:z.string()}).parse(req.body);
-  await mutate(uid,s=>{
+  const allowed=await mutate(uid,s=>{
     checkDevice(s,digest);const a=findAction(s,String(req.params.id));
     if(a.status!=="running"||a.leaseId!==leaseId||Date.parse(a.leaseUntil||"")<Date.now())throw new HttpError(409,"This action lease expired.");
     // Exclude this already-counted running action when checking the daily budget.
     a.status="queued";
-    try{canSend(s,a);}finally{a.status="running";}
-  });res.json({authorized:true});
+    try{canSend(s,a);reserve(s,0,1);}catch(e){
+      if(e instanceof HttpError&&e.status===429){deliveryFailed(s,a,e);return false;}
+      a.status="running";throw e;
+    }
+    a.status="running";return true;
+  });
+  if(!allowed){res.status(429).json({error:"Daily allowance reached. This unsent approved action remains queued until the UTC reset."});return;}
+  res.json({authorized:true});
 });
 companionRouter.post("/result/:id",async(req,res)=>{
   const {uid,digest}=await device(req);
@@ -92,8 +99,10 @@ companionRouter.post("/result/:id",async(req,res)=>{
     checkDevice(s,digest);const a=findAction(s,String(req.params.id));
     if(a.status!=="running"||a.leaseId!==input.leaseId)throw new HttpError(409,"This action no longer belongs to this execution.");
     a.status=input.status;a.error=input.status==="sent"?"":input.detail;a.completedAt=now();
+    if(input.status==="uncertain"){const goal=s.campaigns.find(c=>c.id===a.campaignId);if(goal)goal.status="paused";}
     if(input.status==="sent")findContact(s,a.contactId).status=a.kind==="connection_request"?"connection_requested":"contacted";
     activity(s,input.status==="sent"?"LinkedIn confirmed the action":"LinkedIn action needs attention",`${a.contactName}: ${input.detail}`,input.status==="sent"?"sent":"warning");
+    if(input.status!=="sent")notify(s,`linkedin:${a.id}`,"LinkedIn needs attention",`${a.contactName}: ${input.detail}. Check the destination; uncertain actions are never retried automatically.`);
     if(/verification|captcha|restriction|checkpoint|account|login|sign.in/i.test(input.detail)&&input.status!=="sent"){
       s.profile.liveEnabled=false;
       for(const c of s.campaigns)if(c.status==="active")c.status="paused";
@@ -106,6 +115,8 @@ companionRouter.post("/reply",async(req,res)=>{
   const input=z.object({contactId:z.string(),body:z.string().min(1).max(15000)}).parse(req.body);
   await mutate(uid,s=>{
     checkDevice(s,digest);const c=findContact(s,input.contactId);
+    if(s.contacts.filter(other=>other.linkedinUrl===c.linkedinUrl&&s.actions.some(a=>a.contactId===other.id&&a.channel==="linkedin"&&a.status==="sent")).length!==1)
+      throw new HttpError(409,"This LinkedIn identity has parallel goal conversations. Import the reply into the correct goal manually; automatic matching is paused.");
     if(!s.actions.some(a=>a.contactId===c.id&&a.channel==="linkedin"&&a.status==="sent"))throw new HttpError(409,"No prior LinkedIn outreach exists for this contact.");
     ingestReply(s,{id:id(),contactId:c.id,contactName:c.name,body:input.body,channel:"linkedin",createdAt:now(),providerId:`linkedin:${hash(`${c.id}:${input.body}`)}`});
   });res.json({ok:true});

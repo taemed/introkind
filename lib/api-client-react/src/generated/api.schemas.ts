@@ -5,6 +5,163 @@
  * Orbit private networking agent
  * OpenAPI spec version: 1.0.0
  */
+export type DelegationDurationMinutes = typeof DelegationDurationMinutes[keyof typeof DelegationDurationMinutes];
+
+
+export const DelegationDurationMinutes = {
+  NUMBER_15: 15,
+  NUMBER_30: 30,
+  NUMBER_45: 45,
+  NUMBER_60: 60,
+} as const;
+
+export interface Delegation {
+  approved: boolean;
+  email: boolean;
+  linkedin: boolean;
+  scheduling: boolean;
+  /**
+     * @minItems 1
+     * @maxItems 7
+     * @items.minimum 0
+     * @items.maximum 6
+     */
+  workdays: number[];
+  /**
+     * @minimum 0
+     * @maximum 22
+     */
+  startHour: number;
+  /**
+     * @minimum 1
+     * @maximum 23
+     */
+  endHour: number;
+  durationMinutes: DelegationDurationMinutes;
+  /**
+     * @minimum 1
+     * @maximum 168
+     */
+  noticeHours: number;
+  /**
+     * @minimum 0
+     * @maximum 120
+     */
+  bufferMinutes: number;
+  /**
+     * @minimum 20000
+     * @maximum 200000
+     */
+  dailyAiTokens: number;
+  /**
+     * @minimum 10
+     * @maximum 200
+     */
+  dailyToolCalls: number;
+}
+
+export interface TargetEvidenceInput {
+  /**
+     * @minLength 5
+     * @maxLength 2000
+     */
+  identityQuote: string;
+  /**
+     * @minLength 5
+     * @maxLength 2000
+     */
+  roleQuote: string;
+  /**
+     * @minLength 10
+     * @maxLength 2000
+     */
+  fitReason: string;
+  /**
+     * @minLength 5
+     * @maxLength 2000
+     */
+  contactQuote: string;
+  attested: boolean;
+}
+
+export type JourneyMessageDirection = typeof JourneyMessageDirection[keyof typeof JourneyMessageDirection];
+
+
+export const JourneyMessageDirection = {
+  inbound: 'inbound',
+  outbound: 'outbound',
+} as const;
+
+export interface JourneyMessage {
+  id: string;
+  direction: JourneyMessageDirection;
+  body: string;
+  status: string;
+  createdAt: string;
+  providerId: string;
+  threadId: string;
+}
+
+export interface Conversation {
+  contactId: string;
+  contactName: string;
+  campaignId: string;
+  goal: string;
+  channel: string;
+  mode: string;
+  status: string;
+  evidenceStatus: string;
+  messages: JourneyMessage[];
+}
+
+export interface CallRecord {
+  id: string;
+  contactId: string;
+  contactName: string;
+  attendee: string;
+  start: string;
+  end: string;
+  timezone: string;
+  providerId: string;
+  eventUrl: string;
+  joinUrl: string;
+  status: string;
+  briefing: string;
+  sources: string[];
+}
+
+export interface OrbitNotification {
+  id: string;
+  key: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  read: boolean;
+  status: string;
+  joinUrl: string;
+}
+
+export interface OrbitUsage {
+  day: string;
+  reservedTokens: number;
+  actualTokens: number;
+  toolCalls: number;
+  failedOperations: number;
+  model: string;
+  tokenLimit: number;
+  toolLimit: number;
+  note: string;
+}
+
+export interface Journey {
+  conversations: Conversation[];
+  calls: CallRecord[];
+  notifications: OrbitNotification[];
+  usage: OrbitUsage;
+  delegation: Delegation;
+  blockers: string[];
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -42,6 +199,9 @@ export const ProfileInputMode = {
 } as const;
 
 export interface ProfileInput {
+  /** @maxLength 4000 */
+  objectives?: string;
+  delegation?: Delegation;
   /** @maxLength 120 */
   name: string;
   /** @maxLength 240 */
@@ -203,6 +363,8 @@ export interface ContactInput {
 }
 
 export interface ContactUpdate {
+  /** @maxLength 2000 */
+  sourceUrl?: string;
   /**
      * @minLength 1
      * @maxLength 150
@@ -379,7 +541,16 @@ export interface CalendarSlot {
   label: string;
 }
 
+export type MeetingInputIntent = typeof MeetingInputIntent[keyof typeof MeetingInputIntent];
+
+
+export const MeetingInputIntent = {
+  proposal: 'proposal',
+  invitation: 'invitation',
+} as const;
+
 export interface MeetingInput {
+  intent?: MeetingInputIntent;
   contactId: string;
   start: string;
   end: string;

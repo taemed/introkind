@@ -7,6 +7,8 @@
  */
 
 export interface ContactUpdate {
+  /** @maxLength 2000 */
+  sourceUrl?: string;
   /**
      * @minLength 1
      * @maxLength 150

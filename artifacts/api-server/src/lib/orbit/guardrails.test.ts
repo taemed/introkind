@@ -4,14 +4,17 @@ import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
 import { initialState, canSend, now, type State, type Action, workspace, mutate, readState } from "./store";
 import { ingestReply } from "./worker";
+import { defaults, fingerprint } from "./journey";
 
 function fixture():{s:State;a:Action} {
   const s=initialState("test");
   s.profile.liveEnabled=true;s.profile.onboardingComplete=true;
+  s.profile.delegation={...defaults,approved:true,linkedin:true,scheduling:true};
   s.campaigns.push({id:"goal",title:"Meet peers",goal:"Meet fellow founders",audience:"Founders",outcome:"Coffee chat",channel:"linkedin",mode:"manual",targetCount:5,status:"active",strategy:"Specific, honest introductions",strategyApproved:true,createdAt:now()});
   s.contacts.push({id:"person",campaignId:"goal",name:"Example Person",role:"Founder",company:"Example Co",email:"example@example.com",linkedinUrl:"https://www.linkedin.com/in/example-test/",rationale:"Test fixture",sourceUrl:"",score:0,status:"new",excluded:false,createdAt:now()});
+  s.evidence={person:{identityQuote:"",roleQuote:"",fitReason:"",contactQuote:"",attested:true,fingerprint:fingerprint(s.contacts[0]),verifiedAt:now()}};
   const a:Action={id:"first",campaignId:"goal",campaignTitle:"Meet peers",contactId:"person",contactName:"Example Person",kind:"connection_request",channel:"linkedin",subject:"",body:"Hello, open to a coffee chat?",status:"queued",error:"",createdAt:now(),scheduledAt:now(),metadata:"{}"};
-  s.actions.push(a);s.firstTestActionId=a.id;
+  a.approvedByOwner=true;s.actions.push(a);s.firstTestActionId=a.id;
   return {s,a};
 }
 test("only the exact approved first test can dispatch",()=>{

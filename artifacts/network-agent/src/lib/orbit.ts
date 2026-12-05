@@ -6,6 +6,9 @@ import {
   getGetWorkspaceQueryKey,
   getGetConnectionsQueryKey,
   getGetCalendarSlotsQueryKey,
+  useGetJourney,
+  getGetJourneyQueryKey,
+  type Delegation,
 } from "@workspace/api-client-react";
 
 export const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -17,10 +20,26 @@ export function useWorkspace() {
   });
 }
 
+/** Private journey feed. Only runs for signed-in, non-demo workspaces. */
+export function useJourney() {
+  const { isSignedIn } = useAuth();
+  const ws = useWorkspace();
+  const enabled = !!isSignedIn && !!ws.data && !ws.data.isDemo;
+  const q = useGetJourney({ query: { enabled, refetchInterval: 10000, queryKey: getGetJourneyQueryKey() } });
+  return { ...q, enabled };
+}
+
+export const DEFAULT_DELEGATION: Delegation = {
+  approved: false, email: true, linkedin: false, scheduling: false,
+  workdays: [1, 2, 3, 4, 5], startHour: 9, endHour: 17, durationMinutes: 30,
+  noticeHours: 24, bufferMinutes: 15, dailyAiTokens: 80000, dailyToolCalls: 100,
+};
+
 export function useRefresh() {
   const qc = useQueryClient();
   return (extra?: { connections?: boolean; slots?: boolean }) => {
     qc.invalidateQueries({ queryKey: getGetWorkspaceQueryKey() });
+    qc.invalidateQueries({ queryKey: getGetJourneyQueryKey() });
     if (extra?.connections) qc.invalidateQueries({ queryKey: getGetConnectionsQueryKey() });
     if (extra?.slots) qc.invalidateQueries({ queryKey: getGetCalendarSlotsQueryKey() });
   };

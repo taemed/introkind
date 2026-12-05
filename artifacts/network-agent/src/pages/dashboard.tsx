@@ -2,10 +2,13 @@ import { Link } from "wouter";
 import { ArrowUpRight, Target, CheckSquare, Inbox, Plug, Activity as ActivityIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader, PageSkeleton, ErrorPanel, Panel, StatusPill, EmptyState } from "@/components/bits";
-import { useWorkspace, ago, PURPOSE_LABEL } from "@/lib/orbit";
+import { useWorkspace, useJourney, ago, PURPOSE_LABEL } from "@/lib/orbit";
+import { Skeleton } from "@/components/ui/skeleton";
+import { UpcomingCalls, NotificationsPanel, UsageAndBlockers } from "@/components/journey-panels";
 
 export default function Dashboard() {
   const { data, isLoading, error, refetch } = useWorkspace();
+  const journey = useJourney();
   if (isLoading) return <PageSkeleton />;
   if (error || !data) return <ErrorPanel error={error} onRetry={() => refetch()} />;
   const { profile, stats, campaigns, activity, actions } = data;
@@ -79,6 +82,23 @@ export default function Dashboard() {
           )}
         </Panel>
       </div>
+      {journey.enabled && (
+        <div className="mt-6">
+          {journey.isLoading ? (
+            <div className="grid gap-6 lg:grid-cols-2"><Skeleton className="h-56" /><Skeleton className="h-56" /></div>
+          ) : journey.error || !journey.data ? (
+            <ErrorPanel title="Calls and notifications didn't load" error={journey.error} onRetry={() => journey.refetch()} />
+          ) : (
+            <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+              <UpcomingCalls calls={journey.data.calls} />
+              <div className="space-y-6">
+                <NotificationsPanel items={journey.data.notifications} />
+                <UsageAndBlockers usage={journey.data.usage} blockers={journey.data.blockers} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
       {data.replies.length > 0 && (
         <Link href="/inbox" className="mt-6 flex items-center gap-3 rounded-2xl bg-primary p-5 text-primary-foreground">
           <Inbox className="h-5 w-5" /><span className="flex-1">{data.replies.length} repl{data.replies.length === 1 ? "y" : "ies"} in your inbox</span><ArrowUpRight className="h-4 w-4" />

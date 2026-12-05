@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
-import { ArrowLeft, Sparkles, Loader2, Check, Pencil, Trash2, Play, Pause, Flag, Search, UserX, UserCheck, ExternalLink, PenLine, Users } from "lucide-react";
+import { ArrowLeft, Sparkles, Loader2, Check, Pencil, Trash2, Play, Pause, Flag, Search, UserX, UserCheck, ExternalLink, PenLine, Users, ShieldCheck, ShieldAlert } from "lucide-react";
 import { usePlanCampaign, useUpdateCampaign, useDeleteCampaign, useResearchContacts, useUpdateContact, type CampaignUpdate, type Contact } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,6 +9,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { PageSkeleton, ErrorPanel, StatusPill, Panel, EmptyState, Avatar } from "@/components/bits";
 import { CampaignForm, Seg } from "@/components/campaign-form";
 import { DraftDialog } from "@/components/draft-dialog";
+import { VerifyDialog, useVerifiedIds, validPublicSource } from "@/components/verify-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { errMsg, useRefresh, useWorkspace } from "@/lib/orbit";
 
@@ -33,6 +34,8 @@ export default function CampaignDetail() {
   const [delOpen, setDelOpen] = useState(false);
   const [strategy, setStrategy] = useState("");
   const [draftFor, setDraftFor] = useState<Contact | null>(null);
+  const [verifyFor, setVerifyFor] = useState<Contact | null>(null);
+  const verifiedIds = useVerifiedIds();
   const initFor = useRef<string | null>(null);
   const planSecs = useElapsed(plan.isPending);
   const researchSecs = useElapsed(research.isPending);
@@ -115,7 +118,7 @@ export default function CampaignDetail() {
           ) : (
             <div>
               <p className="mb-3 text-xs text-muted-foreground">Check the first few. If they're off, exclude them or adjust the audience.</p>
-              <div className="space-y-2">{sample.map((c) => <ContactRow key={c.id} c={c} onExclude={() => updateContact.mutate({ id: c.id, data: { excluded: true } }, { onSuccess: () => refresh(), onError: fail("Couldn't exclude") })} onDraft={() => setDraftFor(c)} />)}</div>
+              <div className="space-y-2">{sample.map((c) => <ContactRow key={c.id} c={c} onExclude={() => updateContact.mutate({ id: c.id, data: { excluded: true } }, { onSuccess: () => refresh(), onError: fail("Couldn't exclude") })} onDraft={() => setDraftFor(c)} onVerify={() => setVerifyFor(c)} verified={verifiedIds.has(c.id)} />)}</div>
               <div className="mt-4 flex flex-wrap justify-between gap-2">
                 <Button variant="ghost" size="sm" onClick={() => research.mutate({ id: campaign.id }, { onSuccess: () => refresh(), onError: fail("Research failed") })} data-testid="button-research-more"><Search className="mr-1.5 h-3.5 w-3.5" />Find more</Button>
                 <Button variant="outline" size="sm" asChild><Link href={`/people?campaign=${campaign.id}`}>All {contacts.length} people</Link></Button>
@@ -152,6 +155,7 @@ export default function CampaignDetail() {
         </AlertDialogContent>
       </AlertDialog>
 
+      {verifyFor && <VerifyDialog contact={verifyFor} channel={campaign.channel} onClose={() => setVerifyFor(null)} />}
       {draftFor && <DraftDialog open contactId={draftFor.id} contactName={draftFor.name} onOpenChange={(o) => !o && setDraftFor(null)} defaultKind={campaign.channel === "email" ? "email" : "connection_request"} />}
     </div>
   );
@@ -173,7 +177,7 @@ function PlanningState({ label, secs }: { label: string; secs: number }) {
   );
 }
 
-function ContactRow({ c, onExclude, onDraft }: { c: Contact; onExclude: () => void; onDraft: () => void }) {
+function ContactRow({ c, onExclude, onDraft, onVerify, verified }: { c: Contact; onExclude: () => void; onDraft: () => void; onVerify: () => void; verified: boolean }) {
   return (
     <div className="group rounded-xl border border-border p-3 transition hover:border-foreground/20" data-testid={`row-sample-${c.id}`}>
       <div className="flex items-center gap-3">
@@ -186,6 +190,11 @@ function ContactRow({ c, onExclude, onDraft }: { c: Contact; onExclude: () => vo
         <Button size="icon" variant="ghost" className="h-8 w-8" onClick={onExclude} title="Exclude" data-testid={`button-exclude-${c.id}`}><UserX className="h-3.5 w-3.5" /></Button>
       </div>
       {c.rationale && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{c.rationale}</p>}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {verified ? <span className="inline-flex items-center gap-1 text-[11px] text-sage"><ShieldCheck className="h-3.5 w-3.5" />Evidence verified</span>
+          : <span className="inline-flex items-center gap-1 text-[11px] text-[hsl(36_70%_32%)]" data-testid={`status-unverified-${c.id}`}><ShieldAlert className="h-3.5 w-3.5" />Unverified evidence{!validPublicSource(c.sourceUrl) && " · no public source"}</span>}
+        {!verified && <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" onClick={onVerify} data-testid={`button-verify-${c.id}`}>Verify</Button>}
+      </div>
       {c.sourceUrl && <a href={c.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] text-comet hover:underline">Source<ExternalLink className="h-3 w-3" /></a>}
     </div>
   );

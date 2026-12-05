@@ -3,3 +3,5 @@
 - [Cost-based pricing](pricing.md) — USD subscriptions must be grounded in inference costs; cheaper Starter/Pro and Ultra around $60.
 - [Research evidence quality](research-verification.md) — source retrieval and valid JSON do not prove a real, current, relevant networking contact.
 - [Calendar consent boundaries](calendar-consent.md) — narrow deterministic acceptance is intentional; prefer human review to interpreting vague scheduling replies.
+- [Conversation provenance](conversation-provenance.md) — missing legacy threads and mailbox switches must not be repaired using sender address alone.
+- [Background budget fairness](background-budget-fairness.md) — polling must preserve useful-work capacity, incremental progress and approval across quota resets.

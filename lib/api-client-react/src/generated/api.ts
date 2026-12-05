@@ -40,6 +40,7 @@ import type {
   DocumentInput,
   DraftInput,
   HealthStatus,
+  Journey,
   MeetingInput,
   MessageResult,
   PairingResult,
@@ -48,6 +49,7 @@ import type {
   ProfileSuggestion,
   Reply,
   ReplyInput,
+  TargetEvidenceInput,
   UploadResult,
   Workspace
 } from './api.schemas';
@@ -78,6 +80,252 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetJourneyUrl = () => {
+
+
+
+
+  return `/api/orbit/journey`
+}
+
+export const getJourney = async ( options?: Parameters<typeof customFetch>[1]): Promise<Journey> => {
+
+  return customFetch<Journey>(getGetJourneyUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetJourneyQueryKey = () => {
+    return [
+    `/api/orbit/journey`
+    ] as const;
+    }
+
+
+export const getGetJourneyQueryOptions = <TData = Awaited<ReturnType<typeof getJourney>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJourney>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetJourneyQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getJourney>>> = ({ signal }) => getJourney({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getJourney>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetJourneyQueryResult = NonNullable<Awaited<ReturnType<typeof getJourney>>>
+export type GetJourneyQueryError = ErrorType<unknown>
+
+
+export function useGetJourney<TData = Awaited<ReturnType<typeof getJourney>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJourney>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getJourney>>,
+          TError,
+          Awaited<ReturnType<typeof getJourney>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetJourney<TData = Awaited<ReturnType<typeof getJourney>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJourney>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getJourney>>,
+          TError,
+          Awaited<ReturnType<typeof getJourney>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetJourney<TData = Awaited<ReturnType<typeof getJourney>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJourney>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetJourney<TData = Awaited<ReturnType<typeof getJourney>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJourney>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetJourneyQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReadNotificationUrl = (id: string,) => {
+
+
+
+
+  return `/api/orbit/notifications/${id}/read`
+}
+
+export const readNotification = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<MessageResult> => {
+
+  return customFetch<MessageResult>(getReadNotificationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getReadNotificationMutationKey = () => ['readNotification'] as const;
+
+export const getReadNotificationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readNotification>>, TError,ReadNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof readNotification>>, TError,ReadNotificationMutationVariables, TContext> => {
+
+const mutationKey = getReadNotificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof readNotification>>, ReadNotificationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  readNotification(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReadNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof readNotification>>>
+
+    export type ReadNotificationMutationError = ErrorType<unknown>
+    export type ReadNotificationMutationVariables = {id: string}
+
+    export const useReadNotification = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readNotification>>, TError,ReadNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof readNotification>>,
+        TError,
+        ReadNotificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReadNotificationMutationOptions(options), queryClient);
+    }
+
+export const getVerifyTargetUrl = (id: string,) => {
+
+
+
+
+  return `/api/orbit/contacts/${id}/verify`
+}
+
+export const verifyTarget = async (id: string,
+    targetEvidenceInput: TargetEvidenceInput, options?: Parameters<typeof customFetch>[1]): Promise<MessageResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MessageResult>(getVerifyTargetUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(targetEvidenceInput)
+  }
+);}
+
+
+
+
+
+export const getVerifyTargetMutationKey = () => ['verifyTarget'] as const;
+
+export const getVerifyTargetMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyTarget>>, TError,VerifyTargetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyTarget>>, TError,VerifyTargetMutationVariables, TContext> => {
+
+const mutationKey = getVerifyTargetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyTarget>>, VerifyTargetMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  verifyTarget(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyTargetMutationResult = NonNullable<Awaited<ReturnType<typeof verifyTarget>>>
+    export type VerifyTargetMutationBody = BodyType<TargetEvidenceInput>
+    export type VerifyTargetMutationError = ErrorType<unknown>
+    export type VerifyTargetMutationVariables = {id: string;data: BodyType<TargetEvidenceInput>}
+
+    export const useVerifyTarget = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyTarget>>, TError,VerifyTargetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyTarget>>,
+        TError,
+        VerifyTargetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyTargetMutationOptions(options), queryClient);
+    }
 
 export const getHealthCheckUrl = () => {
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearch } from "wouter";
-import { Plus, Search, Users, Pencil, Trash2, UserX, UserCheck, PenLine, ExternalLink, Loader2 } from "lucide-react";
+import { Plus, Search, Users, Pencil, Trash2, UserX, UserCheck, PenLine, ExternalLink, Loader2, ShieldCheck, ShieldAlert } from "lucide-react";
 import { useCreateContact, useUpdateContact, useDeleteContact, type Contact, type ContactInput } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { PageHeader, PageSkeleton, ErrorPanel, EmptyState, Avatar, StatusPill } from "@/components/bits";
 import { DraftDialog } from "@/components/draft-dialog";
+import { VerifyDialog, useVerifiedIds, validPublicSource } from "@/components/verify-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { errMsg, useRefresh, useWorkspace } from "@/lib/orbit";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,8 @@ export default function People() {
   const [campaign, setCampaign] = useState(initialCampaign);
   const [showExcluded, setShowExcluded] = useState(false);
   const [editing, setEditing] = useState<Contact | "new" | null>(null);
+  const [verifyFor, setVerifyFor] = useState<Contact | null>(null);
+  const verifiedIds = useVerifiedIds();
   const [deleting, setDeleting] = useState<Contact | null>(null);
   const [drafting, setDrafting] = useState<Contact | null>(null);
   const update = useUpdateContact();
@@ -78,6 +81,9 @@ export default function People() {
                   </div>
                   <div className="hidden w-44 truncate text-xs text-muted-foreground lg:block">{cName(c.campaignId)}</div>
                   <StatusPill status={c.excluded ? "excluded" : c.status} />
+                  {verifiedIds.has(c.id)
+                    ? <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] text-sage" data-testid={`status-verified-${c.id}`}><ShieldCheck className="h-3.5 w-3.5" />Verified</span>
+                    : <Button size="sm" variant="outline" className="h-7 px-2 text-[11px]" onClick={() => setVerifyFor(c)} disabled={c.excluded} title={validPublicSource(c.sourceUrl) ? "Verify evidence" : "Add a public https source first"} data-testid={`button-verify-${c.id}`}><ShieldAlert className="mr-1 h-3.5 w-3.5 text-[hsl(36_70%_32%)]" />Verify</Button>}
                   <div className="flex gap-1 md:opacity-60 md:transition md:group-hover:opacity-100">
                     <Button size="sm" variant="ghost" onClick={() => setDrafting(c)} disabled={c.excluded} data-testid={`button-draft-${c.id}`}><PenLine className="mr-1.5 h-3.5 w-3.5" />Draft</Button>
                     <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEditing(c)} data-testid={`button-edit-contact-${c.id}`}><Pencil className="h-3.5 w-3.5" /></Button>
@@ -95,6 +101,7 @@ export default function People() {
       )}
 
       {editing && <ContactDialog contact={editing === "new" ? null : editing} campaigns={data.campaigns.map((c) => ({ id: c.id, title: c.title }))} defaultCampaign={campaign !== "all" ? campaign : data.campaigns[0]?.id ?? ""} onClose={() => setEditing(null)} />}
+      {verifyFor && <VerifyDialog contact={verifyFor} channel={data.campaigns.find((x) => x.id === verifyFor.campaignId)?.channel} onClose={() => setVerifyFor(null)} />}
       {drafting && <DraftDialog open contactId={drafting.id} contactName={drafting.name} onOpenChange={(o) => !o && setDrafting(null)} />}
       <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
         <AlertDialogContent>
@@ -119,7 +126,7 @@ function ContactDialog({ contact, campaigns, defaultCampaign, onClose }: { conta
   const set = (k: keyof ContactInput) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }));
   const opts = { onSuccess: () => { refresh(); onClose(); }, onError: (e: unknown) => toast({ title: "Couldn't save", description: errMsg(e), variant: "destructive" }) };
   const submit = () => {
-    if (contact) { const { campaignId: _c, sourceUrl: _s, ...rest } = v; void _c; void _s; update.mutate({ id: contact.id, data: rest }, opts); }
+    if (contact) { const { campaignId: _c, ...rest } = v; void _c; const patch = rest; update.mutate({ id: contact.id, data: patch }, opts); }
     else create.mutate({ data: v }, opts);
   };
   return (
@@ -139,6 +146,8 @@ function ContactDialog({ contact, campaigns, defaultCampaign, onClose }: { conta
           </div>
           <div className="space-y-1.5"><Label>Email</Label><Input type="email" value={v.email} onChange={set("email")} maxLength={320} data-testid="input-contact-email" /></div>
           <div className="space-y-1.5"><Label>LinkedIn URL</Label><Input value={v.linkedinUrl} onChange={set("linkedinUrl")} maxLength={600} placeholder="https://www.linkedin.com/in/..." data-testid="input-contact-linkedin" /></div>
+          <div className="space-y-1.5"><Label>Public source</Label><Input value={v.sourceUrl} onChange={set("sourceUrl")} maxLength={2000} placeholder="https://... page where you found them" data-testid="input-contact-source" />
+            {v.sourceUrl.trim() && !validPublicSource(v.sourceUrl) && <p className="text-xs text-destructive">Use a public https page. Local, private and credentialed links can't be used as evidence.</p>}</div>
           <div className="space-y-1.5"><Label>Why them?</Label><Textarea rows={3} value={v.rationale} onChange={set("rationale")} maxLength={3000} data-testid="input-contact-rationale" /></div>
           <div className="flex justify-end pt-2"><Button type="submit" disabled={busy || !v.name.trim() || !v.campaignId} data-testid="button-save-contact">{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{contact ? "Save" : "Add person"}</Button></div>
         </form>

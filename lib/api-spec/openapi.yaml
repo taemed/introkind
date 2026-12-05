@@ -6,6 +6,42 @@ info:
 servers:
   - url: /api
 paths:
+  /orbit/journey:
+    get:
+      operationId: getJourney
+      responses:
+        "200":
+          description: Conversations, calls, notifications and bounded usage
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Journey" }
+  /orbit/notifications/{id}/read:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: readNotification
+      responses:
+        "200":
+          description: Read
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageResult" }
+  /orbit/contacts/{id}/verify:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: verifyTarget
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TargetEvidenceInput" }
+      responses:
+        "200":
+          description: Evidence recorded after explicit human verification
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageResult" }
   /healthz:
     get:
       operationId: healthCheck
@@ -304,6 +340,107 @@ paths:
         "204": { description: Device access revoked }
 components:
   schemas:
+    Delegation:
+      type: object
+      required: [approved, email, linkedin, scheduling, workdays, startHour, endHour, durationMinutes, noticeHours, bufferMinutes, dailyAiTokens, dailyToolCalls]
+      properties:
+        approved: { type: boolean }
+        email: { type: boolean }
+        linkedin: { type: boolean }
+        scheduling: { type: boolean }
+        workdays: { type: array, minItems: 1, maxItems: 7, items: { type: integer, minimum: 0, maximum: 6 } }
+        startHour: { type: integer, minimum: 0, maximum: 22 }
+        endHour: { type: integer, minimum: 1, maximum: 23 }
+        durationMinutes: { type: integer, enum: [15, 30, 45, 60] }
+        noticeHours: { type: integer, minimum: 1, maximum: 168 }
+        bufferMinutes: { type: integer, minimum: 0, maximum: 120 }
+        dailyAiTokens: { type: integer, minimum: 20000, maximum: 200000 }
+        dailyToolCalls: { type: integer, minimum: 10, maximum: 200 }
+    TargetEvidenceInput:
+      type: object
+      required: [identityQuote, roleQuote, fitReason, contactQuote, attested]
+      properties:
+        identityQuote: { type: string, minLength: 5, maxLength: 2000 }
+        roleQuote: { type: string, minLength: 5, maxLength: 2000 }
+        fitReason: { type: string, minLength: 10, maxLength: 2000 }
+        contactQuote: { type: string, minLength: 5, maxLength: 2000 }
+        attested: { type: boolean }
+    JourneyMessage:
+      type: object
+      required: [id, direction, body, status, createdAt, providerId, threadId]
+      properties:
+        id: { type: string }
+        direction: { type: string, enum: [inbound, outbound] }
+        body: { type: string }
+        status: { type: string }
+        createdAt: { type: string }
+        providerId: { type: string }
+        threadId: { type: string }
+    Conversation:
+      type: object
+      required: [contactId, contactName, campaignId, goal, channel, mode, status, messages, evidenceStatus]
+      properties:
+        contactId: { type: string }
+        contactName: { type: string }
+        campaignId: { type: string }
+        goal: { type: string }
+        channel: { type: string }
+        mode: { type: string }
+        status: { type: string }
+        evidenceStatus: { type: string }
+        messages: { type: array, items: { $ref: "#/components/schemas/JourneyMessage" } }
+    CallRecord:
+      type: object
+      required: [id, contactId, contactName, attendee, start, end, timezone, providerId, eventUrl, joinUrl, status, briefing, sources]
+      properties:
+        id: { type: string }
+        contactId: { type: string }
+        contactName: { type: string }
+        attendee: { type: string }
+        start: { type: string }
+        end: { type: string }
+        timezone: { type: string }
+        providerId: { type: string }
+        eventUrl: { type: string }
+        joinUrl: { type: string }
+        status: { type: string }
+        briefing: { type: string }
+        sources: { type: array, items: { type: string } }
+    OrbitNotification:
+      type: object
+      required: [id, key, title, body, createdAt, read, status, joinUrl]
+      properties:
+        id: { type: string }
+        key: { type: string }
+        title: { type: string }
+        body: { type: string }
+        createdAt: { type: string }
+        read: { type: boolean }
+        status: { type: string }
+        joinUrl: { type: string }
+    OrbitUsage:
+      type: object
+      required: [day, reservedTokens, actualTokens, toolCalls, failedOperations, model, tokenLimit, toolLimit, note]
+      properties:
+        day: { type: string }
+        reservedTokens: { type: integer }
+        actualTokens: { type: integer }
+        toolCalls: { type: integer }
+        failedOperations: { type: integer }
+        model: { type: string }
+        tokenLimit: { type: integer }
+        toolLimit: { type: integer }
+        note: { type: string }
+    Journey:
+      type: object
+      required: [conversations, calls, notifications, usage, delegation, blockers]
+      properties:
+        conversations: { type: array, items: { $ref: "#/components/schemas/Conversation" } }
+        calls: { type: array, items: { $ref: "#/components/schemas/CallRecord" } }
+        notifications: { type: array, items: { $ref: "#/components/schemas/OrbitNotification" } }
+        usage: { $ref: "#/components/schemas/OrbitUsage" }
+        delegation: { $ref: "#/components/schemas/Delegation" }
+        blockers: { type: array, items: { type: string } }
     HealthStatus:
       type: object
       required: [status]
@@ -318,6 +455,8 @@ components:
       type: object
       required: [name, headline, bio, purpose, stage, targetRoles, industries, geography, tone, mode, dailyLimit, maxFollowups, exclusions, timezone, onboardingComplete, liveEnabled]
       properties:
+        objectives: { type: string, maxLength: 4000 }
+        delegation: { $ref: "#/components/schemas/Delegation" }
         name: { type: string, maxLength: 120 }
         headline: { type: string, maxLength: 240 }
         bio: { type: string, maxLength: 15000 }
@@ -389,6 +528,7 @@ components:
     ContactUpdate:
       type: object
       properties:
+        sourceUrl: { type: string, maxLength: 2000 }
         name: { type: string, minLength: 1, maxLength: 150 }
         role: { type: string, maxLength: 300 }
         company: { type: string, maxLength: 200 }
@@ -511,6 +651,7 @@ components:
       type: object
       required: [contactId, start, end, title]
       properties:
+        intent: { type: string, enum: [proposal, invitation], default: proposal }
         contactId: { type: string }
         start: { type: string, format: date-time }
         end: { type: string, format: date-time }

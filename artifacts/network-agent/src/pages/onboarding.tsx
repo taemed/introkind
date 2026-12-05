@@ -13,7 +13,8 @@ import { DocumentUpload } from "@/components/document-upload";
 import { Seg } from "@/components/campaign-form";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { errMsg, toggleToken, tokens, useRefresh, useWorkspace, PURPOSE_LABEL } from "@/lib/orbit";
+import { errMsg, toggleToken, tokens, useRefresh, useWorkspace, PURPOSE_LABEL, DEFAULT_DELEGATION } from "@/lib/orbit";
+import { DelegationSettings } from "@/components/delegation-settings";
 import { mergeDocumentProfile, type AutofilledProfile } from "@/lib/document-profile";
 
 type Purpose = ProfileInput["purpose"];
@@ -66,7 +67,7 @@ export default function Onboarding() {
       init.current = true;
       const { id: _id, ...rest } = data.profile;
       void _id;
-      setP({ ...rest, timezone: rest.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone, dailyLimit: rest.dailyLimit || 10 });
+      setP({ ...rest, timezone: rest.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone, dailyLimit: rest.dailyLimit || 10, objectives: rest.objectives ?? "", delegation: rest.delegation ?? DEFAULT_DELEGATION });
     }
   }, [data]);
 
@@ -119,6 +120,9 @@ export default function Onboarding() {
             <Q title={b.rolesQ}>
               <Chips options={b.roles} value={p.targetRoles} onChange={(v) => set("targetRoles", v)} />
               <Input className="mt-3" placeholder="Add others, comma separated" value={p.targetRoles} onChange={(e) => set("targetRoles", e.target.value)} data-testid="input-target-roles" />
+              <Label className="mt-8 block">What do you want to make happen? One objective per line</Label>
+              <Textarea className="mt-2" rows={3} maxLength={4000} value={p.objectives ?? ""} onChange={(e) => set("objectives", e.target.value)} placeholder={"Land a product role at a climate startup by June\nGet feedback from five grid operators"} data-testid="input-objectives" />
+              <p className="mt-1 text-xs text-muted-foreground">Orbit turns each objective into a goal you can edit.</p>
               <Label className="mt-8 block">Industries</Label>
               <Chips options={INDUSTRIES} value={p.industries} onChange={(v) => set("industries", v)} />
               <Label className="mt-6 block">Geography</Label>
@@ -154,12 +158,16 @@ export default function Onboarding() {
                 </Choice>
               </div>
               <p className="mt-4 text-xs text-muted-foreground">Either way, live sending stays off until you turn it on in Settings.</p>
+              <div className="mt-8 rounded-2xl border border-border bg-card p-5">
+                <div className="mb-4 font-display text-2xl">Operating boundaries</div>
+                <DelegationSettings value={p.delegation ?? DEFAULT_DELEGATION} onChange={(d) => set("delegation", d)} timezone={p.timezone} blockers={["Google (Gmail and Calendar) isn't connected until you connect it in Connections.", "LinkedIn only works while the companion is running in your browser and you're online."]} />
+              </div>
             </Q>
           )}
           {step === 6 && (
             <Q title="Look right?" sub="You can change any of this later in Settings.">
               <dl className="divide-y divide-border rounded-xl border border-border bg-card">
-                {([["Purpose", PURPOSE_LABEL[p.purpose], 0], ["Situation", p.stage, 1], ["Talking to", p.targetRoles, 2], ["Industries", p.industries || "Any", 2], ["Geography", p.geography || "Anywhere", 2], ["Name", p.name, 4], ["Headline", p.headline || "None", 4], ["Bio", p.bio ? `${p.bio.slice(0, 140)}${p.bio.length > 140 ? "..." : ""}` : "None", 4], ["Tone", p.tone, 4], ["Mode", p.mode, 5]] as const).map(([k, v, s]) => (
+                {([["Purpose", PURPOSE_LABEL[p.purpose], 0], ["Situation", p.stage, 1], ["Talking to", p.targetRoles, 2], ["Industries", p.industries || "Any", 2], ["Geography", p.geography || "Anywhere", 2], ["Name", p.name, 4], ["Headline", p.headline || "None", 4], ["Bio", p.bio ? `${p.bio.slice(0, 140)}${p.bio.length > 140 ? "..." : ""}` : "None", 4], ["Tone", p.tone, 4], ["Mode", p.mode, 5], ["Objectives", p.objectives?.trim() ? p.objectives.split("\n").filter(Boolean).length + " saved" : "None", 2], ["Boundaries", p.delegation?.approved ? "Approved" : "Not approved yet", 5]] as const).map(([k, v, s]) => (
                   <div key={k} className="flex gap-4 px-4 py-3 text-sm">
                     <dt className="w-24 shrink-0 text-muted-foreground">{k}</dt><dd className="flex-1 capitalize-first">{v}</dd>
                     <button className="text-xs text-comet hover:underline" onClick={() => setStep(s)}>Edit</button>

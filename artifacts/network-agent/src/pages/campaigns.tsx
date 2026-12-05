@@ -5,7 +5,7 @@ import { useCreateCampaign } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader, PageSkeleton, ErrorPanel, StatusPill, EmptyState } from "@/components/bits";
-import { CampaignForm, emptyCampaign } from "@/components/campaign-form";
+import { GoalBuilder } from "@/components/goal-builder";
 import { useToast } from "@/hooks/use-toast";
 import { errMsg, useRefresh, useWorkspace, ago } from "@/lib/orbit";
 
@@ -60,9 +60,9 @@ export default function Campaigns() {
         <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display text-3xl font-normal">New goal</DialogTitle>
-            <DialogDescription>You'll review Orbit's strategy before anyone is contacted.</DialogDescription>
+            <DialogDescription>Start from one of your objectives. You'll review Orbit's strategy and a sample of people before anyone is contacted.</DialogDescription>
           </DialogHeader>
-          <CampaignForm initial={emptyCampaign} busy={create.isPending} submitLabel="Create goal"
+          <GoalBuilder profile={data.profile} busy={create.isPending}
             onSubmit={(v) => create.mutate({ data: v }, {
               onSuccess: (c) => { refresh(); setOpen(false); setLocation(`/campaigns/${c.id}`); },
               onError: (e) => toast({ title: "Couldn't create goal", description: errMsg(e), variant: "destructive" }),

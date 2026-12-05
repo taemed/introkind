@@ -5,11 +5,15 @@
  * Orbit private networking agent
  * OpenAPI spec version: 1.0.0
  */
+import type { Delegation } from './delegation';
 import type { ProfileInputMode } from './profileInputMode';
 import type { ProfileInputPurpose } from './profileInputPurpose';
 import type { ProfileInputTone } from './profileInputTone';
 
 export interface ProfileInput {
+  /** @maxLength 4000 */
+  objectives?: string;
+  delegation?: Delegation;
   /** @maxLength 120 */
   name: string;
   /** @maxLength 240 */

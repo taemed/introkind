@@ -29,7 +29,7 @@ the user's personal achievements; return empty fields where facts are unknown.
 These are editable suggestions, not verified claims.` },
         { role: "user", content: JSON.stringify({ document }) },
       ],
-    }), { concurrency: 1, retries: 2 });
+    }, {maxRetries:0,timeout:60000}), { concurrency: 1, retries: 0 });
   let result;
   try {
     result = SuggestDocumentProfileResponse.parse(JSON.parse(results[0].choices[0]?.message?.content || "{}"));

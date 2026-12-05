@@ -16,7 +16,8 @@ import { Seg } from "@/components/campaign-form";
 import { DocumentUpload } from "@/components/document-upload";
 import { mergeDocumentProfile, type AutofilledProfile } from "@/lib/document-profile";
 import { useToast } from "@/hooks/use-toast";
-import { errMsg, useRefresh, useWorkspace, PURPOSE_LABEL } from "@/lib/orbit";
+import { errMsg, useRefresh, useWorkspace, useJourney, PURPOSE_LABEL, DEFAULT_DELEGATION } from "@/lib/orbit";
+import { DelegationSettings } from "@/components/delegation-settings";
 
 const TZS: string[] = (() => { try { return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf("timeZone"); } catch { return ["UTC"]; } })();
 
@@ -34,10 +35,11 @@ export default function Settings() {
   const save = useSaveProfile();
   const pause = usePauseWorkspace();
   const refresh = useRefresh();
+  const journey = useJourney();
   const { toast } = useToast();
 
   useEffect(() => {
-    if (data && !init.current) { init.current = true; const { id: _id, ...rest } = data.profile; void _id; setP(rest); }
+    if (data && !init.current) { init.current = true; const { id: _id, ...rest } = data.profile; void _id; setP({ ...rest, objectives: rest.objectives ?? "", delegation: rest.delegation ?? DEFAULT_DELEGATION }); }
   }, [data]);
 
   if (isLoading) return <PageSkeleton />;
@@ -67,6 +69,7 @@ export default function Settings() {
                 <F l="Geography"><Input value={p.geography} maxLength={500} onChange={(e) => set("geography", e.target.value)} data-testid="input-geography" /></F>
                 <F l="Tone"><Seg value={p.tone} options={[["warm", "Warm"], ["concise", "Concise"], ["professional", "Formal"]]} onChange={(v) => set("tone", v as ProfileInput["tone"])} /></F>
               </div>
+              <F l="Life objectives, one per line"><Textarea rows={4} value={p.objectives ?? ""} maxLength={4000} onChange={(e) => set("objectives", e.target.value)} placeholder={"Move into a climate product role by spring\nMeet three founders building grid software"} data-testid="input-objectives" /></F>
               <F l="Never contact"><Textarea rows={2} value={p.exclusions} maxLength={3000} onChange={(e) => set("exclusions", e.target.value)} data-testid="input-exclusions" /></F>
             </div>
           </Panel>
@@ -92,6 +95,11 @@ export default function Settings() {
               <F l="Follow-ups per person"><Seg value={String(p.maxFollowups)} options={[["0", "None"], ["1", "1"], ["2", "2"], ["3", "3"]]} onChange={(v) => set("maxFollowups", Number(v))} /></F>
               <F l="Timezone"><Select value={p.timezone || "UTC"} onValueChange={(v) => set("timezone", v)}><SelectTrigger data-testid="select-timezone"><SelectValue /></SelectTrigger><SelectContent className="max-h-72">{(TZS.includes(p.timezone) || !p.timezone ? TZS : [p.timezone, ...TZS]).map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></F>
             </div>
+          </Panel>
+
+          <Panel title="Delegation">
+            <DelegationSettings value={p.delegation ?? DEFAULT_DELEGATION} onChange={(d) => set("delegation", d)} timezone={p.timezone} blockers={journey.data?.blockers ?? []} />
+            <p className="mt-4 text-xs text-muted-foreground">Save changes at the top to apply.</p>
           </Panel>
 
           <section className={`rounded-2xl border-2 p-6 transition-colors ${p.liveEnabled ? "border-sage/50 bg-sage/5" : "border-border bg-card"}`}>

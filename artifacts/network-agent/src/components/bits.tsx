@@ -107,6 +107,11 @@ const STATUS: Record<string, [string, keyof typeof TONES]> = {
   offline: ["Offline", "gold"],
   new: ["New", "neutral"],
   excluded: ["Excluded", "neutral"],
+  confirmed: ["Confirmed", "sage"],
+  conference_pending: ["Link pending", "gold"],
+  verified: ["Evidence verified", "sage"],
+  unverified: ["Unverified", "gold"],
+  handoff: ["Your turn", "comet"],
 };
 
 export function StatusPill({ status, className }: { status: string; className?: string }) {

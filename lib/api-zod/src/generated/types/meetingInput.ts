@@ -5,8 +5,10 @@
  * Orbit private networking agent
  * OpenAPI spec version: 1.0.0
  */
+import type { MeetingInputIntent } from './meetingInputIntent';
 
 export interface MeetingInput {
+  intent?: MeetingInputIntent;
   contactId: string;
   start: Date;
   end: Date;

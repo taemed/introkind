@@ -47,3 +47,12 @@ A private, goal-driven networking prototype for finding relevant people and turn
 - Optional document uploads use private App Storage. Signed uploads, authenticated downloads, PDF/DOCX/TXT extraction, anonymous-read protection, browser CORS and deletion have been verified. Run `pnpm --filter @workspace/api-server test:storage` for a storage round-trip check with disposable fixtures.
 - Signed-out example workspace is fictional and read-only, never copied into a user's real records.
 - This is a private prototype, not a production launch. Consult `docs/operations.md` before live tests.
+
+## Integrated journey
+
+- `/api/orbit/journey` supplies owner-private chronological conversations, actual provider call details, sourced briefings, in-app notifications and usage.
+- New delegation approval is required before legacy or new live work. Target evidence is explicitly owner-attested, expires after 30 days and invalidates on contact edits.
+- Auto uses grounded templates for outreach and narrow routine replies; unknown facts and unsupported replies become pending human-review exceptions. Manual always requires exact external-action approval.
+- Scheduling honors saved working days/hours, timezone, notice, duration and buffers on the primary calendar. Time proposals are messages, not invitations. No automatic retry or reconciliation of uncertain bookings.
+- Provider event and real conference links are stored separately; conference-pending is not callable confirmation. Booking notifications and reminders are persistent in-app delivery, not email/SMS/push.
+- Per-owner UTC token reservations and tool budgets bound worker activity. Provider search consumption may differ from reservations; these are prototype limits, not finalized paid allowances. No model switch or commercialization was performed.

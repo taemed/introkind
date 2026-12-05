@@ -14,6 +14,7 @@ import { googleConfigured, googleUrl, oauth, encrypt, hash, freeSlots } from "..
 import { ingestReply, syncMail } from "../lib/orbit/worker";
 import { profileFromDocument } from "../lib/orbit/document-profile";
 import { interval, metadata, timezone, validateBooking, latestReply } from "../lib/orbit/calendar-safety";
+import { journey, verifyEvidence, notify, metered, rules, schedulingAllowed, reminders } from "../lib/orbit/journey";
 
 export const orbitRouter = Router();
 const owner = (req: Request) => {
@@ -65,13 +66,27 @@ orbitRouter.get("/connections/google/callback",async(req,res)=>{
   if(!granted.has("https://www.googleapis.com/auth/gmail.send")||!granted.has("https://www.googleapis.com/auth/calendar.events")||!granted.has("https://www.googleapis.com/auth/gmail.readonly")||!granted.has("https://www.googleapis.com/auth/calendar.freebusy"))throw new HttpError(400,"Please grant all requested Gmail and Calendar permissions.");
   client.setCredentials(tokens);
   const info=await client.request<{email:string}>({url:"https://www.googleapis.com/oauth2/v2/userinfo"});
-  await mutate(userId,s=>{s.google={encrypted:encrypt(JSON.stringify(tokens)),email:info.data.email,connectedAt:now()};activity(s,"Google account connected","Gmail and Calendar are ready.","connection");});
+  await mutate(userId,s=>{delete s.syncCursor;delete s.syncRetryAfter;s.google={encrypted:encrypt(JSON.stringify(tokens)),email:info.data.email,connectedAt:now()};activity(s,"Google account connected","Authorization granted. Live delivery still requires a controlled test.","connection");});
   res.redirect("/connections?connected=google");
 });
 orbitRouter.use((req,_res,next)=>{owner(req);next();});
+orbitRouter.get("/journey",async(req,res)=>{
+  const result=await mutate(owner(req),s=>{reminders(s);return journey(s);});
+  res.json(result);
+});
+orbitRouter.post("/notifications/:id/read",async(req,res)=>{
+  await mutate(owner(req),s=>{const n=s.notifications?.find(n=>n.id===param(req));if(!n)throw new HttpError(404,"Notification not found.");n.read=true;});
+  res.json({message:"Notification marked read."});
+});
+orbitRouter.post("/contacts/:id/verify",async(req,res)=>{
+  const input=schemas.VerifyTargetBody.parse(req.body);
+  await mutate(owner(req),s=>verifyEvidence(s,findContact(s,param(req)),input));
+  res.json({message:"Owner-verified evidence recorded for 30 days. Changes to this person invalidate it."});
+});
 orbitRouter.get("/workspace",async(req,res)=>res.json(workspace(await readState(owner(req)))));
 orbitRouter.put("/profile",async(req,res)=>{
   const input=schemas.SaveProfileBody.parse(req.body),userId=owner(req);
+  if(input.delegation&&input.delegation.endHour<=input.delegation.startHour)throw new HttpError(400,"Working hours must end after they start.");
   try{new Intl.DateTimeFormat("en",{timeZone:input.timezone}).format();}catch{throw new HttpError(400,"Choose a valid IANA timezone, e.g. Europe/London.");}
   const profile=await mutate(userId,s=>{
     const wasLive=s.profile.liveEnabled,oldMode=s.profile.mode;
@@ -158,7 +173,7 @@ orbitRouter.patch("/contacts/:id",async(req,res)=>{
   const c=await mutate(owner(req),s=>{
     const c=findContact(s,param(req));validateContact(input.email??c.email,input.linkedinUrl??c.linkedinUrl);
     if(s.actions.some(a=>a.contactId===c.id&&a.status==="running"))throw new HttpError(409,"An action is in flight. Wait before changing this person.");
-    Object.assign(c,input);cancelContactQueue(s,c.id,input.excluded?"Person excluded.":"Contact changed; regenerate outreach to use the new details.");
+    Object.assign(c,input);delete s.evidence?.[c.id];cancelContactQueue(s,c.id,input.excluded?"Person excluded.":"Contact changed; regenerate outreach to use the new details.");
     activity(s,input.excluded?"Person excluded":"Contact updated",c.name,"contact");return c;
   });res.json(c);
 });
@@ -194,15 +209,16 @@ orbitRouter.post("/actions/:id/decision",async(req,res)=>{
     if(["running","sent"].includes(a.status))throw new HttpError(409,"A running or delivered action cannot be edited or resent.");
     if(input.decision==="confirm_sent"){
       if(a.status!=="uncertain")throw new HttpError(409,"Only uncertain deliveries can be manually confirmed.");
+      if(a.kind==="calendar_event")throw new HttpError(409,"A calendar invitation needs provider event and conference verification. Leave it uncertain and verify on Google; do not create another invitation.");
       a.status="sent";a.completedAt=now();a.error="Delivery manually confirmed by you.";activity(s,"Delivery manually confirmed",a.contactName,"sent");return a;
     }
-    if(input.decision==="reject"){a.status="rejected";a.error="Rejected by you.";return a;}
+    if(input.decision==="reject"){a.status="rejected";a.error="Rejected by you.";delete a.cancelledBySystem;return a;}
     if(input.decision==="retry"&&!["failed","uncertain"].includes(a.status))throw new HttpError(409,"Only failed or uncertain actions can be retried.");
     if(input.decision==="approve"&&!["pending","failed"].includes(a.status))throw new HttpError(409,"This action is not awaiting approval.");
     const edited=(input.body!==undefined&&input.body.trim()!==a.body)||(input.subject!==undefined&&input.subject.trim()!==a.subject);
     if(input.body!==undefined)a.body=input.body.trim();
     if(input.subject!==undefined)a.subject=input.subject.trim();
-    if(edited&&a.kind!=="calendar_event")a.metadata="{}"; // Edits invalidate model-derived offers.
+    if(edited&&a.kind!=="calendar_event")a.metadata=JSON.stringify({sourceReplyId:metadata(a).sourceReplyId}); // Edits invalidate offers, not conversation identity.
     if(!a.body)throw new HttpError(400,"A message cannot be empty.");
     if(a.kind==="connection_request"&&a.body.length>200)throw new HttpError(400,"Connection notes must be 200 characters or fewer.");
     const c=findContact(s,a.contactId);if(c.excluded)throw new HttpError(409,"This person is excluded.");
@@ -213,7 +229,7 @@ orbitRouter.post("/actions/:id/decision",async(req,res)=>{
       if(m.origin==="manual"){m.reviewed=true;a.metadata=JSON.stringify(m);}
       validateBooking(s,a);
     }
-    a.status="queued";a.error="";a.scheduledAt=now();delete a.leaseId;delete a.leaseUntil;
+    a.status="queued";a.approvedByOwner=true;a.error="";a.scheduledAt=now();delete a.leaseId;delete a.leaseUntil;delete a.cancelledBySystem;
     if(!s.firstTestActionId||!s.actions.some(x=>x.id===s.firstTestActionId&&["queued","running","sent"].includes(x.status)))s.firstTestActionId=a.id;
     activity(s,"An action was approved",`${a.contactName} — queued, not sent.`,"approval");return a;
   });res.json(publicAction(a));
@@ -228,7 +244,7 @@ orbitRouter.get("/connections",async(req,res)=>{
   const s=await readState(owner(req));
   res.json([
     {id:"linkedin",name:"LinkedIn companion",status:!s.device?"disconnected":Date.now()-Date.parse(s.device.lastSeen)<90000?"connected":"offline",detail:!s.device?"Pair your browser companion. No passwords or cookies are shared.":Date.now()-Date.parse(s.device.lastSeen)<90000?"Companion is online. Your LinkedIn browser session is used locally.":"Paired but offline. Open Chrome and start the companion.",connectedAt:s.device?.pairedAt||""},
-    {id:"google",name:"Gmail & Google Calendar",status:s.google?"connected":googleConfigured()?"disconnected":"setup_required",detail:s.google?`Connected as ${s.google.email}`:googleConfigured()?"Connect to send email, sync replies and read availability.":"A Google OAuth web client must be configured before connecting.",connectedAt:s.google?.connectedAt||""},
+    {id:"google",name:"Gmail & Google Calendar",status:s.google?(s.google.error?"offline":"connected"):googleConfigured()?"disconnected":"setup_required",detail:s.google?(s.google.error||`Authorized as ${s.google.email}. Authorization is not proof of live delivery.`):googleConfigured()?"Connect to send email, sync replies and read availability.":"A Google OAuth web client must be configured before connecting.",connectedAt:s.google?.connectedAt||""},
   ]);
 });
 orbitRouter.post("/connections/google",async(req,res)=>{
@@ -244,7 +260,8 @@ orbitRouter.delete("/connections/google",async(req,res)=>{
 });
 orbitRouter.post("/inbox/sync",async(req,res)=>{
   const count=await bounded(`sync:${owner(req)}`,()=>syncMail(owner(req)));
-  res.json({message:`Synced ${count} new replies from Gmail.`});
+  const s=await readState(owner(req));
+  res.json({message:`Synced ${count} new replies from Gmail.${s.syncCursor?.senders?.length?" Saved the remaining page for the next bounded pass.":""}${s.syncRetryAfter?` Next background check: ${s.syncRetryAfter}.`:""}`});
 });
 orbitRouter.post("/replies",async(req,res)=>{
   const input=schemas.RecordReplyBody.parse(req.body);
@@ -258,12 +275,28 @@ orbitRouter.get("/calendar/slots",async(req,res)=>{res.json(await freeSlots(awai
 orbitRouter.post("/calendar/meetings",async(req,res)=>{
   const input=schemas.ProposeMeetingBody.parse(req.body);
   interval(input.start.toISOString(),input.end.toISOString());
+  const current=await readState(owner(req));
+  const slots=await freeSlots(current);
+  const offered=slots.find(s=>s.start===input.start.toISOString()&&s.end===input.end.toISOString());
+  if(!offered)throw new HttpError(409,"That time is no longer available or outside your scheduling rules. Refresh availability.");
   const a=await mutate(owner(req),s=>{
     const c=findContact(s,input.contactId),campaign=findCampaign(s,c.campaignId);
     if(!s.google)throw new HttpError(409,"Connect Google Calendar first.");
     if(!c.email)throw new HttpError(400,"Add the attendee's verified email first.");
     if(c.excluded)throw new HttpError(409,"This person is excluded.");
     const zone=timezone(s.profile.timezone);
+    if(!schedulingAllowed(s,input.start.toISOString(),input.end.toISOString()))throw new HttpError(409,"Scheduling boundaries changed. Refresh availability.");
+    if(input.intent!=="invitation"){
+      const reply=latestReply(s,c.id);
+      const a={id:id(),campaignId:campaign.id,campaignTitle:campaign.title,contactId:c.id,contactName:c.name,kind:"reply",channel:campaign.channel,
+        subject:input.title,body:`Would ${offered.label} work for a ${rules(s).durationMinutes}-minute call? Please confirm the full date, time and timezone.`,
+        status:"pending" as const,error:"Time proposal only. Approval sends a message, not an invitation.",createdAt:now(),scheduledAt:now(),
+        metadata:JSON.stringify({offeredSlots:[offered],sourceReplyId:reply?.id,timezone:zone})};
+      if(!reply)throw new HttpError(409,"Record the conversation's reply first.");
+      s.actions.unshift(a);return a;
+    }
+    if(s.actions.some(a=>a.contactId===c.id&&a.kind==="calendar_event"&&!["rejected","failed"].includes(a.status)&&metadata(a).start===input.start.toISOString()))
+      throw new HttpError(409,"An invitation for this person and time already exists. Review it instead of creating another.");
     const a={id:id(),campaignId:campaign.id,campaignTitle:campaign.title,contactId:c.id,contactName:c.name,kind:"calendar_event",channel:"calendar",subject:input.title,body:`Meeting with ${c.name}: ${input.title}`,status:"pending" as const,error:"Review and approve these exact meeting details before booking.",createdAt:now(),scheduledAt:now(),metadata:JSON.stringify({...input,origin:"manual",reviewed:false,timezone:zone})};
     s.actions.unshift(a);activity(s,"A meeting was proposed",c.name,"calendar");return a;
   });res.status(201).json(a);
@@ -306,7 +339,7 @@ orbitRouter.post("/documents/:id/profile",async(req,res)=>{
     if(!doc)throw new HttpError(404,"Document not found.");
     if(doc.status!=="ready"||!doc.extractedText.trim())throw new HttpError(409,"Extract the document text before filling your profile.");
     if(doc.profileSuggestion)return doc.profileSuggestion;
-    const result=await profileFromDocument(doc.extractedText);
+    const result=await metered(uid,doc.extractedText.length+12000,0,()=>profileFromDocument(doc.extractedText));
     return mutate(uid,t=>{
       const current=t.documents.find(d=>d.id===did);
       if(!current)throw new HttpError(404,"Document no longer exists.");

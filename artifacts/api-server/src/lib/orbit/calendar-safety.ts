@@ -92,6 +92,9 @@ export function checkDraft(s: State, contactId: string, kind: string, parsed: {
 }
 export function validateBooking(s: State, a: Action) {
   const m = metadata(a);
+  if(s.actions.some(other=>other.id!==a.id&&other.kind==="calendar_event"&&
+    other.contactId===a.contactId&&["running","sent","uncertain"].includes(other.status)&&metadata(other).start===m.start))
+    throw new HttpError(409,"An invitation for this person and time is already dispatched or needs verification. Do not create a duplicate.");
   if (typeof m.start !== "string" || typeof m.end !== "string" || typeof m.title !== "string" || !m.title.trim()) {
     throw new HttpError(409, "Review the meeting details before booking.");
   }

@@ -47,9 +47,133 @@ Disconnecting removes the local authorization; users can additionally revoke
 access in their Google account.
 
 Gmail emails are only marked delivered after the Gmail send API returns its
-message ID. A timeout after dispatch is uncertain. Inbox sync currently reads
-plain-text replies from contacts who have actually been contacted.
+message ID and thread ID. A timeout after dispatch is uncertain. Inbox sync uses
+durable thread IDs AND exact sender addresses, never sender address alone.
+Legacy sends without a thread mapping and parallel-goal collisions require
+manual import. Sync queries only previously contacted sender addresses in bounded
+groups. A listing returns up to 20 IDs; each full-message read and its reply are
+checkpointed before the next operation, with remaining IDs and pagination saved.
+One pass performs at most four provider operations. Sync deduplicates provider
+IDs and handles HTML-only replies without rendering their HTML. Conventional
+quoted history is removed. Conversation sends wait while an inbox scan has
+unprocessed messages, then recheck the latest reply without discarding approval.
 Calendar bookings recheck availability and use a deterministic event ID.
+
+## Integrated journey and boundaries
+
+- Objectives in onboarding and Settings seed editable goal suggestions. Review
+  the existing strategy and sample before activating. No existing handwritten
+  profile or document edits are replaced.
+- Delegation approval, channel permissions, working days/hours, timezone,
+  duration, notice and buffers are separate from OAuth readiness and the exact
+  controlled-first-send approval. Existing accounts must approve these new
+  boundaries; legacy queued work cannot silently inherit permission.
+- Research candidates are **not verified** because a search returned a URL.
+  The owner must open a public HTTPS source and attest to exact identity,
+  current role/company, goal fit and exact published channel contact details.
+  Verification expires after 30 days and contact edits invalidate it. The app
+  does not independently certify an attestation or guess missing addresses.
+  Unverified candidates remain visible but cannot enter automatic outreach.
+- Auto uses source-verified role/company and user-written goals in grounded
+  outreach templates. Routine meeting requests, goal/duration clarification
+  and exact acceptance of a real offered slot use deterministic replies.
+  Other replies get editable human-review drafts; model confidence cannot
+  authorize personal facts, sensitive disclosures or commitments. This
+  deliberately conservative English-language policy is not open-ended chat.
+- Manual incoming replies stop cold sequences immediately, create persistent
+  handoff notifications, and prepare pending editable drafts on the next worker
+  pass. Every external message and invitation needs exact user approval.
+- Inbox keeps chronological per-person, per-goal, channel-aware history.
+  “Propose a time” drafts a pending message only; “Create invitation” drafts a
+  distinct pending calendar action. Editing an offer invalidates slot evidence.
+- Scheduling still uses **primary calendar only** and the existing narrow
+  full-date/time/timezone acceptance grammar. Availability, notice, duration,
+  hours, buffers, permission, latest reply and duplicate dispatch are rechecked.
+  Unknown booking outcomes stay uncertain; there is no automatic reconciliation
+  or second invitation.
+- Google invitations request actual Google Meet conference data. Confirmed
+  provider event IDs, attendee snapshots, event URLs and video URLs are saved.
+  Missing video URLs are **conference_pending**, never fabricated. Read-only
+  conference polling is limited to two pending calls per pass, once hourly.
+  Upcoming calls include an evidence-labeled, sourced briefing built from saved
+  facts and conversation history, not invented credentials or relationships.
+- Booking, draft-ready, exception and one-hour reminders are persistent,
+  deduplicated **in-app** notifications delivered only through the authenticated
+  owner's workspace. They do not send email, SMS or push notifications. The
+  worker creates reminders while the browser is closed, but the app must be
+  opened to read them. Calls without verified join links do not get join-link
+  reminders.
+- Revocation/sync errors pause Google dispatch and surface recovery instructions.
+  Uncertain delivery pauses the affected goal. LinkedIn needs the local
+  companion online, with conservative scanning and manual import as fallback.
+  Parallel LinkedIn goal identities cannot be auto-associated with a reply.
+
+## Bounded operation and usage
+
+UTC daily per-owner AI-token reservations and tool-call limits are persisted in
+the existing atomic PostgreSQL workspace. Reservations precede work and are not
+refunded on failure, interruption or timeout. Input is capped, output remains
+8192 tokens, search is capped at three tool calls, SDK and batch automatic
+retries are disabled, and no alternate model or expensive fallback is used.
+The existing `gpt-5.4-mini` vendor/model is unchanged. Reported token usage is
+shown separately from conservative input/output reservations. Tool limits count
+Google operations and companion send authorizations; web-search calls reserve
+their cap. Research runs at most once per goal per day, drafts at most three per
+owner per pass, failed drafts cool down for a day, and provider sync failures
+cool down for an hour. Quota exhaustion is a separate temporary suspension:
+eligible work stays queued, channel authorization stays intact, and planning,
+sync and dispatch resume automatically after the UTC reset. It does not create
+a reconnect warning or a new approval requirement. Uncertain provider writes
+remain uncertain and are never treated as quota deferrals.
+
+Gmail sync uses at most 40% of the daily tool allowance, preserving at least 60%
+for other work. Idle background checks run at most hourly with the default
+100-tool allowance, and every six hours with the minimum 10-tool allowance;
+an empty workspace without contacted email senders makes no Gmail request.
+Pending pages can advance more frequently inside the sync allowance. The user
+can request a check in Inbox, still subject to the same allowance. Low limits
+can delay reply detection; the UI reports sync usage and the next check.
+Once a reply is ingested, cold follow-ups are stopped immediately. A full page
+never has to fit in one day's budget: remaining IDs resume after the reset.
+Offline regressions cover populated 10-tool mailboxes across resets, interrupted
+page reads, a full day of idle polling, and Auto planning quota recovery.
+Older imported messages stop cold outreach but do not invalidate responses or
+invitations to a newer reply. Historical opt-outs still stop all matching
+outreach. System cancellation is recorded separately from an intentional owner
+rejection: a canceled draft can be replaced, but the agent does not undo an
+owner's rejection. The interleaved Auto/Manual regression imports newest-first
+mail across bounded passes and a UTC reset, prepares/approves the newest response
+and invitation, imports the older remainder and verifies both survive and can
+progress to an entirely stubbed booking without another approval.
+
+These are prototype execution bounds, not finalized paid-plan
+allowances or a USD invoice; provider-hosted search input accounting may differ
+from local reservations. No billing enforcement or Stripe checkout was added.
+
+## Journey verification
+
+Run `pnpm --filter @workspace/api-server test` for offline Auto/Manual
+transitions, calendar acceptance/availability interruption, thread/sender
+collisions, HTML parsing, evidence rejection, owner isolation, suppression,
+approval/pause, duplicate booking/notifications, reminders and spending limits.
+The provider responses in these tests are fixtures: they do not establish live
+email, actual Meet generation, LinkedIn sending or recipient agreement.
+
+Google configuration readiness was checked without reading credential values:
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are missing, while secure token
+storage is configured. No live outreach, invitation or calendar write is
+authorized by this implementation. A separately approved exact recipient and
+action is still required for any live verification.
+
+The signed-in browser journey was checked once with an isolated synthetic
+Clerk user: onboarding persistence, editable goal prefills, target attestation,
+inbound chronology, Manual pending/edit/approval with live off, notification
+read persistence, honest connection blockers and the calendar prerequisite.
+The disposable workspace was removed afterward. The full call/briefing/link
+path was checked with offline provider fixtures, not through a live account or
+the rendered confirmed-call UI. Small validation, duration-copy and
+disconnected-tool-counting issues from the browser check were corrected and
+covered with cheaper static/unit checks; no second browser pass was run.
 
 ## Optional documents
 

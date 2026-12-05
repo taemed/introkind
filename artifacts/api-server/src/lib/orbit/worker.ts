@@ -1,17 +1,26 @@
 import { pool } from "@workspace/db";
 import { logger } from "../logger";
-import { type State, type Reply, type Action, mutate, readState, canSend, findContact, activity, now, id, cancelContactQueue, suppressionKeys, HttpError } from "./store";
-import { executeGoogle, inbox } from "./google";
+import { type State, type Reply, type Action, mutate, readState, canSend, findContact, activity, now, id, cancelContactQueue, suppressionKeys, HttpError, BudgetExceeded, WorkDeferred } from "./store";
+import { executeGoogle, inbox, refreshConference } from "./google";
 import { research, draft } from "./ai";
 import { latestReply, metadata, validateBooking } from "./calendar-safety";
+import { evidenceStatus, notify, updateCall, reminders, rules, usage, syncRemaining, idleSyncInterval, nextUtcReset } from "./journey";
 
 export function ingestReply(s:State,reply:Reply) {
   if(reply.providerId&&s.replies.some(r=>r.providerId===reply.providerId))return false;
   s.replies.unshift(reply);
   const contact=findContact(s,reply.contactId);
-  contact.status="replied";
-  cancelContactQueue(s,contact.id,"Stopped because this person replied.");
-  if(/\b(unsubscribe|remove me|do not contact|don't contact|stop emailing|not interested)\b/i.test(reply.body)) {
+  const newest=latestReply(s,contact.id)?.id===reply.id;
+  const optedOut=/\b(unsubscribe|remove me|do not contact|don't contact|stop emailing|not interested)\b/i.test(reply.body);
+  if(newest)contact.status="replied";
+  // Historical imports still stop cold outreach, but cannot invalidate a
+  // response/invitation already prepared for a later message in this thread.
+  cancelContactQueue(s,contact.id,"Stopped because this person replied.",a=>
+    !["reply","calendar_event"].includes(a.kind)||(newest&&metadata(a).sourceReplyId!==reply.id));
+  notify(s,`reply:${reply.id}`,optedOut?"Opt-out respected":!newest?"Earlier conversation history imported":findMode(s,contact.campaignId)==="manual"?"Your turn: a reply arrived":"A reply arrived",
+    optedOut?`${contact.name}. All matching outreach stopped, including pending responses and invitations.`:
+    `${contact.name}. Cold follow-ups stopped. ${!newest?"The response to the newer reply is unchanged.":findMode(s,contact.campaignId)==="manual"?"Orbit will prepare an editable draft; nothing is sent without approval.":"Routine scheduling continues inside your boundaries; exceptions need review."}`);
+  if(optedOut) {
     contact.excluded=true;
     s.suppressed=[...new Set([...(s.suppressed||[]),...suppressionKeys(contact)])];
     for(const other of s.contacts)if(suppressionKeys(other).some(key=>s.suppressed!.includes(key))){
@@ -21,34 +30,99 @@ export function ingestReply(s:State,reply:Reply) {
   } else activity(s,"A new reply arrived",contact.name,"reply");
   return true;
 }
-export async function syncMail(userId:string) {
-  const s=await readState(userId);
-  const replies=await inbox(s);
-  await mutate(userId,t=>{
-    for(const r of replies)ingestReply(t,r);
-    if(t.google)t.google.lastSync=now();
-  });
-  return replies.length;
+const findMode=(s:State,campaignId:string)=>s.campaigns.find(c=>c.id===campaignId)?.mode;
+const handlesSource=(a:Action,replyId:string)=>metadata(a).sourceReplyId===replyId&&!(a.status==="rejected"&&a.cancelledBySystem);
+export function deliveryFailed(s:State,a:Action,e:unknown){
+  if(e instanceof BudgetExceeded||(e instanceof HttpError&&e.status===429)){
+    a.status="queued";a.scheduledAt=e instanceof WorkDeferred?e.resumeAt:nextUtcReset();
+    a.error=e.message;delete a.leaseUntil;delete a.leaseId;
+    notify(s,`deferred-action:${a.id}:${usage(s).day}`,e instanceof BudgetExceeded?"Approved work is waiting for its budget":"Approved work will retry automatically",`${a.contactName}: ${e.message}`);
+    return;
+  }
+  const blocked=e instanceof HttpError&&[400,409,429].includes(e.status);
+  a.status=blocked?"pending":"uncertain";
+  if(!blocked){const goal=s.campaigns.find(c=>c.id===a.campaignId);if(goal)goal.status="paused";}
+  a.error=blocked?e.message:`Provider did not confirm delivery: ${e instanceof Error?e.message:"Unknown error"}. Check the destination before retrying.`;
+  notify(s,`delivery:${a.id}`,"An action needs attention",`${a.contactName}: ${a.error}`);
+}
+export function syncDue(s:State,clock=Date.now()){
+  if(!s.google)return false;
+  if(s.syncRetryAfter)return Date.parse(s.syncRetryAfter)<=clock;
+  return Boolean(s.syncCursor?.senders?.length)||!s.google.lastSync||clock-Date.parse(s.google.lastSync)>=idleSyncInterval(s);
+}
+export function syncFailed(s:State,e:unknown){
+  if(e instanceof BudgetExceeded){
+    s.syncRetryAfter=e.resumeAt;
+    notify(s,`sync-budget:${usage(s).day}`,"Reply sync is waiting for its allowance",e.message);
+    return;
+  }
+  if(e instanceof HttpError&&e.status===409)return;
+  s.syncRetryAfter=new Date(Date.now()+3600000).toISOString();
+  if(s.google)s.google.error="Gmail sync failed. Email work is paused; review permissions and reconnect or retry sync.";
+  notify(s,"google-sync:"+usage(s).day,"Google needs attention","Reply sync failed. Email work is paused; check Connections and retry sync.");
+}
+const syncing=new Set<string>();
+export async function syncMail(userId:string,request?:Parameters<typeof inbox>[1]) {
+  if(syncing.has(userId))throw new HttpError(409,"Reply sync is already running.");
+  syncing.add(userId);
+  let count=0;
+  try{
+    // One listing or message per checkpoint, at most four provider operations
+    // per pass. A process restart or exhausted allowance retains remaining IDs.
+    for(let step=0;step<4;step++){
+      const s=await readState(userId);
+      if(!syncRemaining(s))throw new BudgetExceeded("sync",nextUtcReset());
+      const result=await inbox(s,request);
+      const saved=await mutate(userId,t=>{
+        if(!t.google||t.google.encrypted!==s.google?.encrypted||t.google.email!==s.google?.email)return false;
+        for(const r of result.replies){
+          const original=s.contacts.find(c=>c.id===r.contactId),current=t.contacts.find(c=>c.id===r.contactId);
+          if(current&&original&&original.email===current.email&&current.campaignId===original.campaignId&&ingestReply(t,r))count++;
+        }
+        t.syncCursor=result.cursor;
+        t.syncRetryAfter=new Date(Date.now()+(result.hasMore?30000:idleSyncInterval(t))).toISOString();
+        if(!syncRemaining(t))syncFailed(t,new BudgetExceeded("sync",nextUtcReset()));
+        if(result.unmatched)notify(t,`unmatched:${result.cursor.after}`,"Email needs thread verification",`${result.unmatched} message(s) from known senders did not match one unique Orbit thread. Import into the correct conversation manually; no reply was generated from them.`);
+        t.google.lastSync=now();delete t.google.error;
+        return true;
+      });
+      if(!saved||!result.hasMore||!syncRemaining(await readState(userId)))break;
+    }
+    return count;
+  }catch(e){
+    if(e instanceof BudgetExceeded)await mutate(userId,t=>syncFailed(t,e));
+    throw e;
+  }finally{syncing.delete(userId);}
 }
 let busy=false;
 const working=new Set<string>();
-export async function runAgent(userId:string) {
+async function refreshCalls(userId:string,s:State){
+  for(const call of (s.calls||[]).filter(c=>c.status==="conference_pending"&&Date.parse(c.end)>Date.now()).slice(0,2)){
+    if(s.activity.some(a=>a.kind===`conference:${call.id}`&&Date.now()-Date.parse(a.createdAt)<3600000))continue;
+    await mutate(userId,t=>activity(t,"Checking conference status",call.contactName,`conference:${call.id}`));
+    try{
+      const links=await refreshConference(s,call.providerId);
+      if(links.joinUrl)await mutate(userId,t=>{const a=t.actions.find(a=>a.id===call.id);if(a){a.metadata=JSON.stringify({...metadata(a),...links});updateCall(t,a);notify(t,`conference-ready:${call.id}`,"Your meeting link is ready",`${call.contactName} · ${call.start}`,links.joinUrl);}});
+    }catch(e){logger.warn({err:e},"Conference status unavailable");}
+  }
+}
+export async function runAgent(userId:string,services={research,draft}) {
   if(working.has(userId))return;
   working.add(userId);
   try {
     let s=await readState(userId);
-    if(!s.profile.liveEnabled)return;
-    if(!s.actions.some(a=>a.id===s.firstTestActionId&&a.status==="sent"))return;
-    for(const campaign of s.campaigns.filter(c=>c.status==="active"&&c.strategyApproved&&c.mode==="auto")) {
+     if(s.agentRetryAfter&&Date.parse(s.agentRetryAfter)>Date.now())return;
+     const canAuto=s.profile.liveEnabled&&rules(s).approved&&s.actions.some(a=>a.id===s.firstTestActionId&&a.status==="sent");
+     let drafts=0;
+     for(const campaign of s.campaigns.filter(c=>c.status==="active"&&c.strategyApproved)) {
       s=await readState(userId);
-      if(!s.profile.liveEnabled)break;
       const current=s.campaigns.find(c=>c.id===campaign.id);
-      if(!current||current.status!=="active"||current.mode!=="auto")continue;
+       if(!current||current.status!=="active")continue;
       let contacts=s.contacts.filter(c=>c.campaignId===campaign.id);
       const recentResearch=s.activity.some(a=>a.kind===`research:${campaign.id}`&&Date.now()-Date.parse(a.createdAt)<86400000);
-      if(contacts.length<campaign.targetCount&&!recentResearch) {
+       if(canAuto&&current.mode==="auto"&&contacts.length<campaign.targetCount&&!recentResearch) {
         await mutate(userId,t=>activity(t,"The agent started researching",campaign.title,`research:${campaign.id}`));
-        const found=await research(s,campaign);
+         const found=await services.research(s,campaign);
         await mutate(userId,t=>{
           const live=t.campaigns.find(c=>c.id===campaign.id);
           if(!live||live.status!=="active"||live.mode!=="auto"||!t.profile.liveEnabled)return;
@@ -57,41 +131,50 @@ export async function runAgent(userId:string) {
             if(!t.contacts.some(x=>x.name.toLowerCase()===p.name.toLowerCase()&&x.company.toLowerCase()===p.company.toLowerCase()))
               t.contacts.push({...p,id:id(),excluded:false,status:"new",createdAt:now()});
           }
-          activity(t,"Contact research finished",`${found.length} source-backed results found.`,"research");
+           activity(t,"Contact research finished",`${found.length} candidates found; current evidence and contactability require owner verification.`,"research");
+           if(found.length)notify(t,`research:${campaign.id}:${new Date().toISOString().slice(0,10)}`,"Review new target evidence","Research candidates are blocked from automatic outreach until identity, role, fit and exact contact details are verified.");
         });
         s=await readState(userId);contacts=s.contacts.filter(c=>c.campaignId===campaign.id);
       }
       for(const c of contacts.filter(c=>!c.excluded).slice(0,s.profile.dailyLimit)) {
+         if(drafts>=3)return;
         if(s.activity.some(a=>a.kind===`draft-error:${c.id}`&&Date.now()-Date.parse(a.createdAt)<86400000))continue;
         const actions=s.actions.filter(a=>a.contactId===c.id);
         const reply=latestReply(s,c.id);
-        const repliedTo=reply&&actions.some(a=>a.kind==="reply"&&Date.parse(a.createdAt)>=Date.parse(reply.createdAt));
+         const repliedTo=reply&&actions.some(a=>a.kind==="reply"&&handlesSource(a,reply.id));
         let kind:string|undefined;
-        if(reply&&!repliedTo)kind="reply";
-        else if(!actions.length)kind=campaign.channel==="linkedin"?"connection_request":"email";
+         if(reply&&!repliedTo&&!actions.some(a=>["running","uncertain"].includes(a.status)))kind="reply";
+         else if(canAuto&&current.mode==="auto"&&!actions.length)kind=campaign.channel==="linkedin"?"connection_request":"email";
         else if(!reply&&!actions.some(a=>["pending","queued","running","uncertain","failed"].includes(a.status))) {
           const sent=actions.filter(a=>a.status==="sent").sort((a,b)=>Date.parse(b.completedAt||b.createdAt)-Date.parse(a.completedAt||a.createdAt));
           if(sent[0]&&Date.now()-Date.parse(sent[0].completedAt||sent[0].createdAt)>4*86400000&&actions.filter(a=>a.kind==="followup").length<s.profile.maxFollowups)kind="followup";
         }
-        if(!kind)continue;
+         if(!kind||(!reply&&(!canAuto||current.mode!=="auto")))continue;
+         if(!reply&&evidenceStatus(s,c)!=="verified_by_owner"){
+           await mutate(userId,t=>notify(t,`evidence:${c.id}`,"A target needs verification",`${c.name}: verify the current role, source, relevance and exact contact. Automatic outreach is blocked.`));
+           continue;
+         }
         try {
-          const a=await draft(s,campaign,c,kind);
+           drafts++;
+           const a=await services.draft(s,campaign,c,kind);
           await mutate(userId,t=>{
             const live=t.campaigns.find(x=>x.id===campaign.id);
-            if(!live||live.status!=="active"||live.mode!=="auto"||!t.profile.liveEnabled)return;
+             if(!live||live.status!=="active")return;
+             if(live.mode!=="auto"||!t.profile.liveEnabled||!rules(t).approved)a.status="pending";
             const current=t.contacts.find(x=>x.id===c.id);
             if(!current||current.excluded||["name","email","linkedinUrl","company","role"].some(key=>current[key as keyof typeof current]!==c[key as keyof typeof c])||live.goal!==campaign.goal)return;
-            if(kind==="reply"&&t.actions.some(x=>x.contactId===c.id&&x.kind==="reply"&&Date.parse(x.createdAt)>=Date.parse(reply!.createdAt)))return;
+             if(kind==="reply"&&t.actions.some(x=>x.contactId===c.id&&x.kind==="reply"&&handlesSource(x,reply!.id)))return;
             if(kind==="reply"&&(latestReply(t,c.id)?.id!==reply?.id||metadata(a).sourceReplyId!==reply?.id))return;
             if(kind!=="reply"&&t.actions.some(x=>x.contactId===c.id&&["pending","queued","running"].includes(x.status)))return;
             t.actions.unshift(a);activity(t,"The agent drafted outreach",c.name,"draft");
+             if(a.status==="pending")notify(t,`draft:${a.id}`,live.mode==="manual"?"Your reply draft is ready":"A conversation needs your review",`${c.name}: edit and approve in Approvals. Nothing has been sent.`);
             const confirmed=metadata(a).confirmedSlot as {start:string;end:string}|null;
-            if(kind==="reply"&&confirmed&&metadata(a).requiresReview===false&&c.email&&reply&&!t.actions.some(x=>x.kind==="calendar_event"&&metadata(x).sourceReplyId===reply.id)) {
+            if(kind==="reply"&&confirmed&&metadata(a).requiresReview===false&&c.email&&reply&&!t.actions.some(x=>x.kind==="calendar_event"&&handlesSource(x,reply.id))) {
               const title=`${t.profile.name} & ${c.name}`;
               const meeting:Action={
                 id:id(),campaignId:campaign.id,campaignTitle:campaign.title,contactId:c.id,contactName:c.name,
                 kind:"calendar_event",channel:"calendar",subject:title,body:`A conversation about ${campaign.goal}`,
-                status:a.status==="queued"?"queued":"pending",error:"",createdAt:now(),scheduledAt:now(),
+                 status:a.status==="queued"&&rules(t).scheduling?"queued":"pending",error:"",createdAt:now(),scheduledAt:now(),
                 metadata:JSON.stringify({start:confirmed.start,end:confirmed.end,title,sourceReplyId:reply.id,origin:"reply",timezone:t.profile.timezone}),
               };
               validateBooking(t,meeting);
@@ -99,37 +182,54 @@ export async function runAgent(userId:string) {
               activity(t,"A meeting time was agreed",`${c.name} accepted a previously offered calendar slot.`,"calendar");
             }
           });
-        }catch(e){await mutate(userId,t=>activity(t,"A person needs your review",`${c.name}: ${e instanceof Error?e.message:"Draft failed"}`,`draft-error:${c.id}`));}
+         }catch(e){
+           if(e instanceof BudgetExceeded)throw e;
+           await mutate(userId,t=>{activity(t,"A person needs your review",`${c.name}: ${e instanceof Error?e.message:"Draft failed"}`,`draft-error:${c.id}`);notify(t,`draft-error:${c.id}:${new Date().toISOString().slice(0,10)}`,"Draft preparation needs help",`${c.name}: ${e instanceof Error?e.message:"Draft failed"}`);});
+         }
       }
     }
+  }catch(e){
+    if(e instanceof BudgetExceeded){
+      await mutate(userId,t=>{t.agentRetryAfter=e.resumeAt;notify(t,`agent-budget:${usage(t).day}`,"The agent is waiting for its budget",e.message);});
+      return;
+    }
+    throw e;
   }finally{working.delete(userId);}
 }
 async function tick() {
   if(busy)return;
   busy=true;
   try{
-    const rows=await pool.query(`SELECT user_id FROM orbit_workspaces WHERE (payload->'profile'->>'liveEnabled')::boolean=true OR payload @> '{"actions":[{"status":"running"}]}'::jsonb`);
+     const rows=await pool.query(`SELECT user_id FROM orbit_workspaces WHERE payload ? 'google' OR payload ? 'calls' OR jsonb_array_length(payload->'replies')>0 OR (payload->'profile'->>'liveEnabled')::boolean=true OR payload @> '{"actions":[{"status":"running"}]}'::jsonb`);
     for(const row of rows.rows) {
       const userId=row.user_id as string;
       let s=await readState(userId);
-      if(s.profile.liveEnabled&&s.google&&(!s.google.lastSync||Date.now()-Date.parse(s.google.lastSync)>120000)) {
-        try{await syncMail(userId);}catch(e){logger.warn({err:e},"Gmail sync failed");}
+       if(syncDue(s)) {
+         try{await syncMail(userId);}catch(e){logger.warn({err:e},"Gmail sync paused");await mutate(userId,t=>syncFailed(t,e));}
       }
       await mutate(userId,t=>{
+         reminders(t);
+         if(t.device&&Date.now()-Date.parse(t.device.lastSeen)>90000&&t.actions.some(a=>a.channel==="linkedin"&&["queued","running"].includes(a.status)))
+           notify(t,`offline:${t.device.lastSeen}`,"LinkedIn companion is offline","LinkedIn work is waiting. Open Chrome and start the companion; check interrupted actions before retrying.");
         for(const a of t.actions)if(a.status==="running"&&a.leaseUntil&&Date.parse(a.leaseUntil)<Date.now()) {
           a.status="uncertain";a.error="Delivery was interrupted. Verify on the destination before confirming delivery or explicitly retrying. Never automatically resent.";
+           const goal=t.campaigns.find(c=>c.id===a.campaignId);if(goal)goal.status="paused";
           activity(t,"Delivery needs verification",a.contactName,"warning");
+           notify(t,`uncertain:${a.id}`,"Delivery needs verification",`${a.contactName}: check the provider before retrying; Orbit will not resend automatically.`);
         }
       });
       s=await readState(userId);
-      if(!s.profile.liveEnabled)continue;
+       if(s.google&&!s.google.error)await refreshCalls(userId,s);
+       if(!s.profile.liveEnabled){await runAgent(userId);continue;}
       const candidate=s.actions.find(a=>a.status==="queued"&&(a.channel==="email"||a.kind==="calendar_event")&&Date.parse(a.scheduledAt)<=Date.now());
       if(candidate) {
         const claimed=await mutate(userId,t=>{
           const a=t.actions.find(a=>a.id===candidate.id);
           if(!a||a.status!=="queued")return;
           try{canSend(t,a);if(a.kind==="calendar_event")validateBooking(t,a);}catch(e){
-            if(a.kind==="calendar_event"){a.status="pending";a.error=e instanceof Error?e.message:"Review meeting details.";}
+             if(e instanceof HttpError&&e.status===429){deliveryFailed(t,a,e);return;}
+             a.status="pending";a.error=e instanceof Error?e.message:"Review action details.";
+             notify(t,`blocked:${a.id}`,"Work is waiting for your review",`${a.contactName}: ${a.error}`);
             return;
           }
           if(!t.google)return;
@@ -146,7 +246,14 @@ async function tick() {
             }
             active.status="queued";
             try{canSend(fresh,active);}finally{active.status="running";}
-            const providerId=await executeGoogle(fresh,active,findContact(fresh,active.contactId),{
+             const providerId=await executeGoogle(fresh,active,findContact(fresh,active.contactId),{
+              beforeMessageDispatch:async()=>{
+                const current=await readState(userId),action=current.actions.find(a=>a.id===active.id);
+                if(!action||action.status!=="running")throw new HttpError(409,"The message changed before dispatch.");
+                canSend(current,action);
+                if(action.body!==active.body||action.metadata!==active.metadata||current.google?.encrypted!==fresh.google?.encrypted||findContact(current,action.contactId).email!==findContact(fresh,active.contactId).email)
+                  throw new HttpError(409,"The message, recipient or connected account changed before dispatch.");
+              },
               beforeCalendarDispatch:async()=>{
                 const current=await readState(userId),action=current.actions.find(a=>a.id===active.id);
                 if(!action||action.status!=="running")throw new HttpError(409,"The meeting changed before dispatch. Review it again.");
@@ -159,15 +266,15 @@ async function tick() {
             await mutate(userId,t=>{
               const a=t.actions.find(a=>a.id===claimed.a.id);if(!a)return;
               a.status="sent";a.providerId=providerId;a.completedAt=now();a.error="";
+               a.threadId=active.threadId;
+               a.providerAccount=active.providerAccount;
+               if(a.kind==="calendar_event")a.metadata=active.metadata;
               findContact(t,a.contactId).status=a.kind==="calendar_event"?"meeting_booked":"contacted";
               activity(t,a.kind==="calendar_event"?"A meeting was booked":"An email was sent",a.contactName,"sent");
+               updateCall(t,a);
             });
           }catch(e){
-            await mutate(userId,t=>{const a=t.actions.find(a=>a.id===claimed.a.id);if(a){
-              const blocked=e instanceof HttpError&&[400,409,429].includes(e.status);
-              a.status=blocked?"pending":"uncertain";
-              a.error=blocked?e.message:`Provider did not confirm delivery: ${e instanceof Error?e.message:"Unknown error"}. Check the destination before retrying.`;
-            }});
+            await mutate(userId,t=>{const a=t.actions.find(a=>a.id===claimed.a.id);if(a)deliveryFailed(t,a,e);});
           }
         }
       }

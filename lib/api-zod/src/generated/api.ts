@@ -8,10 +8,170 @@
 import * as zod from 'zod';
 
 
+export const getJourneyResponseDelegationWorkdaysItemMin = 0;
+export const getJourneyResponseDelegationWorkdaysItemMax = 6;
+
+export const getJourneyResponseDelegationWorkdaysMax = 7;
+
+export const getJourneyResponseDelegationStartHourMin = 0;
+export const getJourneyResponseDelegationStartHourMax = 22;
+
+export const getJourneyResponseDelegationEndHourMax = 23;
+
+export const getJourneyResponseDelegationNoticeHoursMax = 168;
+
+export const getJourneyResponseDelegationBufferMinutesMin = 0;
+export const getJourneyResponseDelegationBufferMinutesMax = 120;
+
+export const getJourneyResponseDelegationDailyAiTokensMin = 20000;
+export const getJourneyResponseDelegationDailyAiTokensMax = 200000;
+
+export const getJourneyResponseDelegationDailyToolCallsMin = 10;
+export const getJourneyResponseDelegationDailyToolCallsMax = 200;
+
+
+
+export const GetJourneyResponse = zod.object({
+  "conversations": zod.array(zod.object({
+  "contactId": zod.string(),
+  "contactName": zod.string(),
+  "campaignId": zod.string(),
+  "goal": zod.string(),
+  "channel": zod.string(),
+  "mode": zod.string(),
+  "status": zod.string(),
+  "evidenceStatus": zod.string(),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "direction": zod.enum(['inbound', 'outbound']),
+  "body": zod.string(),
+  "status": zod.string(),
+  "createdAt": zod.string(),
+  "providerId": zod.string(),
+  "threadId": zod.string()
+}))
+})),
+  "calls": zod.array(zod.object({
+  "id": zod.string(),
+  "contactId": zod.string(),
+  "contactName": zod.string(),
+  "attendee": zod.string(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "timezone": zod.string(),
+  "providerId": zod.string(),
+  "eventUrl": zod.string(),
+  "joinUrl": zod.string(),
+  "status": zod.string(),
+  "briefing": zod.string(),
+  "sources": zod.array(zod.string())
+})),
+  "notifications": zod.array(zod.object({
+  "id": zod.string(),
+  "key": zod.string(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "createdAt": zod.string(),
+  "read": zod.boolean(),
+  "status": zod.string(),
+  "joinUrl": zod.string()
+})),
+  "usage": zod.object({
+  "day": zod.string(),
+  "reservedTokens": zod.int(),
+  "actualTokens": zod.int(),
+  "toolCalls": zod.int(),
+  "failedOperations": zod.int(),
+  "model": zod.string(),
+  "tokenLimit": zod.int(),
+  "toolLimit": zod.int(),
+  "note": zod.string()
+}),
+  "delegation": zod.object({
+  "approved": zod.boolean(),
+  "email": zod.boolean(),
+  "linkedin": zod.boolean(),
+  "scheduling": zod.boolean(),
+  "workdays": zod.array(zod.int().min(getJourneyResponseDelegationWorkdaysItemMin).max(getJourneyResponseDelegationWorkdaysItemMax)).min(1).max(getJourneyResponseDelegationWorkdaysMax),
+  "startHour": zod.int().min(getJourneyResponseDelegationStartHourMin).max(getJourneyResponseDelegationStartHourMax),
+  "endHour": zod.int().min(1).max(getJourneyResponseDelegationEndHourMax),
+  "durationMinutes": zod.union([zod.literal(15),zod.literal(30),zod.literal(45),zod.literal(60)]),
+  "noticeHours": zod.int().min(1).max(getJourneyResponseDelegationNoticeHoursMax),
+  "bufferMinutes": zod.int().min(getJourneyResponseDelegationBufferMinutesMin).max(getJourneyResponseDelegationBufferMinutesMax),
+  "dailyAiTokens": zod.int().min(getJourneyResponseDelegationDailyAiTokensMin).max(getJourneyResponseDelegationDailyAiTokensMax),
+  "dailyToolCalls": zod.int().min(getJourneyResponseDelegationDailyToolCallsMin).max(getJourneyResponseDelegationDailyToolCallsMax)
+}),
+  "blockers": zod.array(zod.string())
+})
+
+
+export const ReadNotificationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ReadNotificationResponse = zod.object({
+  "message": zod.string()
+})
+
+
+export const VerifyTargetParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const verifyTargetBodyIdentityQuoteMin = 5;
+export const verifyTargetBodyIdentityQuoteMax = 2000;
+
+export const verifyTargetBodyRoleQuoteMin = 5;
+export const verifyTargetBodyRoleQuoteMax = 2000;
+
+export const verifyTargetBodyFitReasonMin = 10;
+export const verifyTargetBodyFitReasonMax = 2000;
+
+export const verifyTargetBodyContactQuoteMin = 5;
+export const verifyTargetBodyContactQuoteMax = 2000;
+
+
+
+export const VerifyTargetBody = zod.object({
+  "identityQuote": zod.string().min(verifyTargetBodyIdentityQuoteMin).max(verifyTargetBodyIdentityQuoteMax),
+  "roleQuote": zod.string().min(verifyTargetBodyRoleQuoteMin).max(verifyTargetBodyRoleQuoteMax),
+  "fitReason": zod.string().min(verifyTargetBodyFitReasonMin).max(verifyTargetBodyFitReasonMax),
+  "contactQuote": zod.string().min(verifyTargetBodyContactQuoteMin).max(verifyTargetBodyContactQuoteMax),
+  "attested": zod.boolean()
+})
+
+export const VerifyTargetResponse = zod.object({
+  "message": zod.string()
+})
+
+
 export const HealthCheckResponse = zod.object({
   "status": zod.string()
 })
 
+
+export const getWorkspaceResponseProfileOneObjectivesMax = 4000;
+
+export const getWorkspaceResponseProfileOneDelegationWorkdaysItemMin = 0;
+export const getWorkspaceResponseProfileOneDelegationWorkdaysItemMax = 6;
+
+export const getWorkspaceResponseProfileOneDelegationWorkdaysMax = 7;
+
+export const getWorkspaceResponseProfileOneDelegationStartHourMin = 0;
+export const getWorkspaceResponseProfileOneDelegationStartHourMax = 22;
+
+export const getWorkspaceResponseProfileOneDelegationEndHourMax = 23;
+
+export const getWorkspaceResponseProfileOneDelegationNoticeHoursMax = 168;
+
+export const getWorkspaceResponseProfileOneDelegationBufferMinutesMin = 0;
+export const getWorkspaceResponseProfileOneDelegationBufferMinutesMax = 120;
+
+export const getWorkspaceResponseProfileOneDelegationDailyAiTokensMin = 20000;
+export const getWorkspaceResponseProfileOneDelegationDailyAiTokensMax = 200000;
+
+export const getWorkspaceResponseProfileOneDelegationDailyToolCallsMin = 10;
+export const getWorkspaceResponseProfileOneDelegationDailyToolCallsMax = 200;
 
 export const getWorkspaceResponseProfileOneNameMax = 120;
 
@@ -67,6 +227,21 @@ export const getWorkspaceResponseContactsItemOneSourceUrlMax = 2000;
 
 export const GetWorkspaceResponse = zod.object({
   "profile": zod.object({
+  "objectives": zod.string().max(getWorkspaceResponseProfileOneObjectivesMax).optional(),
+  "delegation": zod.object({
+  "approved": zod.boolean(),
+  "email": zod.boolean(),
+  "linkedin": zod.boolean(),
+  "scheduling": zod.boolean(),
+  "workdays": zod.array(zod.int().min(getWorkspaceResponseProfileOneDelegationWorkdaysItemMin).max(getWorkspaceResponseProfileOneDelegationWorkdaysItemMax)).min(1).max(getWorkspaceResponseProfileOneDelegationWorkdaysMax),
+  "startHour": zod.int().min(getWorkspaceResponseProfileOneDelegationStartHourMin).max(getWorkspaceResponseProfileOneDelegationStartHourMax),
+  "endHour": zod.int().min(1).max(getWorkspaceResponseProfileOneDelegationEndHourMax),
+  "durationMinutes": zod.union([zod.literal(15),zod.literal(30),zod.literal(45),zod.literal(60)]),
+  "noticeHours": zod.int().min(1).max(getWorkspaceResponseProfileOneDelegationNoticeHoursMax),
+  "bufferMinutes": zod.int().min(getWorkspaceResponseProfileOneDelegationBufferMinutesMin).max(getWorkspaceResponseProfileOneDelegationBufferMinutesMax),
+  "dailyAiTokens": zod.int().min(getWorkspaceResponseProfileOneDelegationDailyAiTokensMin).max(getWorkspaceResponseProfileOneDelegationDailyAiTokensMax),
+  "dailyToolCalls": zod.int().min(getWorkspaceResponseProfileOneDelegationDailyToolCallsMin).max(getWorkspaceResponseProfileOneDelegationDailyToolCallsMax)
+}).optional(),
   "name": zod.string().max(getWorkspaceResponseProfileOneNameMax),
   "headline": zod.string().max(getWorkspaceResponseProfileOneHeadlineMax),
   "bio": zod.string().max(getWorkspaceResponseProfileOneBioMax),
@@ -169,6 +344,29 @@ export const GetWorkspaceResponse = zod.object({
 })
 
 
+export const getPreviewResponseProfileOneObjectivesMax = 4000;
+
+export const getPreviewResponseProfileOneDelegationWorkdaysItemMin = 0;
+export const getPreviewResponseProfileOneDelegationWorkdaysItemMax = 6;
+
+export const getPreviewResponseProfileOneDelegationWorkdaysMax = 7;
+
+export const getPreviewResponseProfileOneDelegationStartHourMin = 0;
+export const getPreviewResponseProfileOneDelegationStartHourMax = 22;
+
+export const getPreviewResponseProfileOneDelegationEndHourMax = 23;
+
+export const getPreviewResponseProfileOneDelegationNoticeHoursMax = 168;
+
+export const getPreviewResponseProfileOneDelegationBufferMinutesMin = 0;
+export const getPreviewResponseProfileOneDelegationBufferMinutesMax = 120;
+
+export const getPreviewResponseProfileOneDelegationDailyAiTokensMin = 20000;
+export const getPreviewResponseProfileOneDelegationDailyAiTokensMax = 200000;
+
+export const getPreviewResponseProfileOneDelegationDailyToolCallsMin = 10;
+export const getPreviewResponseProfileOneDelegationDailyToolCallsMax = 200;
+
 export const getPreviewResponseProfileOneNameMax = 120;
 
 export const getPreviewResponseProfileOneHeadlineMax = 240;
@@ -223,6 +421,21 @@ export const getPreviewResponseContactsItemOneSourceUrlMax = 2000;
 
 export const GetPreviewResponse = zod.object({
   "profile": zod.object({
+  "objectives": zod.string().max(getPreviewResponseProfileOneObjectivesMax).optional(),
+  "delegation": zod.object({
+  "approved": zod.boolean(),
+  "email": zod.boolean(),
+  "linkedin": zod.boolean(),
+  "scheduling": zod.boolean(),
+  "workdays": zod.array(zod.int().min(getPreviewResponseProfileOneDelegationWorkdaysItemMin).max(getPreviewResponseProfileOneDelegationWorkdaysItemMax)).min(1).max(getPreviewResponseProfileOneDelegationWorkdaysMax),
+  "startHour": zod.int().min(getPreviewResponseProfileOneDelegationStartHourMin).max(getPreviewResponseProfileOneDelegationStartHourMax),
+  "endHour": zod.int().min(1).max(getPreviewResponseProfileOneDelegationEndHourMax),
+  "durationMinutes": zod.union([zod.literal(15),zod.literal(30),zod.literal(45),zod.literal(60)]),
+  "noticeHours": zod.int().min(1).max(getPreviewResponseProfileOneDelegationNoticeHoursMax),
+  "bufferMinutes": zod.int().min(getPreviewResponseProfileOneDelegationBufferMinutesMin).max(getPreviewResponseProfileOneDelegationBufferMinutesMax),
+  "dailyAiTokens": zod.int().min(getPreviewResponseProfileOneDelegationDailyAiTokensMin).max(getPreviewResponseProfileOneDelegationDailyAiTokensMax),
+  "dailyToolCalls": zod.int().min(getPreviewResponseProfileOneDelegationDailyToolCallsMin).max(getPreviewResponseProfileOneDelegationDailyToolCallsMax)
+}).optional(),
   "name": zod.string().max(getPreviewResponseProfileOneNameMax),
   "headline": zod.string().max(getPreviewResponseProfileOneHeadlineMax),
   "bio": zod.string().max(getPreviewResponseProfileOneBioMax),
@@ -325,6 +538,29 @@ export const GetPreviewResponse = zod.object({
 })
 
 
+export const saveProfileBodyObjectivesMax = 4000;
+
+export const saveProfileBodyDelegationWorkdaysItemMin = 0;
+export const saveProfileBodyDelegationWorkdaysItemMax = 6;
+
+export const saveProfileBodyDelegationWorkdaysMax = 7;
+
+export const saveProfileBodyDelegationStartHourMin = 0;
+export const saveProfileBodyDelegationStartHourMax = 22;
+
+export const saveProfileBodyDelegationEndHourMax = 23;
+
+export const saveProfileBodyDelegationNoticeHoursMax = 168;
+
+export const saveProfileBodyDelegationBufferMinutesMin = 0;
+export const saveProfileBodyDelegationBufferMinutesMax = 120;
+
+export const saveProfileBodyDelegationDailyAiTokensMin = 20000;
+export const saveProfileBodyDelegationDailyAiTokensMax = 200000;
+
+export const saveProfileBodyDelegationDailyToolCallsMin = 10;
+export const saveProfileBodyDelegationDailyToolCallsMax = 200;
+
 export const saveProfileBodyNameMax = 120;
 
 export const saveProfileBodyHeadlineMax = 240;
@@ -351,6 +587,21 @@ export const saveProfileBodyTimezoneMax = 100;
 
 
 export const SaveProfileBody = zod.object({
+  "objectives": zod.string().max(saveProfileBodyObjectivesMax).optional(),
+  "delegation": zod.object({
+  "approved": zod.boolean(),
+  "email": zod.boolean(),
+  "linkedin": zod.boolean(),
+  "scheduling": zod.boolean(),
+  "workdays": zod.array(zod.int().min(saveProfileBodyDelegationWorkdaysItemMin).max(saveProfileBodyDelegationWorkdaysItemMax)).min(1).max(saveProfileBodyDelegationWorkdaysMax),
+  "startHour": zod.int().min(saveProfileBodyDelegationStartHourMin).max(saveProfileBodyDelegationStartHourMax),
+  "endHour": zod.int().min(1).max(saveProfileBodyDelegationEndHourMax),
+  "durationMinutes": zod.union([zod.literal(15),zod.literal(30),zod.literal(45),zod.literal(60)]),
+  "noticeHours": zod.int().min(1).max(saveProfileBodyDelegationNoticeHoursMax),
+  "bufferMinutes": zod.int().min(saveProfileBodyDelegationBufferMinutesMin).max(saveProfileBodyDelegationBufferMinutesMax),
+  "dailyAiTokens": zod.int().min(saveProfileBodyDelegationDailyAiTokensMin).max(saveProfileBodyDelegationDailyAiTokensMax),
+  "dailyToolCalls": zod.int().min(saveProfileBodyDelegationDailyToolCallsMin).max(saveProfileBodyDelegationDailyToolCallsMax)
+}).optional(),
   "name": zod.string().max(saveProfileBodyNameMax),
   "headline": zod.string().max(saveProfileBodyHeadlineMax),
   "bio": zod.string().max(saveProfileBodyBioMax),
@@ -368,6 +619,29 @@ export const SaveProfileBody = zod.object({
   "onboardingComplete": zod.boolean(),
   "liveEnabled": zod.boolean()
 })
+
+export const saveProfileResponseOneObjectivesMax = 4000;
+
+export const saveProfileResponseOneDelegationWorkdaysItemMin = 0;
+export const saveProfileResponseOneDelegationWorkdaysItemMax = 6;
+
+export const saveProfileResponseOneDelegationWorkdaysMax = 7;
+
+export const saveProfileResponseOneDelegationStartHourMin = 0;
+export const saveProfileResponseOneDelegationStartHourMax = 22;
+
+export const saveProfileResponseOneDelegationEndHourMax = 23;
+
+export const saveProfileResponseOneDelegationNoticeHoursMax = 168;
+
+export const saveProfileResponseOneDelegationBufferMinutesMin = 0;
+export const saveProfileResponseOneDelegationBufferMinutesMax = 120;
+
+export const saveProfileResponseOneDelegationDailyAiTokensMin = 20000;
+export const saveProfileResponseOneDelegationDailyAiTokensMax = 200000;
+
+export const saveProfileResponseOneDelegationDailyToolCallsMin = 10;
+export const saveProfileResponseOneDelegationDailyToolCallsMax = 200;
 
 export const saveProfileResponseOneNameMax = 120;
 
@@ -395,6 +669,21 @@ export const saveProfileResponseOneTimezoneMax = 100;
 
 
 export const SaveProfileResponse = zod.object({
+  "objectives": zod.string().max(saveProfileResponseOneObjectivesMax).optional(),
+  "delegation": zod.object({
+  "approved": zod.boolean(),
+  "email": zod.boolean(),
+  "linkedin": zod.boolean(),
+  "scheduling": zod.boolean(),
+  "workdays": zod.array(zod.int().min(saveProfileResponseOneDelegationWorkdaysItemMin).max(saveProfileResponseOneDelegationWorkdaysItemMax)).min(1).max(saveProfileResponseOneDelegationWorkdaysMax),
+  "startHour": zod.int().min(saveProfileResponseOneDelegationStartHourMin).max(saveProfileResponseOneDelegationStartHourMax),
+  "endHour": zod.int().min(1).max(saveProfileResponseOneDelegationEndHourMax),
+  "durationMinutes": zod.union([zod.literal(15),zod.literal(30),zod.literal(45),zod.literal(60)]),
+  "noticeHours": zod.int().min(1).max(saveProfileResponseOneDelegationNoticeHoursMax),
+  "bufferMinutes": zod.int().min(saveProfileResponseOneDelegationBufferMinutesMin).max(saveProfileResponseOneDelegationBufferMinutesMax),
+  "dailyAiTokens": zod.int().min(saveProfileResponseOneDelegationDailyAiTokensMin).max(saveProfileResponseOneDelegationDailyAiTokensMax),
+  "dailyToolCalls": zod.int().min(saveProfileResponseOneDelegationDailyToolCallsMin).max(saveProfileResponseOneDelegationDailyToolCallsMax)
+}).optional(),
   "name": zod.string().max(saveProfileResponseOneNameMax),
   "headline": zod.string().max(saveProfileResponseOneHeadlineMax),
   "bio": zod.string().max(saveProfileResponseOneBioMax),
@@ -682,6 +971,8 @@ export const UpdateContactParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const updateContactBodySourceUrlMax = 2000;
+
 export const updateContactBodyNameMax = 150;
 
 export const updateContactBodyRoleMax = 300;
@@ -697,6 +988,7 @@ export const updateContactBodyRationaleMax = 3000;
 
 
 export const UpdateContactBody = zod.object({
+  "sourceUrl": zod.string().max(updateContactBodySourceUrlMax).optional(),
   "name": zod.string().min(1).max(updateContactBodyNameMax).optional(),
   "role": zod.string().max(updateContactBodyRoleMax).optional(),
   "company": zod.string().max(updateContactBodyCompanyMax).optional(),
@@ -867,11 +1159,13 @@ export const GetCalendarSlotsResponseItem = zod.object({
 export const GetCalendarSlotsResponse = zod.array(GetCalendarSlotsResponseItem)
 
 
+export const proposeMeetingBodyIntentDefault = `proposal`;
 export const proposeMeetingBodyTitleMax = 200;
 
 
 
 export const ProposeMeetingBody = zod.object({
+  "intent": zod.enum(['proposal', 'invitation']).default(proposeMeetingBodyIntentDefault),
   "contactId": zod.string(),
   "start": zod.coerce.date(),
   "end": zod.coerce.date(),
