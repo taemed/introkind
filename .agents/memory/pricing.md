@@ -11,6 +11,14 @@ Launch with a free account with limited use and paid plans coming soon. Defer St
 
 **How to apply:** Do not re-enable checkout or merge paid-plan activation into the launch without a new explicit request. Keep future pricing work separate from the free launch.
 
+## Publishing without Stripe
+
+Free-only application code does not remove the project-level Stripe connector or its publishing requirements.
+
+**Why:** Publishing was still blocked by Stripe setup after the free plan shipped; the connector remained attached even though the app had no Stripe SDK, startup initialization or checkout routes.
+
+**How to apply:** Check connector registration as well as code. For a free-only launch, have the user disconnect Stripe through Integrations → Connectors → Stripe → Manage → Edit under API keys, following current Replit documentation. Do not request live payment keys or suggest payment activation to solve a free-launch blocker.
+
 ## Future paid pricing
 
 Introkind subscription pricing should be based on inference costs per message,
