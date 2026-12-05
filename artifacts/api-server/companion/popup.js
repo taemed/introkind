@@ -39,13 +39,24 @@ async function show(){
 el("pair").addEventListener("submit",async e=>{
   e.preventDefault();el("pairButton").disabled=true;
   try{
-    await chrome.storage.local.set({status:"Pairing with your Introkind app…"});
-    const url=new URL(el("origin").value);
+    const entered=el("origin").value.trim();
+    if(!entered)throw new Error("Enter the app address shown beside your pairing code.");
+    let url;
+    try { url=new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(entered)?entered:`https://${entered}`); }
+    catch { throw new Error("Enter a valid app address, such as https://introkind.com."); }
     if(url.protocol!=="https:"||url.username||url.password)throw new Error("Use your Introkind app's HTTPS origin, with no username or password.");
+    const code=el("code").value.replace(/\s+/g,"").toUpperCase();
+    if(!/^[A-F0-9]{8}$/.test(code))throw new Error("Enter the eight-character pairing code shown in Introkind. Generate a fresh code if it has expired.");
+    // Must be invoked directly from Submit, before any storage or network await.
+    // Chrome requires a live user gesture for optional site permissions.
     const granted=await chrome.permissions.request({origins:[`${url.origin}/*`]});
     if(!granted)throw new Error("Permission to connect to your Introkind app was declined.");
-    const r=await fetch(`${url.origin}/api/orbit/companion/pair`,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"omit",body:JSON.stringify({code:el("code").value.trim().toUpperCase()})});
-    const data=await r.json();if(!r.ok)throw new Error(data.error||"Pairing failed.");
+    await chrome.storage.local.set({status:"Connecting to your Introkind app…"});
+    const r=await fetch(`${url.origin}/api/orbit/companion/pair`,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"omit",body:JSON.stringify({code}),signal:AbortSignal.timeout(30000)});
+    const data=await r.json().catch(()=>null);
+    if(!data)throw new Error(`The app returned an unexpected response (${r.status}). Check its address and that it is available.`);
+    if(!r.ok)throw new Error(data.error||`Pairing failed (${r.status}).`);
+    if(typeof data.token!=="string"||!data.token.trim())throw new Error("The app did not confirm pairing. Generate a new code and try again.");
     await chrome.storage.local.set({origin:url.origin,token:data.token,running:false,status:"Paired. For profile import, first click Read my LinkedIn profile in this app's onboarding Background step, then open your own LinkedIn profile and choose Import my LinkedIn profile here. Leave outreach paused."});
     el("code").value="";await show();
   }catch(e){await chrome.storage.local.set({status:`Pairing failed: ${e.message||"Could not connect to the app."}`});}finally{el("pairButton").disabled=false;await show();}

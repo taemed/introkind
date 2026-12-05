@@ -1,6 +1,6 @@
 # Introkind private companion
 
-## Read-only onboarding profile import (0.5.1)
+## Read-only onboarding profile import (0.5.2)
 
 The extension status appears above the controls and reports permission checks,
 profile inspection, upload and any error. A successful pairing is not an import
@@ -10,6 +10,13 @@ LinkedIn profile and click **Import my LinkedIn profile** in the extension.
 Consent created in a different preview or published app does not authorize
 the paired destination. Update by replacing the unpacked extension files with
 the latest download, then clicking Reload in Chrome's extensions page.
+
+Pairing asks Chrome for access directly from the submit gesture, before any
+asynchronous storage or network operation. Do not move an `await` before that
+permission request. Missing/invalid inputs, denied access, failed requests and
+missing token confirmations remain visible at the top of the popup. App
+addresses without `https://` are normalized to HTTPS; insecure URLs and embedded
+credentials are rejected.
 
 1. In onboarding's Background step, download and unzip this companion, then load
    it in desktop Chrome. Reload it if you had an older version.

@@ -112,7 +112,7 @@ export default function NetworkPage() {
             <div>
               <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-muted-foreground"><span className={`h-2 w-2 rounded-full ${directory.paired ? "bg-sage" : "bg-muted-foreground"}`} />Companion</div>
               <h2 className="mt-2 font-display text-2xl">{directory.paired ? "Ready for an approved read" : "Pair the companion first"}</h2>
-              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">Install or reload companion 0.5.1. Pause its outreach worker before reading; reads never need Start or enable outreach. Your agent can use these observed facts for relevant research and drafts.</p>
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">Install or reload companion 0.5.2. Pause its outreach worker before reading; reads never need Start or enable outreach. Your agent can use these observed facts for relevant research and drafts.</p>
             </div>
             <div className={`rounded-xl px-3 py-2 text-xs ${directory.accountVerified ? "bg-[hsl(var(--comet)/0.10)] text-comet" : "bg-muted text-muted-foreground"}`}>
               {directory.accountVerified ? <><ShieldCheck className="mr-1.5 inline h-4 w-4" />LinkedIn account verified</> : <><AlertTriangle className="mr-1.5 inline h-4 w-4" />Account not verified</>}
@@ -239,7 +239,7 @@ export default function NetworkPage() {
           <div className="space-y-3 text-sm leading-relaxed">
             {requestKind === "prospect" && read?.targetUrl && <a href={read.targetUrl} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 break-all text-xs text-comet underline underline-offset-2">{read.targetUrl}<ExternalLink className="h-3 w-3 shrink-0" /></a>}
             <ol className="space-y-2 text-muted-foreground">
-              <li><span className="mr-2 font-mono text-comet">01</span>Install or reload companion version 0.5.1.</li>
+              <li><span className="mr-2 font-mono text-comet">01</span>Install or reload companion version 0.5.2.</li>
               <li><span className="mr-2 font-mono text-comet">02</span>Request the read here, then open {requestKind === "prospect" ? "the exact target profile" : "your LinkedIn connections page"}{requestKind === "connections" ? ". Load more rows first if you want them included." : "."}</li>
               <li><span className="mr-2 font-mono text-comet">03</span>Pause the outreach companion and open LinkedIn’s <strong className="text-foreground">Me</strong> menu so your own-profile link is visible for account verification.</li>
               <li><span className="mr-2 font-mono text-comet">04</span>Choose <strong className="text-foreground">Read approved network page</strong> in the extension popup.</li>

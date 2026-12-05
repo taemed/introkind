@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Introkind — Private Networking Companion",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Approved LinkedIn and experimental Instagram outreach in your own signed-in browser. Not approved by either platform.",
   "permissions": ["storage", "alarms", "tabs", "scripting"],
   "host_permissions": ["https://www.linkedin.com/*"],
