@@ -24,9 +24,10 @@ export default function Landing() {
 
       <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-10 md:grid-cols-[1.1fr_1fr] md:pt-16">
         <div className="rise">
-          <div className="mb-5 font-mono text-[11px] uppercase tracking-[0.22em] text-comet">A networking agent with manners</div>
-          <h1 className="font-display text-6xl leading-[0.95] md:text-[88px]">
-            Fewer messages.<br /><em className="text-comet">Better</em> conversations.
+          <div className="mb-5 font-mono text-[11px] uppercase tracking-[0.22em] text-comet">go to market for individuals</div>
+          <h1 className="font-display text-5xl leading-[0.95] sm:text-6xl md:text-[88px]">
+            Networking,<br /><em className="text-comet">on autopilot.</em>
+            <span className="mt-5 block text-2xl leading-tight tracking-[-0.02em] sm:text-3xl md:text-[36px]">You just take the calls.</span>
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">
             Tell Introkind what you're after: an internship, a seed round, ten design partners. It drafts a plan, finds the few people worth writing to, and follows the approval mode you choose.

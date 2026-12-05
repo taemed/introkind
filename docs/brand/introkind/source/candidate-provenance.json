@@ -1,0 +1,31 @@
+{
+  "status": "Unapproved vector logo candidates within approved Personal concierge direction",
+  "provider": "QuiverAI",
+  "model": "arrow-2",
+  "concepts": [
+    {
+      "key": "open-door",
+      "name": "Open door",
+      "path": "docs/brand/introkind/source/originals/introkind-open-door.svg",
+      "bytes": 1481,
+      "prompt": "Create a premium, exceptionally simple vector logo SYMBOL ONLY for Introkind, a thoughtful personal networking concierge helping people prepare for meaningful one-to-one conversations. Approved aesthetic: warm forest greens, expressive literary typography, personal care rather than corporate sales. Concept: two soft upright forms facing one another, with inviting negative space like an open doorway between them; a subtly human conversational gesture. Not a literal building or door, not a generic chat bubble, not a leaf. Strong single silhouette with warm slightly organic terminals. One flat color #173c3a, transparent background. Icon centered in square viewBox, filled paths, no strokes thinner than 8% of symbol width, no gradients, no lettering, no mockup, no extra symbols. Recognizable at 24px. Restrained original brand mark suitable beside Fraunces serif wordmark.",
+      "generationOutputPath": "attached_assets/brand_marks/introkind-open-door.svg"
+    },
+    {
+      "key": "kindred",
+      "name": "Kindred",
+      "path": "docs/brand/introkind/source/originals/introkind-kindred.svg",
+      "bytes": 1670,
+      "prompt": "Design a distinctive minimalist vector brand SYMBOL ONLY for Introkind, a warm personal concierge for meaningful professional conversations. The approved brand feels attentive, warm forest green and literary, never corporate sales software. Concept: two complementary soft interlocking ribbon-like forms creating one welcoming abstract lowercase k / meeting gesture, communicating two people finding common ground. Asymmetric and human but optically balanced. Avoid hearts, leaves, infinity loops, generic network nodes, sparkles and stock chat bubbles. Single flat forest ink #173c3a on transparent background. Large filled geometric curves with gentle flared terminals matching expressive Fraunces serif. Center on square viewBox. No text, no tiny details, no gradient, no mockup. Excellent legibility at favicon 24px, should work identically in monochrome.",
+      "generationOutputPath": "attached_assets/brand_marks/introkind-kindred.svg"
+    },
+    {
+      "key": "common-ground",
+      "name": "Common ground",
+      "path": "docs/brand/introkind/source/originals/introkind-common-ground.svg",
+      "bytes": 2134,
+      "prompt": "Generate an original high quality vector logo SYMBOL ONLY for Introkind, a quiet thoughtful networking concierge that prepares you for your next meaningful conversation. Aesthetic already approved: warm forest green and expressive literary Fraunces serif typography. Concept: two small rounded conversational arcs nesting around a shared central opening, a soft abstract folded introduction note / connection emblem. A memorable compact silhouette, warm and assured, never robotic. Not a generic speech bubble, not a leaf, not a heart, not a flower, no stars or generic network dots. Minimal 2 or 3 bold filled curved shapes, optical precision, generous negative space. One solid color #173c3a, transparent background, centered square viewBox. No text, no wordmark, no backgrounds or gradients. Vector paths must stay clear at 24px and stamp in one ink.",
+      "generationOutputPath": "attached_assets/brand_marks/introkind-common-ground.svg"
+    }
+  ]
+}

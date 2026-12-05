@@ -1,0 +1,14 @@
+{
+  "brand": "Introkind",
+  "direction": "Personal concierge",
+  "selectedMark": "Common ground",
+  "approval": "The user explicitly selected Common ground for finalization.",
+  "source": "marks/introkind-common-ground-flat.svg",
+  "constraints": [
+    "Preserve the approved symbol and visual direction.",
+    "Keep source, review, and export assets separate.",
+    "Do not modify app pages or sandbox variants.",
+    "No trademark, domain, or handle clearance has been established.",
+    "Do not purchase or register anything without separate approval."
+  ]
+}

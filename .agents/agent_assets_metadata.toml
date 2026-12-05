@@ -28,3 +28,73 @@ mtime_ms = 1796467548104
 storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:114f2524-d39d-4458-8bb8-f84a37c72121/c1675cce-f851-41ef-86cf-eba14ce07296/9a462f6a-1b6e-47e1-adff-32b2c8dc7f8c"
 storage_version_token = "1796467764632246"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "nm_XHe3-kRXgdLGH8M-gr"
+uri = "file://docs/brand/introkind/review/logo-candidates.png"
+type = "image"
+title = "Introkind — logo candidates"
+description = "Three genuine vector marks within the approved Personal Concierge direction, shown on light and dark backgrounds and at small sizes."
+logical_id = "0ea3ba7e-c439-4942-9ca5-e936adcc7580"
+content_hash = "sha256:10669a26658d8493cb5ec5d4e972968119c7a568e6c383aa300f17b18b313a5b"
+size = 309470
+mtime_ms = 1796478581195
+storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:114f2524-d39d-4458-8bb8-f84a37c72121/0ea3ba7e-c439-4942-9ca5-e936adcc7580/1bd4770e-ff1c-445f-bc47-d535952f7553"
+storage_version_token = "1796478636964566"
+content_type = "image/png"
+
+[[outputs]]
+id = "Ya4QQRNqzO1rp1NA8nw-v"
+uri = "file://docs/brand/introkind/review/logo-candidates.html"
+type = "html"
+title = "Introkind — detailed logo review"
+description = "Self-contained review board with embedded fonts and vector artwork. Provisional candidates, not approved final assets."
+logical_id = "cca5c269-fc24-4265-b1aa-32e4d31966c1"
+content_hash = "sha256:551e1b3b4bd569aba95b84482d05afd5032e8fffbcd355f33eae3486d9ea675d"
+size = 223649
+mtime_ms = 1796478580646
+storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:114f2524-d39d-4458-8bb8-f84a37c72121/cca5c269-fc24-4265-b1aa-32e4d31966c1/4d9ce5fb-3fc7-4665-a1f2-82765db8c939"
+storage_version_token = "1796478637603645"
+content_type = "text/html"
+
+[[outputs]]
+id = "_VRcsKrdJJCrI8Ghwx_R7"
+uri = "file://docs/brand/introkind/exports/brand-overview.png"
+type = "image"
+title = "Introkind — final Common ground identity"
+description = "The approved mark and finished wordmark, with warm greens, inverse artwork, small-size samples, and app icon."
+logical_id = "3eb303c6-7244-430b-91fd-fe89d72963ab"
+content_hash = "sha256:af5c7118bef0fc4cbf251929b8ded5f8fb536aa6ae3d554fbbb91abe42375839"
+size = 154473
+mtime_ms = 1796481844271
+storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:114f2524-d39d-4458-8bb8-f84a37c72121/3eb303c6-7244-430b-91fd-fe89d72963ab/be025d37-604d-4a98-b26f-a4c82d4e87c0"
+storage_version_token = "1796481880492177"
+content_type = "image/png"
+
+[[outputs]]
+id = "KHzhUPbnNcqUP48tv_P6h"
+uri = "file://docs/brand/introkind/exports/brand-guide.html"
+type = "html"
+title = "Introkind — brand guide"
+description = "Self-contained visual guide covering the final logo system, colour and type, illustrated applications, accessibility, and voice."
+logical_id = "83c75220-9aa8-4dd6-b802-94b577c081c4"
+content_hash = "sha256:12f8aa4c0254f7cfec2dc80444bde42b1589b1d8f96da42d3d7921e3f0cbff9a"
+size = 631022
+mtime_ms = 1796481844295
+storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:114f2524-d39d-4458-8bb8-f84a37c72121/83c75220-9aa8-4dd6-b802-94b577c081c4/69ebed4c-881d-4910-ba01-a83dbd9cddc5"
+storage_version_token = "1796481881187492"
+content_type = "text/html"
+
+[[outputs]]
+id = "GSbLBvqgq4w8yM2krU1aK"
+uri = "file://docs/brand/introkind/exports/introkind-brand-kit.zip"
+type = "unspecified"
+title = "Introkind — complete brand asset kit"
+description = "SVG and PNG logo variants, favicon and app icons, 1200×630 social preview, colour/type tokens, licensed fonts, usage guide, and verified file manifest."
+logical_id = "905544ae-449b-4955-958d-3adaec04b9ef"
+content_hash = "sha256:3f3d3375030b73a83866029676d37f71b66f414a2fe77cc992b2c177f5d0c2f7"
+size = 1295462
+mtime_ms = 1796481844463
+storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:114f2524-d39d-4458-8bb8-f84a37c72121/905544ae-449b-4955-958d-3adaec04b9ef/a80966c0-3291-45e6-8d86-9710d12aea4a"
+storage_version_token = "1796481881865958"
+content_type = "application/octet-stream"

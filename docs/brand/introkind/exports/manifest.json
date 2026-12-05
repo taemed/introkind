@@ -1,0 +1,391 @@
+{
+  "brand": "Introkind",
+  "mark": "Common ground",
+  "files": [
+    {
+      "path": "USAGE.md",
+      "bytes": 5113,
+      "sha256": "1e4268ea976838b6adb775d13a1336f1e48d8dab48eccc43fbfaa04824c263e2"
+    },
+    {
+      "path": "brand-guide.html",
+      "bytes": 631022,
+      "sha256": "12f8aa4c0254f7cfec2dc80444bde42b1589b1d8f96da42d3d7921e3f0cbff9a"
+    },
+    {
+      "path": "brand-overview.png",
+      "bytes": 154473,
+      "sha256": "af5c7118bef0fc4cbf251929b8ded5f8fb536aa6ae3d554fbbb91abe42375839"
+    },
+    {
+      "path": "brand-overview.svg",
+      "bytes": 267641,
+      "sha256": "b08b1eb24f8fd0875153daae39805e53e1f505d1afd35508c8d37e2ba8bd5e35"
+    },
+    {
+      "path": "favicon/apple-touch-icon.png",
+      "bytes": 2599,
+      "sha256": "feb9953c5e4f22fa55c3ed8488a86b1a4813a72c96f053e131ca1e4ecad09ece"
+    },
+    {
+      "path": "favicon/favicon-16.png",
+      "bytes": 601,
+      "sha256": "7eba353eb96c47092d1134fd2c6604d522b6a379a1f4b91ef28db7c0a29d211f"
+    },
+    {
+      "path": "favicon/favicon-32.png",
+      "bytes": 1012,
+      "sha256": "fd26b722c232983e0dcbb94773eb07b3394bf4882983a28cba3a389cf2472439"
+    },
+    {
+      "path": "favicon/favicon-48.png",
+      "bytes": 1401,
+      "sha256": "bb69d7b2fc5b4bc01f3e4eff5a12fb40d84db5d48335151e9dfb56ca5f1263fe"
+    },
+    {
+      "path": "favicon/favicon.ico",
+      "bytes": 7406,
+      "sha256": "b869b61531166c4bb39b47c321edb0db92c7c407593bab6175d8f6e8405d84e4"
+    },
+    {
+      "path": "favicon/favicon.svg",
+      "bytes": 1315,
+      "sha256": "ffdea699a7f427d5f0f4739327b4a3f0a790a2e5f21e929dafd8a4dff912b772"
+    },
+    {
+      "path": "favicon/icon-192.png",
+      "bytes": 7231,
+      "sha256": "b2ca0777513e7e5a7bd3e46787a9e860391a8ee1881cd68aa3ce70759530840f"
+    },
+    {
+      "path": "favicon/icon-512.png",
+      "bytes": 20946,
+      "sha256": "d44eb9acbc9ae6279d0995525575bea506adcefab678e929d37a4c27f5b4061e"
+    },
+    {
+      "path": "fonts/DMSans-OFL.txt",
+      "bytes": 4482,
+      "sha256": "9af36190332437f5ecd09974de43c1f7c77a310a996cdd8ceb25628b458840e1"
+    },
+    {
+      "path": "fonts/DMSans-VF.ttf",
+      "bytes": 240164,
+      "sha256": "8cd08d97e89c24d0aa92edd2f0f4c8ee6195eee9b7c9f154865a58b02f0c1c0d"
+    },
+    {
+      "path": "fonts/Fraunces-OFL.txt",
+      "bytes": 4391,
+      "sha256": "bdf4c22802eaf804f998195871c6b8938aac2ac14b2d78a8bd66a6f1eced833b"
+    },
+    {
+      "path": "fonts/Fraunces-VF.ttf",
+      "bytes": 360440,
+      "sha256": "177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb"
+    },
+    {
+      "path": "logos/introkind-app-icon.svg",
+      "bytes": 1333,
+      "sha256": "5b29eedccc5212ff85a98154a3b63fdbf216b143d7889fb5cced2b687efa675c"
+    },
+    {
+      "path": "logos/introkind-icon-black.svg",
+      "bytes": 1231,
+      "sha256": "106392ac3c61f18b75856180597578d5fb6fc1701cb0a7abaaa75581816a3fcd"
+    },
+    {
+      "path": "logos/introkind-icon-inverse.svg",
+      "bytes": 1250,
+      "sha256": "1011703e69f03bc92afe4e68878aa87fe06f5ada4f4e060722268855932b5d6d"
+    },
+    {
+      "path": "logos/introkind-icon-primary.svg",
+      "bytes": 1244,
+      "sha256": "899db8582e7f668cdfddd4e12bdf6c99ecea62b0301bc015c0674d384b8798af"
+    },
+    {
+      "path": "logos/introkind-icon-white.svg",
+      "bytes": 1231,
+      "sha256": "5fcfc9dfa77f8f7f99032f1cca780fd32bd0dec1dc664a899dd7626d31a59c44"
+    },
+    {
+      "path": "logos/introkind-lockup-black.svg",
+      "bytes": 12288,
+      "sha256": "adc218a9fd5926f7377bb37862465d04b27314bf015e23cd432b135305b5435b"
+    },
+    {
+      "path": "logos/introkind-lockup-inverse.svg",
+      "bytes": 12307,
+      "sha256": "97132bf5ccfc87257cbf99bf918f4072a7be7586e6cd67409ff70e37aae06be4"
+    },
+    {
+      "path": "logos/introkind-lockup-primary.svg",
+      "bytes": 12301,
+      "sha256": "267f37b7bea38a78b508842ca722c3df2500e852772fb05b840207d948b6074e"
+    },
+    {
+      "path": "logos/introkind-lockup-white.svg",
+      "bytes": 12288,
+      "sha256": "e7ba049474059da9d414c4e10bf2bc74fb6f6eefe1c28e1ef8ed7fdbf878fc90"
+    },
+    {
+      "path": "logos/introkind-wordmark-black.svg",
+      "bytes": 11351,
+      "sha256": "b7d0dbfd591b4d8aebf4883ccde9843b08d98d143156e90ce1218b5187c84d2a"
+    },
+    {
+      "path": "logos/introkind-wordmark-inverse.svg",
+      "bytes": 11370,
+      "sha256": "f69f208de3f02c588c5cdb8423508cd8581599dcc48f2555508d3ebca8ded053"
+    },
+    {
+      "path": "logos/introkind-wordmark-primary.svg",
+      "bytes": 11364,
+      "sha256": "cc4844d4147785a3749c3d154e1c1aada291f372fb11773f88217d5a0a6b2d70"
+    },
+    {
+      "path": "logos/introkind-wordmark-white.svg",
+      "bytes": 11351,
+      "sha256": "91c8d5e88844b1f1fdfbf2aa9e090a1882b728c6e1657713ee1dd63752f7469a"
+    },
+    {
+      "path": "png/introkind-app-icon@1x.png",
+      "bytes": 4773,
+      "sha256": "4b0e0f15e00fe03a9100d93468f5304dd23ae0d7a4114f51751c89141367e666"
+    },
+    {
+      "path": "png/introkind-app-icon@2x.png",
+      "bytes": 9907,
+      "sha256": "9fba6132eeee77cc96a8583fb6997aa7439c8ee01d3572905191c79448678d10"
+    },
+    {
+      "path": "png/introkind-app-icon@3x.png",
+      "bytes": 15270,
+      "sha256": "71582ebdfaf76eb23f5cfe22b39b8a6f4aee34473de6e9b27f60468a07d8942c"
+    },
+    {
+      "path": "png/introkind-icon-black@1x.png",
+      "bytes": 1266,
+      "sha256": "15b0a71b168cb84367e9e8f0fcd7a49b532a55db66a59ca9df248b563caa6303"
+    },
+    {
+      "path": "png/introkind-icon-black@2x.png",
+      "bytes": 2485,
+      "sha256": "f939807a457b6fdf0bf1686f7e68fe6774e77a419b3531bba5a2b103f3906495"
+    },
+    {
+      "path": "png/introkind-icon-black@3x.png",
+      "bytes": 3895,
+      "sha256": "3caa4df278ebff261b2e586afe8e9b42641d85d73f34161c20c966457926c4e4"
+    },
+    {
+      "path": "png/introkind-icon-inverse@1x.png",
+      "bytes": 1833,
+      "sha256": "68609c58341bc6566f68b55893b4c8bee5b56a7bd1d70a1ae945c3824662ed5e"
+    },
+    {
+      "path": "png/introkind-icon-inverse@2x.png",
+      "bytes": 3079,
+      "sha256": "b6dde6c45adccb9aa262d772cc8bc483dcc7ae4e3a109ddf1f3c8747d231ff3b"
+    },
+    {
+      "path": "png/introkind-icon-inverse@3x.png",
+      "bytes": 4225,
+      "sha256": "37865c7b1d61e0d81523a56239ebcddf0c4c8cd6b2097d44dc444e568653b55b"
+    },
+    {
+      "path": "png/introkind-icon-primary@1x.png",
+      "bytes": 1833,
+      "sha256": "70c97a1dd1bbe0664e225b32e0855d76a4b5d0a44a28c4c61e5d9e8f0695b974"
+    },
+    {
+      "path": "png/introkind-icon-primary@2x.png",
+      "bytes": 3079,
+      "sha256": "b7ab8303ad1548c428f627a048b24f20a6c69a2a563e44c142536d22fe4b142b"
+    },
+    {
+      "path": "png/introkind-icon-primary@3x.png",
+      "bytes": 4225,
+      "sha256": "c1c4116bca34beabc63855668badf1cc24ab2ef32dfd34b0442f4f0300f1368e"
+    },
+    {
+      "path": "png/introkind-icon-white@1x.png",
+      "bytes": 1302,
+      "sha256": "e2d0b9cbf1eb347dafc921aae5ccf6ff85a15474d74e2502a937ca34aa1cab2c"
+    },
+    {
+      "path": "png/introkind-icon-white@2x.png",
+      "bytes": 2674,
+      "sha256": "cb7efe5e9378bc4414d45563489fa967dcaa2298297094591b4b1e57e1d9a7cb"
+    },
+    {
+      "path": "png/introkind-icon-white@3x.png",
+      "bytes": 4318,
+      "sha256": "c09ab41f34713e3ac9bfcaf9b66fc8c6a381fdf6aa3ac0821a75979fbd702431"
+    },
+    {
+      "path": "png/introkind-lockup-black@1x.png",
+      "bytes": 4171,
+      "sha256": "d2cfcc60200058d7d2393cd952312cb9d907580efb1bc4dab3e00e1e96cde8fb"
+    },
+    {
+      "path": "png/introkind-lockup-black@2x.png",
+      "bytes": 8629,
+      "sha256": "412518c9ab863085b8a9b4938b3fed125a2ca32b32356c5c9922cdad64a63497"
+    },
+    {
+      "path": "png/introkind-lockup-black@3x.png",
+      "bytes": 13384,
+      "sha256": "d1f9d7713ba73290f9e2e19e8463b657369021dd27d3a2f0f3a3c2e51d40f930"
+    },
+    {
+      "path": "png/introkind-lockup-inverse@1x.png",
+      "bytes": 4437,
+      "sha256": "220cd62d64e177b60d46fb4472e60d7c7a0277ed748055709db2d391ca17d1d1"
+    },
+    {
+      "path": "png/introkind-lockup-inverse@2x.png",
+      "bytes": 8537,
+      "sha256": "b42a8add5643b58940266df036dbe1dadce67099104ba749d8743ce09d628346"
+    },
+    {
+      "path": "png/introkind-lockup-inverse@3x.png",
+      "bytes": 12819,
+      "sha256": "b8b3d9fc221f831bcef3427aa67be4e7547a8c68867eb6af4e26e6f9b32b64b8"
+    },
+    {
+      "path": "png/introkind-lockup-primary@1x.png",
+      "bytes": 4437,
+      "sha256": "9da2541d96386f89520a7dc1f7808803d9dd91e5440d989eef5a6510c7fe5f5a"
+    },
+    {
+      "path": "png/introkind-lockup-primary@2x.png",
+      "bytes": 8537,
+      "sha256": "7799a905a317122899634beacf8638d7c519611b313fafbb55135d53f0e233f4"
+    },
+    {
+      "path": "png/introkind-lockup-primary@3x.png",
+      "bytes": 12819,
+      "sha256": "0b8d92dd99a9aed29365a8bf985d4634ea88e47caa41f3dfd56a052e0c794b85"
+    },
+    {
+      "path": "png/introkind-lockup-white@1x.png",
+      "bytes": 4384,
+      "sha256": "b7cd69d122447cc4a025b23c81dcef030338d03ad3b40c1791b451a57d25d376"
+    },
+    {
+      "path": "png/introkind-lockup-white@2x.png",
+      "bytes": 9105,
+      "sha256": "db354f4afdcc7e7744a19b76193ce480a6e21c9ab18cf7ab7ce7f297cac6ff99"
+    },
+    {
+      "path": "png/introkind-lockup-white@3x.png",
+      "bytes": 14201,
+      "sha256": "0c1668d1112ef45add774f2b0c1eab4b1c9b1090fdd576765f477a5ef2667225"
+    },
+    {
+      "path": "png/introkind-wordmark-black@1x.png",
+      "bytes": 2528,
+      "sha256": "fcd605404c5abd54f15589c34e7dad3221683248d6a904c80132a93c31dc9c40"
+    },
+    {
+      "path": "png/introkind-wordmark-black@2x.png",
+      "bytes": 5258,
+      "sha256": "72530fb691233d20659ad6ce467003387881355fc3e34cdf8fa6dd1e405f980c"
+    },
+    {
+      "path": "png/introkind-wordmark-black@3x.png",
+      "bytes": 8068,
+      "sha256": "0b607d2e6802255a1cd8cb0a630f4cdf1a65aab9b81c9e6ff03e1138fb542cda"
+    },
+    {
+      "path": "png/introkind-wordmark-inverse@1x.png",
+      "bytes": 3100,
+      "sha256": "30768b145adbb232cc740f4d4ddbdef66fa0a1833df36dade05e40f534d18f54"
+    },
+    {
+      "path": "png/introkind-wordmark-inverse@2x.png",
+      "bytes": 5415,
+      "sha256": "ccbfceaed54501e3cc15d8170bf5e0ee5825800ecdbb027d6bffa4b6c69ae729"
+    },
+    {
+      "path": "png/introkind-wordmark-inverse@3x.png",
+      "bytes": 8048,
+      "sha256": "a7adb8559675c038a43d09991bf2a43f5eced6722b6cdd3031cb970942ebf893"
+    },
+    {
+      "path": "png/introkind-wordmark-primary@1x.png",
+      "bytes": 3100,
+      "sha256": "d133fe261b4cadff64066cc97cbf2db9243e73e7b250b1a42841460aff3220a7"
+    },
+    {
+      "path": "png/introkind-wordmark-primary@2x.png",
+      "bytes": 5415,
+      "sha256": "ae46b1b4091b67d885198c91cb05ae925ce51be585d9d70fd58a76f90f7ca5e3"
+    },
+    {
+      "path": "png/introkind-wordmark-primary@3x.png",
+      "bytes": 8048,
+      "sha256": "e4613665b02be126a97464b009af992b05f2390f79676db4dc8b0ba28a46f962"
+    },
+    {
+      "path": "png/introkind-wordmark-white@1x.png",
+      "bytes": 2660,
+      "sha256": "119009d6d44a9abd66a63747dc295b0c11146ab00ba2f047805a059a688d8a8e"
+    },
+    {
+      "path": "png/introkind-wordmark-white@2x.png",
+      "bytes": 5552,
+      "sha256": "de233926a98b91b58c8819829c763e7be4fb28dc6b1b21e9fe61779b707aa506"
+    },
+    {
+      "path": "png/introkind-wordmark-white@3x.png",
+      "bytes": 8561,
+      "sha256": "f7942aaaec9cf4e8f3ddb31800dca965d6c1f7209c474e5cf0105b19c5938311"
+    },
+    {
+      "path": "social/introkind-social-1200x630.png",
+      "bytes": 120706,
+      "sha256": "fb81c82b0d800b8f50b8aefb5d3cb4e855ecb6d9bdc721aa7dc7d93bd736eb96"
+    },
+    {
+      "path": "social/introkind-social-1200x630.svg",
+      "bytes": 113876,
+      "sha256": "58ede7ca9b622d9ec9c801779827c4483b5c21a949aba65e8f74a8bcd4f7cf71"
+    },
+    {
+      "path": "tokens/_tokens.scss",
+      "bytes": 582,
+      "sha256": "39825e29e0bee9e4da93eef28da37bbf54992f8b7da908cf63aa5bc6b3ebd1dc"
+    },
+    {
+      "path": "tokens/contrast-audit.json",
+      "bytes": 5498,
+      "sha256": "2686237278cba0de08237979dc7dc44578702cbf3af21331e4ee44df471f3bd0"
+    },
+    {
+      "path": "tokens/contrast-audit.md",
+      "bytes": 2455,
+      "sha256": "da56476d532d2d1b9191384209caa88e1c69f557bfe67e0e7a5fef32d71c8777"
+    },
+    {
+      "path": "tokens/fonts.css",
+      "bytes": 385,
+      "sha256": "e3f996bead85ac54c7aed38721fb546356d9e2a673b05157bc8fa80db8fab3a6"
+    },
+    {
+      "path": "tokens/tailwind.cjs",
+      "bytes": 928,
+      "sha256": "068996463a19625eaff3f9353eadf145417d7e4bf612924f65cd94e328af3e1b"
+    },
+    {
+      "path": "tokens/tokens.css",
+      "bytes": 3832,
+      "sha256": "8ac01c62eaea7c89e3abded65672a341f4d54c2ed560a97e8a353ffa7f6b2788"
+    },
+    {
+      "path": "tokens/tokens.json",
+      "bytes": 4223,
+      "sha256": "24f2593a9e308881ad2e3eeeba93713054da1707f09c6da971f6c7ed9fc39c87"
+    }
+  ]
+}
