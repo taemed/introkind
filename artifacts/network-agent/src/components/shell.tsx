@@ -4,6 +4,7 @@ import { useClerk, useUser } from "@clerk/react";
 import { Compass, Target, Users, Inbox, CheckSquare, Plug, Settings, LogOut } from "lucide-react";
 import { basePath, useWorkspace } from "@/lib/orbit";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/brand-logo";
 
 const NAV = [
   { href: "/dashboard", label: "Today", icon: Compass },
@@ -29,8 +30,8 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-[100dvh] bg-background md:flex">
       <aside className="sticky top-0 hidden h-[100dvh] w-[226px] shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
-        <Link href="/dashboard" className="flex items-center gap-2.5 px-6 pb-6 pt-7 text-[hsl(42_45%_94%)]" data-testid="link-home">
-          <span className="font-display text-[31px] leading-none">Introkind</span>
+        <Link href="/dashboard" aria-label="Introkind home" className="flex items-center px-3 pb-3 pt-4" data-testid="link-home">
+          <BrandLogo inverse />
         </Link>
         <div className="px-6 pb-3 text-[9px] uppercase tracking-[.16em] text-sidebar-foreground/70">Your space</div>
         <nav className="flex-1 space-y-1 px-[18px]">
@@ -74,8 +75,8 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur md:hidden">
         <div className="flex items-center justify-between px-4 py-3">
-          <Link href="/dashboard" className="flex items-center gap-2 text-primary">
-            <span className="font-display text-2xl">Introkind</span>
+          <Link href="/dashboard" aria-label="Introkind home" className="-ml-3 flex items-center">
+            <BrandLogo />
           </Link>
           <button onClick={() => signOut({ redirectUrl: basePath || "/" })} className="rounded-md p-2 text-muted-foreground" aria-label="Sign out" data-testid="button-signout-mobile">
             <LogOut className="h-4 w-4" />

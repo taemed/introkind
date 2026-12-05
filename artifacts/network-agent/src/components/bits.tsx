@@ -8,10 +8,7 @@ import { errMsg } from "@/lib/orbit";
 
 export function OrbitMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" className={cn("h-8 w-8", className)} fill="none" aria-hidden>
-      <rect x="4" y="4" width="56" height="56" rx="17" fill="currentColor" />
-      <text x="32" y="44" textAnchor="middle" fill="hsl(var(--background))" fontFamily="Georgia, serif" fontSize="38">i</text>
-    </svg>
+    <img src={`${import.meta.env.BASE_URL}logo.svg`} width="512" height="512" className={cn("h-8 w-8", className)} alt="Introkind" />
   );
 }
 

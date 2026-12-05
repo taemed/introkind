@@ -3,7 +3,8 @@ import { ArrowRight, Eye, ShieldCheck, Hand, Compass, MessageSquareReply } from 
 import { useGetPreview } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { OrbitMark, StatusPill, Avatar, ErrorPanel } from "@/components/bits";
+import { StatusPill, Avatar, ErrorPanel } from "@/components/bits";
+import { BrandLogo } from "@/components/brand-logo";
 import { ago, KIND_LABEL } from "@/lib/orbit";
 
 export default function Landing() {
@@ -12,10 +13,7 @@ export default function Landing() {
   return (
     <div className="min-h-[100dvh] bg-background">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6">
-        <div className="flex items-center gap-2 text-primary">
-          <OrbitMark className="h-8 w-8" />
-          <span className="font-display text-3xl">Introkind</span>
-        </div>
+        <Link href="/" aria-label="Introkind home" className="-ml-3 shrink-0"><BrandLogo compact /></Link>
         <div className="flex gap-2">
           <Button variant="ghost" asChild><Link href="/sign-in" data-testid="link-signin">Sign in</Link></Button>
           <Button asChild><Link href="/sign-up" data-testid="link-signup">Get started</Link></Button>

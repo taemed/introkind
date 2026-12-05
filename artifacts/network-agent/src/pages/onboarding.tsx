@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { OrbitMark, PageSkeleton, ErrorPanel } from "@/components/bits";
+import { PageSkeleton, ErrorPanel } from "@/components/bits";
+import { BrandLogo } from "@/components/brand-logo";
 import { DocumentUpload } from "@/components/document-upload";
 import { Seg } from "@/components/campaign-form";
 import { useToast } from "@/hooks/use-toast";
@@ -95,7 +96,7 @@ export default function Onboarding() {
     <div className="min-h-[100dvh] bg-background">
       <div className="mx-auto max-w-2xl px-5 py-8">
         <div className="mb-10 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-primary"><OrbitMark className="h-7 w-7" /><span className="font-display text-2xl">Introkind</span></div>
+          <div className="-ml-3"><BrandLogo /></div>
           <div className="font-mono text-xs text-muted-foreground">{step + 1} / {STEPS.length} · {STEPS[step]}</div>
         </div>
         <div className="mb-10 flex gap-1">{STEPS.map((s, i) => <div key={s} className={cn("h-1 flex-1 rounded-full transition-colors duration-500", i <= step ? "bg-comet" : "bg-secondary")} />)}</div>
