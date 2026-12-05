@@ -5,7 +5,7 @@ import { metadata, needsIndependentReview, latestReply, offeredSlots, confirms }
 
 export const MODEL = "gpt-5.4-mini";
 export const defaults = {
-  approved: false, email: true, linkedin: false, scheduling: false,
+  approved: false, email: true, linkedin: false, instagram: false, scheduling: false,
   workdays: [1, 2, 3, 4, 5], startHour: 9, endHour: 17, durationMinutes: 30 as const,
   noticeHours: 24, bufferMinutes: 15, dailyAiTokens: 80000, dailyToolCalls: 100,
 };
@@ -15,7 +15,9 @@ export type Notification = z.infer<typeof GetJourneyResponse>["notifications"][n
 export type Call = z.infer<typeof GetJourneyResponse>["calls"][number];
 export type Usage = { day: string; reservedTokens: number; actualTokens: number; toolCalls: number; failedOperations: number; syncToolCalls?: number };
 export function fingerprint(c: Contact) {
-  return JSON.stringify([c.name, c.role, c.company, c.email, c.linkedinUrl, c.sourceUrl, c.rationale]);
+  const existing = [c.name, c.role, c.company, c.email, c.linkedinUrl, c.sourceUrl, c.rationale];
+  // Do not invalidate legacy email/LinkedIn evidence merely by adding a channel.
+  return JSON.stringify(c.instagramUrl || c.instagramHandle ? [...existing, c.instagramUrl || "", c.instagramHandle || ""] : existing);
 }
 export function evidenceStatus(s: State, c: Contact) {
   const e = s.evidence?.[c.id];
@@ -33,7 +35,8 @@ export function verifyEvidence(s: State, c: Contact, input: z.infer<typeof Verif
       /\b(unknown|unnamed|team member|placeholder|example|tbd)\b/i.test(c.name) ||
       !includes(input.identityQuote, c.name) || !includes(input.roleQuote, c.role) ||
       !includes(input.roleQuote, c.company) ||
-      !includes(input.contactQuote, findCampaign(s, c.campaignId).channel === "email" ? c.email : c.linkedinUrl))
+      !includes(input.contactQuote, findCampaign(s, c.campaignId).channel === "email" ? c.email :
+        findCampaign(s, c.campaignId).channel === "instagram" ? c.instagramUrl || "" : c.linkedinUrl))
     throw new HttpError(400, "Confirm an identifiable person, current role/company, goal fit and exact published contact details. Do not guess.");
   (s.evidence ||= {})[c.id] = { ...input, fingerprint: fingerprint(c), verifiedAt: now() };
 }
@@ -78,7 +81,7 @@ export async function metered<T>(owner: string, tokens: number, tools: number, f
 }
 export function assertDelegation(s: State, a: Action) {
   const r = rules(s), c = s.contacts.find(c => c.id === a.contactId);
-  if (!r.approved || (a.channel === "email" && !r.email) || (a.channel === "linkedin" && !r.linkedin) ||
+  if (!r.approved || (a.channel === "email" && !r.email) || (a.channel === "linkedin" && !r.linkedin) || (a.channel === "instagram" && !r.instagram) ||
       (a.kind === "calendar_event" && !r.scheduling)) throw new HttpError(409, "Review and approve channel and scheduling boundaries in Settings.");
   if (c && evidenceStatus(s, c) !== "verified_by_owner") throw new HttpError(409, "This person's evidence and contactability need verification before outreach.");
   if (a.kind === "reply") {
@@ -130,7 +133,8 @@ export function groundedOutreach(s: State,c:Contact,kind:string):Action|undefine
       ? `Hi ${first}, a brief follow-up on my request for a conversation. No pressure if it is not relevant or the timing is wrong. Let me know if you prefer no further messages.\n${sender}`
       : `Hi ${first},\nI’m ${sender}. Your work as ${c.role} at ${c.company} seems relevant to my goal: ${campaign.goal}\nWould you be open to a ${rules(s).durationMinutes}-minute conversation to share your perspective? No worries if not.\n${sender}`;
   return {id:id(),campaignId:campaign.id,campaignTitle:campaign.title,contactId:c.id,contactName:c.name,kind,channel:campaign.channel,
-    subject:`A conversation about ${campaign.title}`.slice(0,200),body,status:s.profile.liveEnabled?"queued":"pending",error:"",createdAt:now(),scheduledAt:now(),metadata:JSON.stringify({groundedTemplate:true})};
+    subject:`A conversation about ${campaign.title}`.slice(0,200),body,status:s.profile.liveEnabled?"queued":"pending",error:"",createdAt:now(),scheduledAt:now(),metadata:JSON.stringify({groundedTemplate:true}),
+    ...(campaign.channel === "instagram" ? { recipientUrl: c.instagramUrl || "" } : {})};
 }
 export function briefing(s: State, c: Contact) {
   const campaign = findCampaign(s, c.campaignId), e = s.evidence?.[c.id];
@@ -171,7 +175,7 @@ export function journey(s: State) {
     notifications: s.notifications || [],
     blockers: [...(!s.google ? ["Google authorization is unavailable. Connect a configured Google OAuth client; provider delivery has not been verified."] : []),
       ...(s.google?.error ? [s.google.error] : []),
-      ...(!s.device || Date.now() - Date.parse(s.device.lastSeen) >= 90000 ? ["LinkedIn requires the paired Chrome companion online. Reply recognition is conservative; manual import may be required."] : []),
+      ...(!s.device || Date.now() - Date.parse(s.device.lastSeen) >= 90000 ? ["LinkedIn and experimental Instagram require the paired Chrome companion online. Instagram replies must be imported manually in Inbox."] : []),
       ...(!rules(s).approved ? ["Approve delegation boundaries before live work."] : [])],
     conversations: s.contacts.map(c => {
       const campaign = findCampaign(s, c.campaignId), reply = latestReply(s, c.id);

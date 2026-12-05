@@ -7,3 +7,4 @@
 - [Background budget fairness](background-budget-fairness.md) — polling must preserve useful-work capacity, incremental progress and approval across quota resets.
 - [Product brand identity](brand-identity.md) — Introkind is the selected replacement brand; Orbit is the previous working name.
 - [Offline UI verification](offline-ui-verification.md) — mixed CommonJS/ESM context providers can falsely fail Vite component rendering checks.
+- [Instagram outbound scope](instagram-scope.md) — the user requires initiating new DMs, not an inbound-only autoresponder.

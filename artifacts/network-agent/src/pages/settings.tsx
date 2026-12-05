@@ -106,7 +106,7 @@ export default function Settings() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="flex items-center gap-2 font-display text-2xl"><Radio className="h-5 w-5 text-comet" />Live sending</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{p.liveEnabled ? "On. Approved messages are delivered by Gmail or your LinkedIn companion." : "Off. Approved messages wait in the queue and nothing reaches anyone."}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{p.liveEnabled ? "On. Gmail and permitted LinkedIn/Instagram companion work may run. Instagram still requires its separate exact first-send approval." : "Off. Approved messages wait in the queue and nothing reaches anyone."}</p>
               </div>
               <Switch checked={p.liveEnabled} data-testid="switch-live"
                 onCheckedChange={(on) => { if (on) { setAck(false); setTyped(""); setLiveOpen(true); } else persist({ ...p, liveEnabled: false }, "Live sending off"); if (!on) set("liveEnabled", false); }} />
@@ -124,7 +124,7 @@ export default function Settings() {
       <Dialog open={liveOpen} onOpenChange={setLiveOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle className="font-display text-3xl font-normal">Turn on live sending?</DialogTitle>
-            <DialogDescription>Real people will receive real messages from your Gmail and LinkedIn accounts.</DialogDescription></DialogHeader>
+            <DialogDescription>Real people may receive messages from your Gmail, LinkedIn and separately permitted Instagram accounts. Instagram browser sending is experimental, not Meta-approved.</DialogDescription></DialogHeader>
           <ul className="space-y-1.5 text-sm text-muted-foreground">
             <li>Only messages you approved, or that Auto queued inside approved goals, are sent.</li>
             <li>At most {p.dailyLimit} per day, with {p.maxFollowups} follow-up{p.maxFollowups === 1 ? "" : "s"} per person.</li>

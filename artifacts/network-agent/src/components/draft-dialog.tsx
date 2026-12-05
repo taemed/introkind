@@ -10,18 +10,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { errMsg, KIND_LABEL, useRefresh } from "@/lib/orbit";
 
-type Kind = "connection_request" | "linkedin_message" | "email" | "reply" | "followup";
+type Kind = "connection_request" | "linkedin_message" | "instagram_message" | "email" | "reply" | "followup";
 
-export function DraftDialog({ contactId, contactName, open, onOpenChange, defaultKind = "linkedin_message", kinds }: {
-  contactId: string; contactName: string; open: boolean; onOpenChange: (o: boolean) => void; defaultKind?: Kind; kinds?: Kind[];
+export function DraftDialog({ contactId, contactName, open, onOpenChange, defaultKind, kinds, channel }: {
+  contactId: string; contactName: string; open: boolean; onOpenChange: (o: boolean) => void; defaultKind?: Kind; kinds?: Kind[]; channel?: string;
 }) {
-  const [kind, setKind] = useState<Kind>(defaultKind);
+  const options: Kind[] = kinds ?? (channel === "instagram" ? ["instagram_message", "followup", "reply"] : channel === "email" ? ["email", "followup", "reply"] : ["connection_request", "linkedin_message", "followup", "reply"]);
+  const [kind, setKind] = useState<Kind>(defaultKind ?? options[0]);
   const [instructions, setInstructions] = useState("");
   const [result, setResult] = useState<AgentAction | null>(null);
   const draft = useDraftOutreach();
   const refresh = useRefresh();
   const { toast } = useToast();
-  const options: Kind[] = kinds ?? ["connection_request", "linkedin_message", "email", "followup", "reply"];
 
   const run = () =>
     draft.mutate(

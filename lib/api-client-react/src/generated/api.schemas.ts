@@ -19,6 +19,7 @@ export interface Delegation {
   approved: boolean;
   email: boolean;
   linkedin: boolean;
+  instagram?: boolean;
   scheduling: boolean;
   /**
      * @minItems 1
@@ -247,6 +248,7 @@ export type CampaignInputChannel = typeof CampaignInputChannel[keyof typeof Camp
 export const CampaignInputChannel = {
   linkedin: 'linkedin',
   email: 'email',
+  instagram: 'instagram',
 } as const;
 
 export type CampaignInputMode = typeof CampaignInputMode[keyof typeof CampaignInputMode];
@@ -356,6 +358,10 @@ export interface ContactInput {
   email: string;
   /** @maxLength 600 */
   linkedinUrl: string;
+  /** @maxLength 600 */
+  instagramUrl?: string;
+  /** @maxLength 31 */
+  instagramHandle?: string;
   /** @maxLength 3000 */
   rationale: string;
   /** @maxLength 2000 */
@@ -378,6 +384,10 @@ export interface ContactUpdate {
   email?: string;
   /** @maxLength 600 */
   linkedinUrl?: string;
+  /** @maxLength 600 */
+  instagramUrl?: string;
+  /** @maxLength 31 */
+  instagramHandle?: string;
   /** @maxLength 3000 */
   rationale?: string;
   excluded?: boolean;
@@ -397,6 +407,7 @@ export type DraftInputKind = typeof DraftInputKind[keyof typeof DraftInputKind];
 export const DraftInputKind = {
   connection_request: 'connection_request',
   linkedin_message: 'linkedin_message',
+  instagram_message: 'instagram_message',
   email: 'email',
   reply: 'reply',
   followup: 'followup',
@@ -436,6 +447,7 @@ export interface AgentAction {
   createdAt: string;
   scheduledAt: string;
   metadata: string;
+  recipientUrl?: string;
 }
 
 export type ActionDecisionDecision = typeof ActionDecisionDecision[keyof typeof ActionDecisionDecision];
@@ -454,6 +466,7 @@ export interface ActionDecision {
   subject?: string;
   /** @maxLength 6000 */
   body?: string;
+  approveInstagramFirstSend?: boolean;
 }
 
 export interface ReplyInput {
@@ -511,6 +524,8 @@ export interface Workspace {
   documents: Document[];
   stats: Stats;
   isDemo: boolean;
+  instagramFirstSendActionId?: string;
+  instagramFirstSendConfirmed?: boolean;
 }
 
 export type ConnectionStatus = typeof ConnectionStatus[keyof typeof ConnectionStatus];

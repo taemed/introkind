@@ -8,6 +8,7 @@
 import * as zod from 'zod';
 
 
+export const getJourneyResponseDelegationInstagramDefault = false;
 export const getJourneyResponseDelegationWorkdaysItemMin = 0;
 export const getJourneyResponseDelegationWorkdaysItemMax = 6;
 
@@ -91,6 +92,7 @@ export const GetJourneyResponse = zod.object({
   "approved": zod.boolean(),
   "email": zod.boolean(),
   "linkedin": zod.boolean(),
+  "instagram": zod.boolean().default(getJourneyResponseDelegationInstagramDefault),
   "scheduling": zod.boolean(),
   "workdays": zod.array(zod.int().min(getJourneyResponseDelegationWorkdaysItemMin).max(getJourneyResponseDelegationWorkdaysItemMax)).min(1).max(getJourneyResponseDelegationWorkdaysMax),
   "startHour": zod.int().min(getJourneyResponseDelegationStartHourMin).max(getJourneyResponseDelegationStartHourMax),
@@ -152,6 +154,7 @@ export const HealthCheckResponse = zod.object({
 
 export const getWorkspaceResponseProfileOneObjectivesMax = 4000;
 
+export const getWorkspaceResponseProfileOneDelegationInstagramDefault = false;
 export const getWorkspaceResponseProfileOneDelegationWorkdaysItemMin = 0;
 export const getWorkspaceResponseProfileOneDelegationWorkdaysItemMax = 6;
 
@@ -219,6 +222,10 @@ export const getWorkspaceResponseContactsItemOneEmailMax = 320;
 
 export const getWorkspaceResponseContactsItemOneLinkedinUrlMax = 600;
 
+export const getWorkspaceResponseContactsItemOneInstagramUrlMax = 600;
+
+export const getWorkspaceResponseContactsItemOneInstagramHandleMax = 31;
+
 export const getWorkspaceResponseContactsItemOneRationaleMax = 3000;
 
 export const getWorkspaceResponseContactsItemOneSourceUrlMax = 2000;
@@ -232,6 +239,7 @@ export const GetWorkspaceResponse = zod.object({
   "approved": zod.boolean(),
   "email": zod.boolean(),
   "linkedin": zod.boolean(),
+  "instagram": zod.boolean().default(getWorkspaceResponseProfileOneDelegationInstagramDefault),
   "scheduling": zod.boolean(),
   "workdays": zod.array(zod.int().min(getWorkspaceResponseProfileOneDelegationWorkdaysItemMin).max(getWorkspaceResponseProfileOneDelegationWorkdaysItemMax)).min(1).max(getWorkspaceResponseProfileOneDelegationWorkdaysMax),
   "startHour": zod.int().min(getWorkspaceResponseProfileOneDelegationStartHourMin).max(getWorkspaceResponseProfileOneDelegationStartHourMax),
@@ -266,7 +274,7 @@ export const GetWorkspaceResponse = zod.object({
   "goal": zod.string().min(getWorkspaceResponseCampaignsItemOneGoalMin).max(getWorkspaceResponseCampaignsItemOneGoalMax),
   "audience": zod.string().min(getWorkspaceResponseCampaignsItemOneAudienceMin).max(getWorkspaceResponseCampaignsItemOneAudienceMax),
   "outcome": zod.string().min(getWorkspaceResponseCampaignsItemOneOutcomeMin).max(getWorkspaceResponseCampaignsItemOneOutcomeMax),
-  "channel": zod.enum(['linkedin', 'email']),
+  "channel": zod.enum(['linkedin', 'email', 'instagram']),
   "mode": zod.enum(['auto', 'manual']),
   "targetCount": zod.int().min(1).max(getWorkspaceResponseCampaignsItemOneTargetCountMax)
 }).and(zod.object({
@@ -283,6 +291,8 @@ export const GetWorkspaceResponse = zod.object({
   "company": zod.string().max(getWorkspaceResponseContactsItemOneCompanyMax),
   "email": zod.string().max(getWorkspaceResponseContactsItemOneEmailMax),
   "linkedinUrl": zod.string().max(getWorkspaceResponseContactsItemOneLinkedinUrlMax),
+  "instagramUrl": zod.string().max(getWorkspaceResponseContactsItemOneInstagramUrlMax).optional(),
+  "instagramHandle": zod.string().max(getWorkspaceResponseContactsItemOneInstagramHandleMax).optional(),
   "rationale": zod.string().max(getWorkspaceResponseContactsItemOneRationaleMax),
   "sourceUrl": zod.string().max(getWorkspaceResponseContactsItemOneSourceUrlMax)
 }).and(zod.object({
@@ -306,7 +316,8 @@ export const GetWorkspaceResponse = zod.object({
   "error": zod.string(),
   "createdAt": zod.string(),
   "scheduledAt": zod.string(),
-  "metadata": zod.string()
+  "metadata": zod.string(),
+  "recipientUrl": zod.string().optional()
 })),
   "replies": zod.array(zod.object({
   "id": zod.string(),
@@ -340,12 +351,15 @@ export const GetWorkspaceResponse = zod.object({
   "meetings": zod.int(),
   "pending": zod.int()
 }),
-  "isDemo": zod.boolean()
+  "isDemo": zod.boolean(),
+  "instagramFirstSendActionId": zod.string().optional(),
+  "instagramFirstSendConfirmed": zod.boolean().optional()
 })
 
 
 export const getPreviewResponseProfileOneObjectivesMax = 4000;
 
+export const getPreviewResponseProfileOneDelegationInstagramDefault = false;
 export const getPreviewResponseProfileOneDelegationWorkdaysItemMin = 0;
 export const getPreviewResponseProfileOneDelegationWorkdaysItemMax = 6;
 
@@ -413,6 +427,10 @@ export const getPreviewResponseContactsItemOneEmailMax = 320;
 
 export const getPreviewResponseContactsItemOneLinkedinUrlMax = 600;
 
+export const getPreviewResponseContactsItemOneInstagramUrlMax = 600;
+
+export const getPreviewResponseContactsItemOneInstagramHandleMax = 31;
+
 export const getPreviewResponseContactsItemOneRationaleMax = 3000;
 
 export const getPreviewResponseContactsItemOneSourceUrlMax = 2000;
@@ -426,6 +444,7 @@ export const GetPreviewResponse = zod.object({
   "approved": zod.boolean(),
   "email": zod.boolean(),
   "linkedin": zod.boolean(),
+  "instagram": zod.boolean().default(getPreviewResponseProfileOneDelegationInstagramDefault),
   "scheduling": zod.boolean(),
   "workdays": zod.array(zod.int().min(getPreviewResponseProfileOneDelegationWorkdaysItemMin).max(getPreviewResponseProfileOneDelegationWorkdaysItemMax)).min(1).max(getPreviewResponseProfileOneDelegationWorkdaysMax),
   "startHour": zod.int().min(getPreviewResponseProfileOneDelegationStartHourMin).max(getPreviewResponseProfileOneDelegationStartHourMax),
@@ -460,7 +479,7 @@ export const GetPreviewResponse = zod.object({
   "goal": zod.string().min(getPreviewResponseCampaignsItemOneGoalMin).max(getPreviewResponseCampaignsItemOneGoalMax),
   "audience": zod.string().min(getPreviewResponseCampaignsItemOneAudienceMin).max(getPreviewResponseCampaignsItemOneAudienceMax),
   "outcome": zod.string().min(getPreviewResponseCampaignsItemOneOutcomeMin).max(getPreviewResponseCampaignsItemOneOutcomeMax),
-  "channel": zod.enum(['linkedin', 'email']),
+  "channel": zod.enum(['linkedin', 'email', 'instagram']),
   "mode": zod.enum(['auto', 'manual']),
   "targetCount": zod.int().min(1).max(getPreviewResponseCampaignsItemOneTargetCountMax)
 }).and(zod.object({
@@ -477,6 +496,8 @@ export const GetPreviewResponse = zod.object({
   "company": zod.string().max(getPreviewResponseContactsItemOneCompanyMax),
   "email": zod.string().max(getPreviewResponseContactsItemOneEmailMax),
   "linkedinUrl": zod.string().max(getPreviewResponseContactsItemOneLinkedinUrlMax),
+  "instagramUrl": zod.string().max(getPreviewResponseContactsItemOneInstagramUrlMax).optional(),
+  "instagramHandle": zod.string().max(getPreviewResponseContactsItemOneInstagramHandleMax).optional(),
   "rationale": zod.string().max(getPreviewResponseContactsItemOneRationaleMax),
   "sourceUrl": zod.string().max(getPreviewResponseContactsItemOneSourceUrlMax)
 }).and(zod.object({
@@ -500,7 +521,8 @@ export const GetPreviewResponse = zod.object({
   "error": zod.string(),
   "createdAt": zod.string(),
   "scheduledAt": zod.string(),
-  "metadata": zod.string()
+  "metadata": zod.string(),
+  "recipientUrl": zod.string().optional()
 })),
   "replies": zod.array(zod.object({
   "id": zod.string(),
@@ -534,12 +556,15 @@ export const GetPreviewResponse = zod.object({
   "meetings": zod.int(),
   "pending": zod.int()
 }),
-  "isDemo": zod.boolean()
+  "isDemo": zod.boolean(),
+  "instagramFirstSendActionId": zod.string().optional(),
+  "instagramFirstSendConfirmed": zod.boolean().optional()
 })
 
 
 export const saveProfileBodyObjectivesMax = 4000;
 
+export const saveProfileBodyDelegationInstagramDefault = false;
 export const saveProfileBodyDelegationWorkdaysItemMin = 0;
 export const saveProfileBodyDelegationWorkdaysItemMax = 6;
 
@@ -592,6 +617,7 @@ export const SaveProfileBody = zod.object({
   "approved": zod.boolean(),
   "email": zod.boolean(),
   "linkedin": zod.boolean(),
+  "instagram": zod.boolean().default(saveProfileBodyDelegationInstagramDefault),
   "scheduling": zod.boolean(),
   "workdays": zod.array(zod.int().min(saveProfileBodyDelegationWorkdaysItemMin).max(saveProfileBodyDelegationWorkdaysItemMax)).min(1).max(saveProfileBodyDelegationWorkdaysMax),
   "startHour": zod.int().min(saveProfileBodyDelegationStartHourMin).max(saveProfileBodyDelegationStartHourMax),
@@ -622,6 +648,7 @@ export const SaveProfileBody = zod.object({
 
 export const saveProfileResponseOneObjectivesMax = 4000;
 
+export const saveProfileResponseOneDelegationInstagramDefault = false;
 export const saveProfileResponseOneDelegationWorkdaysItemMin = 0;
 export const saveProfileResponseOneDelegationWorkdaysItemMax = 6;
 
@@ -674,6 +701,7 @@ export const SaveProfileResponse = zod.object({
   "approved": zod.boolean(),
   "email": zod.boolean(),
   "linkedin": zod.boolean(),
+  "instagram": zod.boolean().default(saveProfileResponseOneDelegationInstagramDefault),
   "scheduling": zod.boolean(),
   "workdays": zod.array(zod.int().min(saveProfileResponseOneDelegationWorkdaysItemMin).max(saveProfileResponseOneDelegationWorkdaysItemMax)).min(1).max(saveProfileResponseOneDelegationWorkdaysMax),
   "startHour": zod.int().min(saveProfileResponseOneDelegationStartHourMin).max(saveProfileResponseOneDelegationStartHourMax),
@@ -725,7 +753,7 @@ export const CreateCampaignBody = zod.object({
   "goal": zod.string().min(createCampaignBodyGoalMin).max(createCampaignBodyGoalMax),
   "audience": zod.string().min(createCampaignBodyAudienceMin).max(createCampaignBodyAudienceMax),
   "outcome": zod.string().min(createCampaignBodyOutcomeMin).max(createCampaignBodyOutcomeMax),
-  "channel": zod.enum(['linkedin', 'email']),
+  "channel": zod.enum(['linkedin', 'email', 'instagram']),
   "mode": zod.enum(['auto', 'manual']),
   "targetCount": zod.int().min(1).max(createCampaignBodyTargetCountMax)
 })
@@ -750,7 +778,7 @@ export const CreateCampaignResponse = zod.object({
   "goal": zod.string().min(createCampaignResponseOneGoalMin).max(createCampaignResponseOneGoalMax),
   "audience": zod.string().min(createCampaignResponseOneAudienceMin).max(createCampaignResponseOneAudienceMax),
   "outcome": zod.string().min(createCampaignResponseOneOutcomeMin).max(createCampaignResponseOneOutcomeMax),
-  "channel": zod.enum(['linkedin', 'email']),
+  "channel": zod.enum(['linkedin', 'email', 'instagram']),
   "mode": zod.enum(['auto', 'manual']),
   "targetCount": zod.int().min(1).max(createCampaignResponseOneTargetCountMax)
 }).and(zod.object({
@@ -812,7 +840,7 @@ export const UpdateCampaignResponse = zod.object({
   "goal": zod.string().min(updateCampaignResponseOneGoalMin).max(updateCampaignResponseOneGoalMax),
   "audience": zod.string().min(updateCampaignResponseOneAudienceMin).max(updateCampaignResponseOneAudienceMax),
   "outcome": zod.string().min(updateCampaignResponseOneOutcomeMin).max(updateCampaignResponseOneOutcomeMax),
-  "channel": zod.enum(['linkedin', 'email']),
+  "channel": zod.enum(['linkedin', 'email', 'instagram']),
   "mode": zod.enum(['auto', 'manual']),
   "targetCount": zod.int().min(1).max(updateCampaignResponseOneTargetCountMax)
 }).and(zod.object({
@@ -855,7 +883,7 @@ export const PlanCampaignResponse = zod.object({
   "goal": zod.string().min(planCampaignResponseOneGoalMin).max(planCampaignResponseOneGoalMax),
   "audience": zod.string().min(planCampaignResponseOneAudienceMin).max(planCampaignResponseOneAudienceMax),
   "outcome": zod.string().min(planCampaignResponseOneOutcomeMin).max(planCampaignResponseOneOutcomeMax),
-  "channel": zod.enum(['linkedin', 'email']),
+  "channel": zod.enum(['linkedin', 'email', 'instagram']),
   "mode": zod.enum(['auto', 'manual']),
   "targetCount": zod.int().min(1).max(planCampaignResponseOneTargetCountMax)
 }).and(zod.object({
@@ -881,6 +909,10 @@ export const researchContactsResponseOneEmailMax = 320;
 
 export const researchContactsResponseOneLinkedinUrlMax = 600;
 
+export const researchContactsResponseOneInstagramUrlMax = 600;
+
+export const researchContactsResponseOneInstagramHandleMax = 31;
+
 export const researchContactsResponseOneRationaleMax = 3000;
 
 export const researchContactsResponseOneSourceUrlMax = 2000;
@@ -894,6 +926,8 @@ export const ResearchContactsResponseItem = zod.object({
   "company": zod.string().max(researchContactsResponseOneCompanyMax),
   "email": zod.string().max(researchContactsResponseOneEmailMax),
   "linkedinUrl": zod.string().max(researchContactsResponseOneLinkedinUrlMax),
+  "instagramUrl": zod.string().max(researchContactsResponseOneInstagramUrlMax).optional(),
+  "instagramHandle": zod.string().max(researchContactsResponseOneInstagramHandleMax).optional(),
   "rationale": zod.string().max(researchContactsResponseOneRationaleMax),
   "sourceUrl": zod.string().max(researchContactsResponseOneSourceUrlMax)
 }).and(zod.object({
@@ -916,6 +950,10 @@ export const createContactBodyEmailMax = 320;
 
 export const createContactBodyLinkedinUrlMax = 600;
 
+export const createContactBodyInstagramUrlMax = 600;
+
+export const createContactBodyInstagramHandleMax = 31;
+
 export const createContactBodyRationaleMax = 3000;
 
 export const createContactBodySourceUrlMax = 2000;
@@ -929,6 +967,8 @@ export const CreateContactBody = zod.object({
   "company": zod.string().max(createContactBodyCompanyMax),
   "email": zod.string().max(createContactBodyEmailMax),
   "linkedinUrl": zod.string().max(createContactBodyLinkedinUrlMax),
+  "instagramUrl": zod.string().max(createContactBodyInstagramUrlMax).optional(),
+  "instagramHandle": zod.string().max(createContactBodyInstagramHandleMax).optional(),
   "rationale": zod.string().max(createContactBodyRationaleMax),
   "sourceUrl": zod.string().max(createContactBodySourceUrlMax)
 })
@@ -943,6 +983,10 @@ export const createContactResponseOneEmailMax = 320;
 
 export const createContactResponseOneLinkedinUrlMax = 600;
 
+export const createContactResponseOneInstagramUrlMax = 600;
+
+export const createContactResponseOneInstagramHandleMax = 31;
+
 export const createContactResponseOneRationaleMax = 3000;
 
 export const createContactResponseOneSourceUrlMax = 2000;
@@ -956,6 +1000,8 @@ export const CreateContactResponse = zod.object({
   "company": zod.string().max(createContactResponseOneCompanyMax),
   "email": zod.string().max(createContactResponseOneEmailMax),
   "linkedinUrl": zod.string().max(createContactResponseOneLinkedinUrlMax),
+  "instagramUrl": zod.string().max(createContactResponseOneInstagramUrlMax).optional(),
+  "instagramHandle": zod.string().max(createContactResponseOneInstagramHandleMax).optional(),
   "rationale": zod.string().max(createContactResponseOneRationaleMax),
   "sourceUrl": zod.string().max(createContactResponseOneSourceUrlMax)
 }).and(zod.object({
@@ -983,6 +1029,10 @@ export const updateContactBodyEmailMax = 320;
 
 export const updateContactBodyLinkedinUrlMax = 600;
 
+export const updateContactBodyInstagramUrlMax = 600;
+
+export const updateContactBodyInstagramHandleMax = 31;
+
 export const updateContactBodyRationaleMax = 3000;
 
 
@@ -994,6 +1044,8 @@ export const UpdateContactBody = zod.object({
   "company": zod.string().max(updateContactBodyCompanyMax).optional(),
   "email": zod.string().max(updateContactBodyEmailMax).optional(),
   "linkedinUrl": zod.string().max(updateContactBodyLinkedinUrlMax).optional(),
+  "instagramUrl": zod.string().max(updateContactBodyInstagramUrlMax).optional(),
+  "instagramHandle": zod.string().max(updateContactBodyInstagramHandleMax).optional(),
   "rationale": zod.string().max(updateContactBodyRationaleMax).optional(),
   "excluded": zod.boolean().optional()
 })
@@ -1008,6 +1060,10 @@ export const updateContactResponseOneEmailMax = 320;
 
 export const updateContactResponseOneLinkedinUrlMax = 600;
 
+export const updateContactResponseOneInstagramUrlMax = 600;
+
+export const updateContactResponseOneInstagramHandleMax = 31;
+
 export const updateContactResponseOneRationaleMax = 3000;
 
 export const updateContactResponseOneSourceUrlMax = 2000;
@@ -1021,6 +1077,8 @@ export const UpdateContactResponse = zod.object({
   "company": zod.string().max(updateContactResponseOneCompanyMax),
   "email": zod.string().max(updateContactResponseOneEmailMax),
   "linkedinUrl": zod.string().max(updateContactResponseOneLinkedinUrlMax),
+  "instagramUrl": zod.string().max(updateContactResponseOneInstagramUrlMax).optional(),
+  "instagramHandle": zod.string().max(updateContactResponseOneInstagramHandleMax).optional(),
   "rationale": zod.string().max(updateContactResponseOneRationaleMax),
   "sourceUrl": zod.string().max(updateContactResponseOneSourceUrlMax)
 }).and(zod.object({
@@ -1048,7 +1106,7 @@ export const draftOutreachBodyInstructionsMax = 3000;
 
 
 export const DraftOutreachBody = zod.object({
-  "kind": zod.enum(['connection_request', 'linkedin_message', 'email', 'reply', 'followup']),
+  "kind": zod.enum(['connection_request', 'linkedin_message', 'instagram_message', 'email', 'reply', 'followup']),
   "instructions": zod.string().max(draftOutreachBodyInstructionsMax).optional()
 })
 
@@ -1066,7 +1124,8 @@ export const DraftOutreachResponse = zod.object({
   "error": zod.string(),
   "createdAt": zod.string(),
   "scheduledAt": zod.string(),
-  "metadata": zod.string()
+  "metadata": zod.string(),
+  "recipientUrl": zod.string().optional()
 })
 
 
@@ -1083,7 +1142,8 @@ export const decideActionBodyBodyMax = 6000;
 export const DecideActionBody = zod.object({
   "decision": zod.enum(['approve', 'reject', 'retry', 'confirm_sent']),
   "subject": zod.string().max(decideActionBodySubjectMax).optional(),
-  "body": zod.string().max(decideActionBodyBodyMax).optional()
+  "body": zod.string().max(decideActionBodyBodyMax).optional(),
+  "approveInstagramFirstSend": zod.boolean().optional()
 })
 
 export const DecideActionResponse = zod.object({
@@ -1100,7 +1160,8 @@ export const DecideActionResponse = zod.object({
   "error": zod.string(),
   "createdAt": zod.string(),
   "scheduledAt": zod.string(),
-  "metadata": zod.string()
+  "metadata": zod.string(),
+  "recipientUrl": zod.string().optional()
 })
 
 
@@ -1186,7 +1247,8 @@ export const ProposeMeetingResponse = zod.object({
   "error": zod.string(),
   "createdAt": zod.string(),
   "scheduledAt": zod.string(),
-  "metadata": zod.string()
+  "metadata": zod.string(),
+  "recipientUrl": zod.string().optional()
 })
 
 

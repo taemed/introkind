@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { Plus, Target, Linkedin, Mail } from "lucide-react";
+import { Plus, Target, Linkedin, Instagram, Mail } from "lucide-react";
 import { useCreateCampaign } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -43,7 +43,7 @@ export default function Campaigns() {
                 </div>
                 <p className="relative mt-2 line-clamp-2 text-sm text-muted-foreground">{c.goal}</p>
                 <div className="relative mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1">{c.channel === "email" ? <Mail className="h-3.5 w-3.5" /> : <Linkedin className="h-3.5 w-3.5" />}{c.channel}</span>
+                  <span className="flex items-center gap-1">{c.channel === "email" ? <Mail className="h-3.5 w-3.5" /> : c.channel === "instagram" ? <Instagram className="h-3.5 w-3.5" /> : <Linkedin className="h-3.5 w-3.5" />}{c.channel}{c.channel === "instagram" && " · experimental"}</span>
                   <span className="capitalize">{c.mode}</span>
                   <span>{people}/{c.targetCount} people</span>
                   {pending > 0 && <span className="text-comet">{pending} awaiting approval</span>}

@@ -9,6 +9,7 @@ A private, goal-driven networking prototype for finding relevant people and turn
 - `pnpm run typecheck` — all packages
 - `pnpm --filter @workspace/api-server test` — queue safeguards, suppression, data isolation
 - `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-concierge.mjs` — offline concierge rendering checks
+- `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-instagram.mjs` — offline Instagram forms and first-send approval rendering
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate clients and validation
 - `pnpm --filter @workspace/db run push` — development schema only
 - Workflows supply `PORT` and frontend `BASE_PATH`. Do not hardcode ports or start duplicate servers.
@@ -33,6 +34,8 @@ A private, goal-driven networking prototype for finding relevant people and turn
 - Target Manual experience: retain approval for each action; once someone replies, hand control to the user and provide editable draft replies and calendar-aware scheduling help rather than continuing the conversation autonomously.
 - Separate queued, running, confirmed-delivered, failed and uncertain states.
 - LinkedIn uses the user's own browser. Gmail/Calendar use a per-user OAuth authorization, not a shared mailbox.
+- Instagram outbound uses the same companion with optional Instagram site access, a distinct channel permission and an exact-recipient/message first-send approval. It is experimental, not Meta-approved or live-verified. Missing legacy permissions mean false; never infer Instagram consent from LinkedIn.
+- Instagram reply capture is manual through Inbox in this release. Recorded replies stop sequences and use the same opt-out, Manual handoff and narrow Auto scheduling rules.
 - Replies stop cold-outreach sequences in both modes. Auto may then continue the conversation toward an agreed meeting; Manual hands off to the user. Opt-outs suppress the same identity across the workspace.
 - Auto mode can draft replies using real available calendar slots and propose/book only an unambiguously accepted, previously offered slot.
 

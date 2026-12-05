@@ -5,6 +5,9 @@ async function show(){
   el("controls").style.display=s.token?"block":"none";
   el("status").textContent=(s.token?`${s.running?"Running":"Paused"} · ${s.origin}\n`:"")+(s.status||"Not paired.");
   if(s.origin)el("origin").value=s.origin;
+  const instagram=await chrome.permissions.contains({origins:["https://www.instagram.com/*"]});
+  el("instagram").textContent=instagram?"Remove Instagram site access":"Allow Instagram site access";
+  el("instagramStatus").textContent=instagram?"Site access granted, not proof of account sign-in or delivery.":"Instagram disabled. Optional permission lets the companion inspect approved profiles and compose/send approved DMs.";
 }
 el("pair").addEventListener("submit",async e=>{
   e.preventDefault();el("pairButton").disabled=true;
@@ -15,11 +18,18 @@ el("pair").addEventListener("submit",async e=>{
     if(!granted)throw new Error("Permission to connect to your Introkind app was declined.");
     const r=await fetch(`${url.origin}/api/orbit/companion/pair`,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"omit",body:JSON.stringify({code:el("code").value.trim().toUpperCase()})});
     const data=await r.json();if(!r.ok)throw new Error(data.error||"Pairing failed.");
-    await chrome.storage.local.set({origin:url.origin,token:data.token,running:false,status:"Paired. Sign into LinkedIn directly, then click Start."});
+    await chrome.storage.local.set({origin:url.origin,token:data.token,running:false,status:"Paired. Sign into each enabled platform directly, then click Start."});
     el("code").value="";await show();
   }catch(e){el("status").textContent=e.message;}finally{el("pairButton").disabled=false;}
 });
 el("start").onclick=async()=>{await chrome.storage.local.set({running:true,status:"Starting. Only approved, enabled actions will execute."});await chrome.runtime.sendMessage({type:"start"});await show();};
 el("stop").onclick=async()=>{await chrome.storage.local.set({running:false,status:"Paused. An already clicked send may still complete."});await show();};
 el("forget").onclick=async()=>{await chrome.storage.local.remove(["token","origin"]);await chrome.storage.local.set({running:false,status:"Pairing forgotten. Revoke the device in Introkind Connections too."});await show();};
+el("instagram").onclick=async()=>{
+  const permissions={origins:["https://www.instagram.com/*"]};
+  const allowed=await chrome.permissions.contains(permissions);
+  if(allowed){await chrome.storage.local.set({running:false,status:"Paused. Instagram access removed; an already dispatched send may still complete."});await chrome.permissions.remove(permissions);}
+  else{const granted=await chrome.permissions.request(permissions);await chrome.storage.local.set({status:granted?"Instagram site access granted. Sign in directly on Instagram; approve channel permission and the exact first send in Introkind.":"Instagram site permission declined. Instagram work will not run."});}
+  await show();
+};
 chrome.storage.onChanged.addListener(show);void show();

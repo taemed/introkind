@@ -8,7 +8,8 @@ import { ObjectStorageService } from "../lib/objectStorage";
 import { PDFParse } from "pdf-parse";
 import mammoth from "mammoth";
 import { logger } from "../lib/logger";
-import { initialState, readState, mutate, workspace, activity, id, now, findCampaign, findContact, findAction, cancelContactQueue, HttpError, publicAction } from "../lib/orbit/store";
+import { initialState, readState, mutate, workspace, activity, id, now, findCampaign, findContact, findAction, cancelContactQueue, HttpError, publicAction, approveInstagramFirstSend, confirmInstagramFirstSend, revokeInstagramConsent } from "../lib/orbit/store";
+import { instagramIdentity } from "../lib/orbit/instagram";
 import { plan, research, draft } from "../lib/orbit/ai";
 import { googleConfigured, googleUrl, oauth, encrypt, hash, freeSlots } from "../lib/orbit/google";
 import { ingestReply, syncMail } from "../lib/orbit/worker";
@@ -90,6 +91,9 @@ orbitRouter.put("/profile",async(req,res)=>{
   try{new Intl.DateTimeFormat("en",{timeZone:input.timezone}).format();}catch{throw new HttpError(400,"Choose a valid IANA timezone, e.g. Europe/London.");}
   const profile=await mutate(userId,s=>{
     const wasLive=s.profile.liveEnabled,oldMode=s.profile.mode;
+    if (rules(s).instagram && (!input.delegation?.instagram || !input.delegation.approved)) {
+      revokeInstagramConsent(s);
+    }
     if(input.liveEnabled&&!wasLive&&!s.actions.some(a=>a.id===s.firstTestActionId&&["queued","sent"].includes(a.status)))throw new HttpError(409,"Approve the exact recipient and message for your first test in Approvals before enabling live sending. Only that first test will run until confirmed.");
     s.profile={...input,id:userId};
     if(oldMode!==input.mode)for(const c of s.campaigns)c.mode=input.mode;
@@ -125,6 +129,8 @@ orbitRouter.delete("/campaigns/:id",async(req,res)=>{
   await mutate(owner(req),s=>{
     const c=findCampaign(s,param(req));
     if(s.actions.some(a=>a.campaignId===c.id&&a.status==="running"))throw new HttpError(409,"An action is in flight. Pause and wait for its result before deleting.");
+    if(s.actions.some(a=>a.campaignId===c.id&&a.id===s.instagramFirstSendActionId&&a.status==="uncertain"))throw new HttpError(409,"Verify the uncertain first Instagram send before deleting this goal.");
+    if(s.actions.some(a=>a.campaignId===c.id&&a.id===s.instagramFirstSendActionId)){delete s.instagramFirstSendActionId;delete s.instagramFirstSendSnapshot;}
     const contactIds=new Set(s.contacts.filter(x=>x.campaignId===c.id).map(x=>x.id));
     s.campaigns=s.campaigns.filter(x=>x.id!==c.id);s.contacts=s.contacts.filter(x=>!contactIds.has(x.id));
     s.actions=s.actions.filter(x=>x.campaignId!==c.id);s.replies=s.replies.filter(x=>!contactIds.has(x.contactId));
@@ -160,10 +166,12 @@ orbitRouter.post("/campaigns/:id/research",async(req,res)=>{
 });
 orbitRouter.post("/contacts",async(req,res)=>{
   const input=schemas.CreateContactBody.parse(req.body);validateContact(input.email,input.linkedinUrl);
+  try { Object.assign(input, instagramIdentity(input.instagramUrl, input.instagramHandle)); }
+  catch (e) { throw new HttpError(400, (e as Error).message); }
   const contact=await mutate(owner(req),s=>{
     findCampaign(s,input.campaignId);
     if(s.contacts.length>=1000)throw new HttpError(409,"This private prototype supports up to 1,000 contacts.");
-    const duplicate=s.contacts.some(c=>c.campaignId===input.campaignId&&((input.email&&c.email.toLowerCase()===input.email.toLowerCase())||(input.linkedinUrl&&c.linkedinUrl===input.linkedinUrl)||(c.name.toLowerCase()===input.name.toLowerCase()&&c.company.toLowerCase()===input.company.toLowerCase())));
+    const duplicate=s.contacts.some(c=>c.campaignId===input.campaignId&&((input.email&&c.email.toLowerCase()===input.email.toLowerCase())||(input.linkedinUrl&&c.linkedinUrl===input.linkedinUrl)||(input.instagramUrl&&c.instagramUrl===input.instagramUrl)||(c.name.toLowerCase()===input.name.toLowerCase()&&c.company.toLowerCase()===input.company.toLowerCase())));
     if(duplicate)throw new HttpError(409,"This person is already in that campaign.");
     const c={...input,id:id(),status:"new",score:0,excluded:false,createdAt:now()};s.contacts.unshift(c);activity(s,"A person was added",c.name,"contact");return c;
   });res.status(201).json(contact);
@@ -172,6 +180,13 @@ orbitRouter.patch("/contacts/:id",async(req,res)=>{
   const input=schemas.UpdateContactBody.parse(req.body);
   const c=await mutate(owner(req),s=>{
     const c=findContact(s,param(req));validateContact(input.email??c.email,input.linkedinUrl??c.linkedinUrl);
+    if (input.instagramUrl !== undefined || input.instagramHandle !== undefined) {
+      try {
+        Object.assign(input, instagramIdentity(
+          input.instagramUrl ?? (input.instagramHandle !== undefined ? "" : c.instagramUrl),
+          input.instagramHandle ?? (input.instagramUrl !== undefined ? "" : c.instagramHandle)));
+      } catch (e) { throw new HttpError(400, (e as Error).message); }
+    }
     if(s.actions.some(a=>a.contactId===c.id&&a.status==="running"))throw new HttpError(409,"An action is in flight. Wait before changing this person.");
     Object.assign(c,input);delete s.evidence?.[c.id];cancelContactQueue(s,c.id,input.excluded?"Person excluded.":"Contact changed; regenerate outreach to use the new details.");
     activity(s,input.excluded?"Person excluded":"Contact updated",c.name,"contact");return c;
@@ -181,6 +196,8 @@ orbitRouter.delete("/contacts/:id",async(req,res)=>{
   await mutate(owner(req),s=>{
     const c=findContact(s,param(req));
     if(s.actions.some(a=>a.contactId===c.id&&a.status==="running"))throw new HttpError(409,"An action is in flight. Wait for its result before deleting.");
+    if(s.actions.some(a=>a.contactId===c.id&&a.id===s.instagramFirstSendActionId&&a.status==="uncertain"))throw new HttpError(409,"Verify the uncertain first Instagram send before deleting this person.");
+    if(s.actions.some(a=>a.contactId===c.id&&a.id===s.instagramFirstSendActionId)){delete s.instagramFirstSendActionId;delete s.instagramFirstSendSnapshot;}
     s.contacts=s.contacts.filter(p=>p.id!==c.id);s.actions=s.actions.filter(a=>a.contactId!==c.id);s.replies=s.replies.filter(r=>r.contactId!==c.id);
     activity(s,"A person's saved records were deleted",c.name,"contact");
   });res.sendStatus(204);
@@ -193,7 +210,7 @@ orbitRouter.post("/contacts/:id/draft",async(req,res)=>{
     const a=await draft(s,c,contact,input.kind,input.instructions);
     return mutate(uid,t=>{
       const current=findContact(t,cid),campaign=findCampaign(t,current.campaignId);
-      if(["name","email","linkedinUrl","company","role"].some(key=>current[key as keyof typeof current]!==contact[key as keyof typeof contact])||campaign.goal!==c.goal||campaign.audience!==c.audience)throw new HttpError(409,"The person or goal changed while drafting. Generate a new message.");
+      if(["name","email","linkedinUrl","instagramUrl","instagramHandle","company","role"].some(key=>current[key as keyof typeof current]!==contact[key as keyof typeof contact])||campaign.goal!==c.goal||campaign.audience!==c.audience)throw new HttpError(409,"The person or goal changed while drafting. Generate a new message.");
       if(current.excluded)throw new HttpError(409,"This person was excluded while drafting.");
       if(input.kind==="reply"&&latestReply(t,cid)?.id!==metadata(a).sourceReplyId)throw new HttpError(409,"A newer reply arrived. Generate a new response.");
       if(t.actions.some(x=>x.contactId===cid&&["queued","pending","running","uncertain"].includes(x.status)))throw new HttpError(409,"Review or reject this person's existing action before creating another.");
@@ -210,9 +227,12 @@ orbitRouter.post("/actions/:id/decision",async(req,res)=>{
     if(input.decision==="confirm_sent"){
       if(a.status!=="uncertain")throw new HttpError(409,"Only uncertain deliveries can be manually confirmed.");
       if(a.kind==="calendar_event")throw new HttpError(409,"A calendar invitation needs provider event and conference verification. Leave it uncertain and verify on Google; do not create another invitation.");
-      a.status="sent";a.completedAt=now();a.error="Delivery manually confirmed by you.";activity(s,"Delivery manually confirmed",a.contactName,"sent");return a;
+      a.status="sent";a.completedAt=now();a.error="Delivery manually confirmed by you.";confirmInstagramFirstSend(s,a);activity(s,"Delivery manually confirmed",a.contactName,"sent");return a;
     }
-    if(input.decision==="reject"){a.status="rejected";a.error="Rejected by you.";delete a.cancelledBySystem;return a;}
+    if(input.decision==="reject"){
+      if(a.channel==="instagram"&&a.id===s.instagramFirstSendActionId&&a.status==="uncertain")throw new HttpError(409,"Check the destination and confirm delivery, or explicitly retry this same first send. Its uncertain result cannot be discarded.");
+      a.status="rejected";a.error="Rejected by you.";delete a.cancelledBySystem;return a;
+    }
     if(input.decision==="retry"&&!["failed","uncertain"].includes(a.status))throw new HttpError(409,"Only failed or uncertain actions can be retried.");
     if(input.decision==="approve"&&!["pending","failed"].includes(a.status))throw new HttpError(409,"This action is not awaiting approval.");
     const edited=(input.body!==undefined&&input.body.trim()!==a.body)||(input.subject!==undefined&&input.subject.trim()!==a.subject);
@@ -221,6 +241,7 @@ orbitRouter.post("/actions/:id/decision",async(req,res)=>{
     if(edited&&a.kind!=="calendar_event")a.metadata=JSON.stringify({sourceReplyId:metadata(a).sourceReplyId}); // Edits invalidate offers, not conversation identity.
     if(!a.body)throw new HttpError(400,"A message cannot be empty.");
     if(a.kind==="connection_request"&&a.body.length>200)throw new HttpError(400,"Connection notes must be 200 characters or fewer.");
+    if(a.channel==="instagram"&&a.body.length>1000)throw new HttpError(400,"Instagram messages must be 1,000 characters or fewer.");
     const c=findContact(s,a.contactId);if(c.excluded)throw new HttpError(409,"This person is excluded.");
     if(!["reply","calendar_event"].includes(a.kind)&&s.replies.some(r=>r.contactId===c.id))throw new HttpError(409,"This sequence was stopped when the person replied.");
     if(a.kind==="calendar_event"){
@@ -230,6 +251,8 @@ orbitRouter.post("/actions/:id/decision",async(req,res)=>{
       validateBooking(s,a);
     }
     a.status="queued";a.approvedByOwner=true;a.error="";a.scheduledAt=now();delete a.leaseId;delete a.leaseUntil;delete a.cancelledBySystem;
+    delete a.browserSnapshot;delete a.dispatchAuthorizedAt;
+    if(input.approveInstagramFirstSend)approveInstagramFirstSend(s,a);
     if(!s.firstTestActionId||!s.actions.some(x=>x.id===s.firstTestActionId&&["queued","running","sent"].includes(x.status)))s.firstTestActionId=a.id;
     activity(s,"An action was approved",`${a.contactName} — queued, not sent.`,"approval");return a;
   });res.json(publicAction(a));
@@ -244,6 +267,7 @@ orbitRouter.get("/connections",async(req,res)=>{
   const s=await readState(owner(req));
   res.json([
     {id:"linkedin",name:"LinkedIn companion",status:!s.device?"disconnected":Date.now()-Date.parse(s.device.lastSeen)<90000?"connected":"offline",detail:!s.device?"Pair your browser companion. No passwords or cookies are shared.":Date.now()-Date.parse(s.device.lastSeen)<90000?"Companion is online. Your LinkedIn browser session is used locally.":"Paired but offline. Open Chrome and start the companion.",connectedAt:s.device?.pairedAt||""},
+    {id:"instagram",name:"Instagram companion (experimental)",status:!s.device?"disconnected":"setup_required",detail:"Uses the same paired companion with separately granted Instagram site access and channel permission. Sign in directly at Instagram. Browser availability and delivery are not live-verified; replies must be recorded manually in Inbox.",connectedAt:s.device?.pairedAt||""},
     {id:"google",name:"Gmail & Google Calendar",status:s.google?(s.google.error?"offline":"connected"):googleConfigured()?"disconnected":"setup_required",detail:s.google?(s.google.error||`Authorized as ${s.google.email}. Authorization is not proof of live delivery.`):googleConfigured()?"Connect to send email, sync replies and read availability.":"A Google OAuth web client must be configured before connecting.",connectedAt:s.google?.connectedAt||""},
   ]);
 });

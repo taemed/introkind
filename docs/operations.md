@@ -1,5 +1,29 @@
 # Private prototype operation
 
+## Experimental Instagram outbound
+
+The companion now includes an opt-in Instagram browser adapter, not Meta's
+official messaging API. Live Instagram compatibility has not been verified.
+Existing email/LinkedIn settings and records do not grant Instagram consent.
+See `artifacts/api-server/companion/README.md` for optional site permission,
+direct sign-in, exact profile/handle verification and the separate controlled
+first-send approval. Keep live sending OFF until a separately approved
+recipient/message test. Never collect passwords/cookies, bypass challenges,
+or automatically retry an uncertain send.
+
+Instagram campaigns, exact recipient URLs, editable drafts, Manual/Auto rules,
+shared daily limits, suppression and owner-scoped state use the existing app.
+Replies must be recorded manually in Inbox; this release does not claim
+automatic Instagram inbox coverage. Unknown markup stops the companion.
+Confirmed delivery requires a recognizable outgoing copy of the exact message
+and a cleared composer; otherwise check Instagram and resolve uncertainty
+manually. Enabling Instagram site permission is not proof of sign-in or sending.
+
+The new profile fields are optional on legacy records; missing Instagram
+permission means false. The JSON workspace is extended in place, without a
+database migration or changing internal endpoint/record identifiers. Any
+Instagram identity edit invalidates evidence and pending/queued drafts.
+
 ## First controlled LinkedIn test
 
 1. Sign into Introkind and finish onboarding.

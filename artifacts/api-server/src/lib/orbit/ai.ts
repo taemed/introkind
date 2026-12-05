@@ -5,6 +5,7 @@ import { type State, type Campaign, type Contact, type Action, now, id, HttpErro
 import { freeSlots } from "./google";
 import { checkDraft, offeredSlots, latestReply } from "./calendar-safety";
 import { metered, MODEL, routineReply, groundedOutreach, usage } from "./journey";
+import { instagramIdentity } from "./instagram";
 
 async function account(s: State, payload: string, tools: number, fn: () => Promise<any>) {
   if (payload.length > 60000) throw new HttpError(409, "Context exceeds the bounded agent input. Shorten the profile or goal.");
@@ -43,7 +44,7 @@ export async function research(s: State, c: Campaign) {
     ...{ max_tool_calls: 3 },
     tools: [{ type: "web_search" }],
     include: ["web_search_call.action.sources"],
-    instructions: system + ` Research only public company websites, team pages, investor directories, conference biographies, and other non-LinkedIn sources. Do not fetch or scrape LinkedIn. Use actual web search results, never memory alone. Each returned person MUST have a sourceUrl from a page found by the search tool. Do not infer email patterns. Include email only if explicitly published on the cited source; otherwise empty string. linkedinUrl may be empty. Return valid JSON ONLY with {"contacts":[{"name":"","role":"","company":"","email":"","linkedinUrl":"","rationale":"","sourceUrl":""}]}. No markdown.`,
+    instructions: system + ` Research only public company websites, team pages, investor directories and conference biographies. Do not fetch or scrape LinkedIn or Instagram. Use actual web search results, never memory alone. Each returned person MUST have a sourceUrl from a page found by the search tool. Do not infer email patterns or social handles. Include email or an exact Instagram profile URL/handle only if explicitly published on the cited source; otherwise empty strings. linkedinUrl may be empty. Return valid JSON ONLY with {"contacts":[{"name":"","role":"","company":"","email":"","linkedinUrl":"","instagramUrl":"","instagramHandle":"","rationale":"","sourceUrl":""}]}. No markdown.`,
     input: `Find up to 5 identifiable people for this goal. Fewer or none is better than fabricated. No placeholders. Require a current role and exact public contact details from the cited source, otherwise leave contact details blank. Data: ${payload}`,
   },{maxRetries:0,timeout:60000}));
   const text = response.output_text.trim().replace(/^```(?:json)?\s*/,"").replace(/\s*```$/,"");
@@ -67,23 +68,40 @@ export async function research(s: State, c: Campaign) {
   return data.contacts.filter(p => {
     try { return citations.has(p.sourceUrl.replace(/\/$/,"")) && !new URL(p.sourceUrl).hostname.endsWith("linkedin.com"); }
     catch { return false; }
-  }).filter(p=>p.name.trim().split(/\s+/).length>=2&&!/\b(unknown|unnamed|team member|placeholder|example|tbd)\b/i.test(p.name)).map(p => ({...p, campaignId: c.id, score: 0}));
+  }).filter(p=>p.name.trim().split(/\s+/).length>=2&&!/\b(unknown|unnamed|team member|placeholder|example|tbd)\b/i.test(p.name)).flatMap(p => {
+    try { return [{...p, ...instagramIdentity(p.instagramUrl, p.instagramHandle), campaignId: c.id, score: 0}]; }
+    catch { throw new HttpError(502, "Research returned an invalid Instagram identity. No contacts were added; verify the exact profile manually."); }
+  });
 }
 export async function draft(s: State, c: Campaign, contact: Contact, kind: string, instructions = ""): Promise<Action> {
   const channel = kind === "email" ? "email" : c.channel;
-  if((kind==="email"&&c.channel!=="email")||(["connection_request","linkedin_message"].includes(kind)&&c.channel!=="linkedin"))
+  if((kind==="email"&&c.channel!=="email")||(["connection_request","linkedin_message"].includes(kind)&&c.channel!=="linkedin")||(kind==="instagram_message"&&c.channel!=="instagram"))
     throw new HttpError(409,"Use this goal's channel. Create a separate goal for a different channel so conversations are not mixed.");
   if (contact.excluded) throw new HttpError(409, "This person is excluded.");
   if (channel === "email" && !contact.email) throw new HttpError(400, "Add a verified recipient email first. Introkind will not guess addresses.");
   if (channel === "linkedin" && !/^https:\/\/www\.linkedin\.com\/in\/[^/?#]+\/?$/.test(contact.linkedinUrl)) {
     throw new HttpError(400, "Add the person's exact https://www.linkedin.com/in/ profile URL first.");
   }
+  let recipientUrl: string | undefined;
+  if (channel === "instagram") {
+    try { recipientUrl = instagramIdentity(contact.instagramUrl, contact.instagramHandle).instagramUrl; }
+    catch (e) { throw new HttpError(400, (e as Error).message); }
+    if (!recipientUrl) throw new HttpError(400, "Add the person's exact Instagram profile URL or handle first. Introkind will not guess.");
+  }
+  const attachRecipient = (a: Action): Action => {
+    if (recipientUrl) {
+      a.recipientUrl = recipientUrl;
+      if (a.body.length > 1000) throw new HttpError(400, "Instagram drafts must be 1,000 characters or fewer. Shorten the goal or instructions.");
+      if (!s.instagramFirstSendConfirmed) a.status = "pending";
+    }
+    return a;
+  };
   const grounded=groundedOutreach(s,contact,kind);
-  if(grounded)return grounded;
+  if(grounded)return attachRecipient(grounded);
   const slots=kind==="reply"&&s.google?await freeSlots(s):[];
   if(kind==="reply"){
     const routine=routineReply(s,contact,slots);
-    if(routine)return routine;
+    if(routine)return attachRecipient(routine);
   }
   const offered=offeredSlots(s,contact.id,latestReply(s,contact.id));
   const payload=JSON.stringify({profile:s.profile,campaign:c,contact,kind,instructions,
@@ -104,11 +122,11 @@ export async function draft(s: State, c: Campaign, contact: Contact, kind: strin
   // Only deterministic routine messages or an exact accepted offer may proceed
   // unattended. A model cannot authorize answers about unknown personal facts.
   if(kind==="reply"&&!safety.confirmedSlot)safety.requiresReview=true;
-  return {
+  return attachRecipient({
     id:id(), campaignId:c.id, campaignTitle:c.title, contactId:contact.id, contactName:contact.name,
     kind, channel, subject:parsed.subject, body:parsed.body,
     status:c.mode==="auto" && c.strategyApproved && s.profile.liveEnabled && !safety.requiresReview ? "queued":"pending",
     error:safety.requiresReview ? "Human review required: verify the reply and any meeting details.":"", createdAt:now(), scheduledAt:now(),
     metadata:JSON.stringify(safety),
-  };
+  });
 }

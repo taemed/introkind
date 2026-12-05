@@ -13,4 +13,5 @@ export interface ActionDecision {
   subject?: string;
   /** @maxLength 6000 */
   body?: string;
+  approveInstagramFirstSend?: boolean;
 }

@@ -37,7 +37,7 @@ export default function People() {
     const t = q.toLowerCase();
     return (data?.contacts ?? []).filter((c) =>
       (campaign === "all" || c.campaignId === campaign) && (showExcluded || !c.excluded) &&
-      (!t || [c.name, c.role, c.company, c.email].some((x) => x.toLowerCase().includes(t))));
+      (!t || [c.name, c.role, c.company, c.email, c.instagramUrl || "", c.instagramHandle || ""].some((x) => x.toLowerCase().includes(t))));
   }, [data, q, campaign, showExcluded]);
 
   if (isLoading) return <PageSkeleton />;
@@ -76,6 +76,7 @@ export default function People() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2"><span className="font-medium">{c.name}</span>{c.linkedinUrl && <a href={c.linkedinUrl} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-comet"><ExternalLink className="h-3.5 w-3.5" /></a>}</div>
                       <div className="truncate text-sm text-muted-foreground">{[c.role, c.company].filter(Boolean).join(" · ")}</div>
+                      {c.instagramUrl && <a href={c.instagramUrl} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground underline" aria-label={`Open ${c.name}'s Instagram profile`}>@{c.instagramHandle || c.instagramUrl.split("/")[3]}</a>}
                       {c.rationale && <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{c.rationale}</div>}
                     </div>
                   </div>
@@ -102,7 +103,7 @@ export default function People() {
 
       {editing && <ContactDialog contact={editing === "new" ? null : editing} campaigns={data.campaigns.map((c) => ({ id: c.id, title: c.title }))} defaultCampaign={campaign !== "all" ? campaign : data.campaigns[0]?.id ?? ""} onClose={() => setEditing(null)} />}
       {verifyFor && <VerifyDialog contact={verifyFor} channel={data.campaigns.find((x) => x.id === verifyFor.campaignId)?.channel} onClose={() => setVerifyFor(null)} />}
-      {drafting && <DraftDialog open contactId={drafting.id} contactName={drafting.name} onOpenChange={(o) => !o && setDrafting(null)} />}
+      {drafting && <DraftDialog open contactId={drafting.id} contactName={drafting.name} channel={data.campaigns.find(c => c.id === drafting.campaignId)?.channel} onOpenChange={(o) => !o && setDrafting(null)} />}
       <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader><AlertDialogTitle>Remove {deleting?.name}?</AlertDialogTitle><AlertDialogDescription>Their unsent drafts go too. If you only want Introkind to skip them, exclude instead.</AlertDialogDescription></AlertDialogHeader>
@@ -117,7 +118,7 @@ export default function People() {
 }
 
 function ContactDialog({ contact, campaigns, defaultCampaign, onClose }: { contact: Contact | null; campaigns: { id: string; title: string }[]; defaultCampaign: string; onClose: () => void }) {
-  const [v, setV] = useState<ContactInput>(contact ? { campaignId: contact.campaignId, name: contact.name, role: contact.role, company: contact.company, email: contact.email, linkedinUrl: contact.linkedinUrl, rationale: contact.rationale, sourceUrl: contact.sourceUrl } : { campaignId: defaultCampaign, name: "", role: "", company: "", email: "", linkedinUrl: "", rationale: "", sourceUrl: "" });
+  const [v, setV] = useState<ContactInput>(contact ? { campaignId: contact.campaignId, name: contact.name, role: contact.role, company: contact.company, email: contact.email, linkedinUrl: contact.linkedinUrl, instagramUrl: contact.instagramUrl ?? "", rationale: contact.rationale, sourceUrl: contact.sourceUrl } : { campaignId: defaultCampaign, name: "", role: "", company: "", email: "", linkedinUrl: "", instagramUrl: "", rationale: "", sourceUrl: "" });
   const create = useCreateContact();
   const update = useUpdateContact();
   const refresh = useRefresh();
@@ -146,6 +147,7 @@ function ContactDialog({ contact, campaigns, defaultCampaign, onClose }: { conta
           </div>
           <div className="space-y-1.5"><Label>Email</Label><Input type="email" value={v.email} onChange={set("email")} maxLength={320} data-testid="input-contact-email" /></div>
           <div className="space-y-1.5"><Label>LinkedIn URL</Label><Input value={v.linkedinUrl} onChange={set("linkedinUrl")} maxLength={600} placeholder="https://www.linkedin.com/in/..." data-testid="input-contact-linkedin" /></div>
+          <div className="space-y-1.5"><Label htmlFor="instagram-profile">Exact Instagram profile URL</Label><Input id="instagram-profile" value={v.instagramUrl ?? ""} onChange={set("instagramUrl")} maxLength={600} placeholder="https://www.instagram.com/exact_handle/" data-testid="input-contact-instagram" /><p className="text-xs text-muted-foreground">Use the published profile URL, not a guessed handle or direct-thread link. The handle is saved from this URL; contact edits invalidate verification and queued drafts.</p></div>
           <div className="space-y-1.5"><Label>Public source</Label><Input value={v.sourceUrl} onChange={set("sourceUrl")} maxLength={2000} placeholder="https://... page where you found them" data-testid="input-contact-source" />
             {v.sourceUrl.trim() && !validPublicSource(v.sourceUrl) && <p className="text-xs text-destructive">Use a public https page. Local, private and credentialed links can't be used as evidence.</p>}</div>
           <div className="space-y-1.5"><Label>Why them?</Label><Textarea rows={3} value={v.rationale} onChange={set("rationale")} maxLength={3000} data-testid="input-contact-rationale" /></div>

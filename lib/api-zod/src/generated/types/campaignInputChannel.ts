@@ -12,4 +12,5 @@ export type CampaignInputChannel = typeof CampaignInputChannel[keyof typeof Camp
 export const CampaignInputChannel = {
   linkedin: 'linkedin',
   email: 'email',
+  instagram: 'instagram',
 } as const;

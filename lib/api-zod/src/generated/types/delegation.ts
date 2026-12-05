@@ -11,6 +11,7 @@ export interface Delegation {
   approved: boolean;
   email: boolean;
   linkedin: boolean;
+  instagram?: boolean;
   scheduling: boolean;
   /**
      * @minItems 1

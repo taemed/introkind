@@ -156,7 +156,7 @@ export default function CampaignDetail() {
       </AlertDialog>
 
       {verifyFor && <VerifyDialog contact={verifyFor} channel={campaign.channel} onClose={() => setVerifyFor(null)} />}
-      {draftFor && <DraftDialog open contactId={draftFor.id} contactName={draftFor.name} onOpenChange={(o) => !o && setDraftFor(null)} defaultKind={campaign.channel === "email" ? "email" : "connection_request"} />}
+      {draftFor && <DraftDialog open contactId={draftFor.id} contactName={draftFor.name} channel={campaign.channel} onOpenChange={(o) => !o && setDraftFor(null)} />}
     </div>
   );
 }

@@ -11,7 +11,7 @@ export function ingestReply(s:State,reply:Reply) {
   s.replies.unshift(reply);
   const contact=findContact(s,reply.contactId);
   const newest=latestReply(s,contact.id)?.id===reply.id;
-  const optedOut=/\b(unsubscribe|remove me|do not contact|don't contact|stop emailing|not interested)\b/i.test(reply.body);
+  const optedOut=/\b(unsubscribe|remove me|(?:do not|don't) (?:contact|message|dm)|stop (?:emailing|messaging|contacting|dming)|not interested)\b/i.test(reply.body)||/^\s*(?:please\s+)?stop[.! ]*$/i.test(reply.body);
   if(newest)contact.status="replied";
   // Historical imports still stop cold outreach, but cannot invalidate a
   // response/invitation already prepared for a later message in this thread.
@@ -118,9 +118,10 @@ export async function runAgent(userId:string,services={research,draft}) {
       s=await readState(userId);
       const current=s.campaigns.find(c=>c.id===campaign.id);
        if(!current||current.status!=="active")continue;
+      const channelCanAuto = canAuto && (current.channel !== "instagram" || Boolean(s.instagramFirstSendConfirmed && rules(s).instagram));
       let contacts=s.contacts.filter(c=>c.campaignId===campaign.id);
       const recentResearch=s.activity.some(a=>a.kind===`research:${campaign.id}`&&Date.now()-Date.parse(a.createdAt)<86400000);
-       if(canAuto&&current.mode==="auto"&&contacts.length<campaign.targetCount&&!recentResearch) {
+       if(channelCanAuto&&current.mode==="auto"&&contacts.length<campaign.targetCount&&!recentResearch) {
         await mutate(userId,t=>activity(t,"The agent started researching",campaign.title,`research:${campaign.id}`));
          const found=await services.research(s,campaign);
         await mutate(userId,t=>{
@@ -144,12 +145,12 @@ export async function runAgent(userId:string,services={research,draft}) {
          const repliedTo=reply&&actions.some(a=>a.kind==="reply"&&handlesSource(a,reply.id));
         let kind:string|undefined;
          if(reply&&!repliedTo&&!actions.some(a=>["running","uncertain"].includes(a.status)))kind="reply";
-         else if(canAuto&&current.mode==="auto"&&!actions.length)kind=campaign.channel==="linkedin"?"connection_request":"email";
+         else if(channelCanAuto&&current.mode==="auto"&&!actions.length)kind=campaign.channel==="linkedin"?"connection_request":campaign.channel==="instagram"?"instagram_message":"email";
         else if(!reply&&!actions.some(a=>["pending","queued","running","uncertain","failed"].includes(a.status))) {
           const sent=actions.filter(a=>a.status==="sent").sort((a,b)=>Date.parse(b.completedAt||b.createdAt)-Date.parse(a.completedAt||a.createdAt));
           if(sent[0]&&Date.now()-Date.parse(sent[0].completedAt||sent[0].createdAt)>4*86400000&&actions.filter(a=>a.kind==="followup").length<s.profile.maxFollowups)kind="followup";
         }
-         if(!kind||(!reply&&(!canAuto||current.mode!=="auto")))continue;
+         if(!kind||(!reply&&(!channelCanAuto||current.mode!=="auto")))continue;
          if(!reply&&evidenceStatus(s,c)!=="verified_by_owner"){
            await mutate(userId,t=>notify(t,`evidence:${c.id}`,"A target needs verification",`${c.name}: verify the current role, source, relevance and exact contact. Automatic outreach is blocked.`));
            continue;
@@ -162,7 +163,7 @@ export async function runAgent(userId:string,services={research,draft}) {
              if(!live||live.status!=="active")return;
              if(live.mode!=="auto"||!t.profile.liveEnabled||!rules(t).approved)a.status="pending";
             const current=t.contacts.find(x=>x.id===c.id);
-            if(!current||current.excluded||["name","email","linkedinUrl","company","role"].some(key=>current[key as keyof typeof current]!==c[key as keyof typeof c])||live.goal!==campaign.goal)return;
+            if(!current||current.excluded||["name","email","linkedinUrl","instagramUrl","instagramHandle","company","role"].some(key=>current[key as keyof typeof current]!==c[key as keyof typeof c])||live.goal!==campaign.goal)return;
              if(kind==="reply"&&t.actions.some(x=>x.contactId===c.id&&x.kind==="reply"&&handlesSource(x,reply!.id)))return;
             if(kind==="reply"&&(latestReply(t,c.id)?.id!==reply?.id||metadata(a).sourceReplyId!==reply?.id))return;
             if(kind!=="reply"&&t.actions.some(x=>x.contactId===c.id&&["pending","queued","running"].includes(x.status)))return;
@@ -209,8 +210,8 @@ async function tick() {
       }
       await mutate(userId,t=>{
          reminders(t);
-         if(t.device&&Date.now()-Date.parse(t.device.lastSeen)>90000&&t.actions.some(a=>a.channel==="linkedin"&&["queued","running"].includes(a.status)))
-           notify(t,`offline:${t.device.lastSeen}`,"LinkedIn companion is offline","LinkedIn work is waiting. Open Chrome and start the companion; check interrupted actions before retrying.");
+         if(t.device&&Date.now()-Date.parse(t.device.lastSeen)>90000&&t.actions.some(a=>["linkedin","instagram"].includes(a.channel)&&["queued","running"].includes(a.status)))
+           notify(t,`offline:${t.device.lastSeen}`,"Browser companion is offline","LinkedIn or Instagram work is waiting. Open Chrome and start the companion; check interrupted actions before retrying.");
         for(const a of t.actions)if(a.status==="running"&&a.leaseUntil&&Date.parse(a.leaseUntil)<Date.now()) {
           a.status="uncertain";a.error="Delivery was interrupted. Verify on the destination before confirming delivery or explicitly retrying. Never automatically resent.";
            const goal=t.campaigns.find(c=>c.id===a.campaignId);if(goal)goal.status="paused";

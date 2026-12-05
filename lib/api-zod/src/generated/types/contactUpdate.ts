@@ -22,6 +22,10 @@ export interface ContactUpdate {
   email?: string;
   /** @maxLength 600 */
   linkedinUrl?: string;
+  /** @maxLength 600 */
+  instagramUrl?: string;
+  /** @maxLength 31 */
+  instagramHandle?: string;
   /** @maxLength 3000 */
   rationale?: string;
   excluded?: boolean;

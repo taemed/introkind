@@ -347,6 +347,7 @@ components:
         approved: { type: boolean }
         email: { type: boolean }
         linkedin: { type: boolean }
+        instagram: { type: boolean, default: false }
         scheduling: { type: boolean }
         workdays: { type: array, minItems: 1, maxItems: 7, items: { type: integer, minimum: 0, maximum: 6 } }
         startHour: { type: integer, minimum: 0, maximum: 22 }
@@ -488,7 +489,7 @@ components:
         goal: { type: string, minLength: 5, maxLength: 3000 }
         audience: { type: string, minLength: 3, maxLength: 2000 }
         outcome: { type: string, minLength: 3, maxLength: 500 }
-        channel: { type: string, enum: [linkedin, email] }
+        channel: { type: string, enum: [linkedin, email, instagram] }
         mode: { type: string, enum: [auto, manual] }
         targetCount: { type: integer, minimum: 1, maximum: 100 }
     CampaignUpdate:
@@ -523,6 +524,8 @@ components:
         company: { type: string, maxLength: 200 }
         email: { type: string, maxLength: 320 }
         linkedinUrl: { type: string, maxLength: 600 }
+        instagramUrl: { type: string, maxLength: 600 }
+        instagramHandle: { type: string, maxLength: 31 }
         rationale: { type: string, maxLength: 3000 }
         sourceUrl: { type: string, maxLength: 2000 }
     ContactUpdate:
@@ -534,6 +537,8 @@ components:
         company: { type: string, maxLength: 200 }
         email: { type: string, maxLength: 320 }
         linkedinUrl: { type: string, maxLength: 600 }
+        instagramUrl: { type: string, maxLength: 600 }
+        instagramHandle: { type: string, maxLength: 31 }
         rationale: { type: string, maxLength: 3000 }
         excluded: { type: boolean }
     Contact:
@@ -551,7 +556,7 @@ components:
       type: object
       required: [kind]
       properties:
-        kind: { type: string, enum: [connection_request, linkedin_message, email, reply, followup] }
+        kind: { type: string, enum: [connection_request, linkedin_message, instagram_message, email, reply, followup] }
         instructions: { type: string, maxLength: 3000 }
     AgentAction:
       type: object
@@ -571,6 +576,7 @@ components:
         createdAt: { type: string }
         scheduledAt: { type: string }
         metadata: { type: string }
+        recipientUrl: { type: string }
     ActionDecision:
       type: object
       required: [decision]
@@ -578,6 +584,7 @@ components:
         decision: { type: string, enum: [approve, reject, retry, confirm_sent] }
         subject: { type: string, maxLength: 500 }
         body: { type: string, maxLength: 6000 }
+        approveInstagramFirstSend: { type: boolean }
     ReplyInput:
       type: object
       required: [contactId, body]
@@ -626,6 +633,8 @@ components:
         documents: { type: array, items: { $ref: "#/components/schemas/Document" } }
         stats: { $ref: "#/components/schemas/Stats" }
         isDemo: { type: boolean }
+        instagramFirstSendActionId: { type: string }
+        instagramFirstSendConfirmed: { type: boolean }
     Connection:
       type: object
       required: [id, name, status, detail, connectedAt]

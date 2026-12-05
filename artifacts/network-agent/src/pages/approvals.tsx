@@ -5,6 +5,7 @@ import { useDecideAction, type AgentAction, type ActionDecision } from "@workspa
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { PageHeader, PageSkeleton, ErrorPanel, EmptyState, StatusPill, Avatar } from "@/components/bits";
 import { useToast } from "@/hooks/use-toast";
 import { errMsg, useRefresh, useWorkspace, ago, when, KIND_LABEL } from "@/lib/orbit";
@@ -27,7 +28,7 @@ export default function Approvals() {
 
   return (
     <div>
-      <PageHeader eyebrow="Approvals" title="Your words, your call" description="Edit anything before approving. Approved messages are queued; they only count as sent once the Gmail worker or LinkedIn companion confirms delivery." />
+      <PageHeader eyebrow="Approvals" title="Your words, your call" description="Edit anything before approving. Gmail or the browser companion must confirm delivery. Instagram is experimental and needs its own exact first-send approval; LinkedIn approval does not grant it." />
       <div className="mb-6 flex gap-1 overflow-x-auto border-b border-border">
         {TABS.map((t) => {
           const n = data.actions.filter((a) => (t.match as readonly string[]).includes(a.status)).length;
@@ -46,15 +47,17 @@ export default function Approvals() {
       {list.length === 0 ? (
         <EmptyState icon={CheckSquare} title={tab === "review" ? "Nothing waiting on you" : "Nothing here"} body={tab === "review" ? "New drafts land here. Generate one from People, or let an active goal draft for you." : "Messages move here as their status changes."} />
       ) : (
-        <div className="space-y-4">{list.map((a) => <ActionCard key={a.id} a={a} />)}</div>
+        <div className="space-y-4">{list.map((a) => <ActionCard key={a.id} a={a} instagramConfirmed={Boolean(data.instagramFirstSendConfirmed)} />)}</div>
       )}
     </div>
   );
 }
 
-function ActionCard({ a }: { a: AgentAction }) {
+export function ActionCard({ a, instagramConfirmed }: { a: AgentAction; instagramConfirmed: boolean }) {
   const [subject, setSubject] = useState(a.subject);
   const [body, setBody] = useState(a.body);
+  const [firstAck, setFirstAck] = useState(false);
+  const needsInstagramFirst = a.channel === "instagram" && !instagramConfirmed;
   const decide = useDecideAction();
   const refresh = useRefresh();
   const { toast } = useToast();
@@ -71,14 +74,14 @@ function ActionCard({ a }: { a: AgentAction }) {
   }
   const go = (decision: ActionDecision["decision"], msg: string) => {
     setBusy(decision);
-    decide.mutate({ id: a.id, data: { decision, ...(editable ? { subject, body } : {}) } }, {
+    decide.mutate({ id: a.id, data: { decision, ...(needsInstagramFirst && firstAck ? { approveInstagramFirstSend: true } : {}), ...(editable ? { subject, body } : {}) } }, {
       onSuccess: () => { refresh(); toast({ title: msg }); },
       onError: (e) => toast({ title: "That didn't go through", description: errMsg(e), variant: "destructive" }),
       onSettled: () => setBusy(null),
     });
   };
   const B = ({ d, icon: I, label, msg, variant = "outline" }: { d: ActionDecision["decision"]; icon: typeof Check; label: string; msg: string; variant?: "outline" | "default" | "ghost" }) => (
-    <Button size="sm" variant={variant} disabled={decide.isPending} onClick={() => go(d, msg)} data-testid={`button-${d}-${a.id}`}>
+    <Button size="sm" variant={variant} disabled={decide.isPending || (needsInstagramFirst && ["approve", "retry"].includes(d) && !firstAck)} onClick={() => go(d, msg)} data-testid={`button-${d}-${a.id}`}>
       {busy === d ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <I className="mr-1.5 h-3.5 w-3.5" />}{label}
     </Button>
   );
@@ -93,21 +96,23 @@ function ActionCard({ a }: { a: AgentAction }) {
         </div>
         <StatusPill status={a.status} />
       </header>
+      {a.channel === "instagram" && <p className="mb-3 break-all rounded-lg bg-secondary/50 p-3 text-sm" data-testid={`instagram-recipient-${a.id}`}>Exact Instagram recipient: {a.recipientUrl || "Missing — generate a new draft"}. Experimental browser sending, not a Meta-approved API.</p>}
       {meetingDetails && <p className="mb-3 rounded-lg bg-secondary/50 p-3 text-sm" data-testid={`meeting-details-${a.id}`}>{meetingDetails}</p>}
       {editable ? (
         <div className="space-y-2">
-          {(a.channel === "email" || a.subject) && <Input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={500} placeholder="Subject" data-testid={`input-subject-${a.id}`} />}
-          <Textarea rows={Math.min(12, Math.max(4, body.split("\n").length + 1))} value={body} onChange={(e) => setBody(e.target.value)} maxLength={6000} className="leading-relaxed" data-testid={`input-body-${a.id}`} />
-          <div className="text-right font-mono text-[10px] text-muted-foreground">{body.length} chars{a.kind === "connection_request" && body.length > 300 ? " · LinkedIn notes cap at 300" : ""}</div>
+          {(a.channel === "email" || (a.subject && a.channel !== "instagram")) && <Input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={500} placeholder="Subject" data-testid={`input-subject-${a.id}`} />}
+          <Textarea rows={Math.min(12, Math.max(4, body.split("\n").length + 1))} value={body} onChange={(e) => { setBody(e.target.value); setFirstAck(false); }} maxLength={a.channel === "instagram" ? 1000 : 6000} className="leading-relaxed" data-testid={`input-body-${a.id}`} />
+          <div className="text-right font-mono text-[10px] text-muted-foreground">{body.length} chars{a.channel === "instagram" ? " · Prototype limit: 1,000" : a.kind === "connection_request" ? " · LinkedIn notes cap at 200" : ""}</div>
         </div>
       ) : (
         <div className="rounded-xl bg-secondary/50 p-4">
-          {a.subject && <div className="mb-1 font-medium">{a.subject}</div>}
+          {a.subject && a.channel !== "instagram" && <div className="mb-1 font-medium">{a.subject}</div>}
           <p className="whitespace-pre-wrap text-sm leading-relaxed">{a.body}</p>
         </div>
       )}
       {a.error && <p className="mt-3 rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive">{a.error}</p>}
-      {a.status === "uncertain" && <p className="mt-3 text-sm text-muted-foreground">Introkind couldn't confirm delivery. Check your LinkedIn or Gmail sent folder, then confirm or retry.</p>}
+      {a.status === "uncertain" && <p className="mt-3 text-sm text-muted-foreground">Introkind couldn't confirm delivery. Check the actual {a.channel} conversation before confirming or explicitly retrying. Uncertain sends are never automatically retried.</p>}
+      {needsInstagramFirst && ["pending", "failed", "uncertain"].includes(a.status) && <label className="mt-4 flex items-start gap-3 rounded-xl border border-border bg-secondary/40 p-4 text-sm"><Checkbox checked={firstAck} onCheckedChange={(v) => setFirstAck(v === true)} data-testid={`checkbox-instagram-first-${a.id}`} /><span>I approve this exact recipient and message as Instagram's separate controlled first send. Only this action may run until I or Instagram confirm delivery. Before retrying, I have checked the destination for an existing send.</span></label>}
       {(a.status === "queued" || a.status === "running") && <p className="mt-3 text-xs text-muted-foreground">{a.status === "queued" ? "Approved and waiting for the sender. Not sent yet." : "A sender has picked this up."}{a.scheduledAt && ` Scheduled ${when(a.scheduledAt)}.`}</p>}
       <footer className="mt-4 flex flex-wrap justify-end gap-2">
         {a.status === "pending" && <><B d="reject" icon={X} label="Reject" msg="Draft rejected" variant="ghost" /><B d="approve" icon={Check} label="Approve" msg="Approved and queued. Not sent yet." variant="default" /></>}

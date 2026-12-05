@@ -12,6 +12,7 @@ export type DraftInputKind = typeof DraftInputKind[keyof typeof DraftInputKind];
 export const DraftInputKind = {
   connection_request: 'connection_request',
   linkedin_message: 'linkedin_message',
+  instagram_message: 'instagram_message',
   email: 'email',
   reply: 'reply',
   followup: 'followup',

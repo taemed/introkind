@@ -22,4 +22,5 @@ export interface AgentAction {
   createdAt: string;
   scheduledAt: string;
   metadata: string;
+  recipientUrl?: string;
 }

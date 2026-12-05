@@ -44,7 +44,7 @@ export default function Connections() {
 
   return (
     <div>
-      <PageHeader eyebrow="Connections" title="How Introkind reaches people" description="Email sends through your Gmail. LinkedIn runs in your own browser through a small companion extension. Introkind never asks for passwords." />
+      <PageHeader eyebrow="Connections" title="How Introkind reaches people" description="Email sends through Gmail. LinkedIn and experimental Instagram DMs run in your own signed-in browser through the companion. Introkind never asks for passwords or session cookies." />
       {conns.error && <div className="mb-6"><ErrorPanel error={conns.error} onRetry={() => conns.refetch()} /></div>}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -68,8 +68,10 @@ export default function Connections() {
           {google?.status === "setup_required" && !googleSetup && <p className="mt-3 text-xs text-muted-foreground">Google OAuth credentials haven't been configured for this app, so connecting isn't possible yet.</p>}
         </Panel>
 
-        <Panel title={<span className="flex items-center gap-2"><Chrome className="h-5 w-5 text-comet" />LinkedIn companion</span>} action={conns.isLoading ? <Skeleton className="h-5 w-24" /> : companion && <StatusPill status={companion.status} />}>
-          <p className="text-sm text-muted-foreground">A Chrome extension that sends approved LinkedIn messages from your own signed-in browser. <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider">Experimental · not affiliated with or approved by LinkedIn</span></p>
+        <Panel title={<span className="flex items-center gap-2"><Chrome className="h-5 w-5 text-comet" />Browser companion</span>} action={conns.isLoading ? <Skeleton className="h-5 w-24" /> : companion && <StatusPill status={companion.status} />}>
+          <p className="text-sm text-muted-foreground">A Chrome extension for LinkedIn and optional Instagram DMs. <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider">Experimental · not approved by LinkedIn or Meta</span> Browser pairing alone does not prove either platform works.</p>
+          <p className="mt-3 text-sm text-muted-foreground">Instagram requires additional permission to access <strong>www.instagram.com</strong>. In the extension, choose “Allow Instagram site access,” then enable Instagram and approve the boundaries in Settings. Review the exact profile and message in Approvals and explicitly authorize Instagram's first send. Sign in directly on Instagram; never share passwords or cookies. Unknown pages, verification, account restrictions and uncertain sends stop automation. Instagram replies must be recorded manually in Inbox.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Already installed? Download version 0.2.0 and reload the unpacked extension in Chrome. Existing email/LinkedIn records and pairings remain unchanged. Do not enable real DMs until a specific recipient/message test is separately approved.</p>
           {companion?.detail && <p className="mt-3 text-sm" data-testid="text-companion-detail">{companion.detail}</p>}
 
           <ol className="mt-5 space-y-4 text-sm">
@@ -78,7 +80,7 @@ export default function Connections() {
               <>Unzip it somewhere you'll keep it.</>,
               <>Open <code className="rounded bg-secondary px-1 font-mono text-xs">chrome://extensions</code>, turn on Developer mode, click Load unpacked and pick the unzipped folder.</>,
               <>Generate a pairing code below and enter it, with this address, in the extension popup.</>,
-              <>Sign into LinkedIn directly in that browser, then click Start in the extension. Keep the browser open while Introkind works.</>,
+              <>Sign into each enabled platform directly in that browser, then click Start in the extension. Keep the browser open while Introkind works.</>,
             ].map((s, i) => (
               <li key={i} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-[11px] text-primary-foreground">{i + 1}</span><div className="pt-0.5">{s}</div></li>
             ))}
@@ -101,7 +103,7 @@ export default function Connections() {
                 {pair.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}Generate pairing code</Button>
             )}
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">The code works once and expires in 10 minutes. Introkind never sees your LinkedIn password or cookies.</p>
+          <p className="mt-3 text-xs text-muted-foreground">The code works once and expires in 10 minutes. Introkind never sees your LinkedIn or Instagram password or cookies.</p>
           {companion && companion.status !== "disconnected" && (
             <Button variant="ghost" size="sm" className="mt-3 text-destructive" onClick={() => revoke.mutate(undefined, { onSuccess: done("Companion revoked"), onError: (e) => toast({ title: "Couldn't revoke", description: errMsg(e), variant: "destructive" }) })} disabled={revoke.isPending} data-testid="button-revoke-companion">
               <Unplug className="mr-2 h-3.5 w-3.5" />Revoke this companion</Button>

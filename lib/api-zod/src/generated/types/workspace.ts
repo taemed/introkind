@@ -24,4 +24,6 @@ export interface Workspace {
   documents: Document[];
   stats: Stats;
   isDemo: boolean;
+  instagramFirstSendActionId?: string;
+  instagramFirstSendConfirmed?: boolean;
 }

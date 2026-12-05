@@ -5,9 +5,10 @@ import { ZipArchive } from "archiver";
 import { z } from "zod/v4";
 import { pool } from "@workspace/db";
 import { hash } from "../lib/orbit/google";
-import { mutate, readState, ownerByDevice, findAction, findContact, canSend, HttpError, activity, now, id } from "../lib/orbit/store";
+import { mutate, readState, ownerByDevice, findAction, findContact, HttpError, activity, now, id, confirmInstagramFirstSend } from "../lib/orbit/store";
 import { ingestReply, deliveryFailed } from "../lib/orbit/worker";
-import { reserve, notify } from "../lib/orbit/journey";
+import { notify, rules } from "../lib/orbit/journey";
+import { claimBrowserAction, authorizeBrowserAction } from "../lib/orbit/browser-work";
 
 export const companionRouter=Router();
 const recent=new Map<string,{count:number;until:number}>();
@@ -28,7 +29,7 @@ companionRouter.get("/download.zip",(_req,res,next)=>{
   archive.on("error",next);archive.pipe(res);
   // Resolve correctly in both tsx dev and bundled deployment.
   const root=process.cwd().endsWith("api-server")?process.cwd():join(process.cwd(),"artifacts/api-server");
-  archive.directory(join(root,"companion"),false);
+  archive.glob("**/*",{cwd:join(root,"companion"),ignore:["**/*.test.js"]});
   void archive.finalize();
 });
 companionRouter.post("/pair",async(req,res)=>{
@@ -46,26 +47,26 @@ companionRouter.post("/pair",async(req,res)=>{
   await mutate(uid,s=>{
     if(!s.pairing||s.pairing.hash!==codeHash||Date.parse(s.pairing.expiresAt)<Date.now())throw new HttpError(400,"Invalid or expired pairing code.");
     delete s.pairing;s.device={hash:hash(token),lastSeen:now(),pairedAt:now()};
-    activity(s,"Your browser companion was paired","No LinkedIn password or cookies were shared.","connection");
+    activity(s,"Your browser companion was paired","No LinkedIn or Instagram password or cookies were shared.","connection");
   });res.json({token});
 });
 companionRouter.post("/poll",async(req,res)=>{
   const {uid,digest}=await device(req);
+  // Old companions poll without a capability list and must never receive Instagram work.
+  const {channels} = z.object({channels:z.array(z.enum(["linkedin","instagram"])).max(2).default(["linkedin"])}).parse(req.body || {});
   const result=await mutate(uid,s=>{
     checkDevice(s,digest);s.device!.lastSeen=now();
     if(!s.profile.liveEnabled)return {action:null,reason:"Live sending is off."};
-    if(s.actions.some(a=>a.status==="running"&&a.channel==="linkedin"))return {action:null,reason:"Waiting for the current action."};
-    for(const a of s.actions.filter(a=>a.status==="queued"&&a.channel==="linkedin"&&Date.parse(a.scheduledAt)<=Date.now())) {
-      try{canSend(s,a);}catch(e){if(e instanceof HttpError&&e.status===429){deliveryFailed(s,a,e);continue;}a.status="pending";a.error=e instanceof Error?e.message:"Review before sending.";notify(s,`blocked:${a.id}`,"LinkedIn work needs review",a.error);continue;}
-      a.status="running";a.leaseId=randomBytes(16).toString("hex");a.leaseUntil=new Date(Date.now()+180000).toISOString();a.completedAt=now();
-      const contact=findContact(s,a.contactId);
-      return {action:{id:a.id,kind:a.kind,body:a.body,subject:a.subject,linkedinUrl:contact.linkedinUrl,contactName:contact.name,leaseId:a.leaseId},reason:"Action claimed."};
+    if(s.actions.some(a=>a.status==="running"&&["linkedin","instagram"].includes(a.channel)))return {action:null,reason:"Waiting for the current action."};
+    for(const a of s.actions.filter(a=>a.status==="queued"&&channels.some(c=>c===a.channel)&&Date.parse(a.scheduledAt)<=Date.now())) {
+      try{return {action:claimBrowserAction(s,a,digest),reason:"Action claimed."};}
+      catch(e){if(e instanceof HttpError&&e.status===429){deliveryFailed(s,a,e);continue;}a.status="pending";a.error=e instanceof Error?e.message:"Review before sending.";notify(s,`blocked:${a.id}`,"Browser work needs review",a.error);continue;}
     }
-    return {action:null,reason:"No approved LinkedIn action ready."};
+    return {action:null,reason:"No approved action ready for the permitted browser channels."};
   });
   if(!result.action&&Date.now()-(scans.get(uid)||0)>180000) {
     const s=await readState(uid);
-    if(s.profile.liveEnabled&&s.device?.hash===digest) {
+    if(channels.includes("linkedin")&&s.profile.liveEnabled&&rules(s).approved&&rules(s).linkedin&&s.device?.hash===digest) {
       const contacts=s.contacts.filter(c=>!c.excluded&&c.linkedinUrl&&s.actions.some(a=>a.contactId===c.id&&a.channel==="linkedin"&&a.status==="sent")&&s.campaigns.some(p=>p.id===c.campaignId&&p.status==="active"));
       if(contacts.length){
         const index=Math.floor(Date.now()/180000)%contacts.length,contact=contacts[index];
@@ -80,14 +81,11 @@ companionRouter.post("/authorize/:id",async(req,res)=>{
   const {uid,digest}=await device(req),{leaseId}=z.object({leaseId:z.string()}).parse(req.body);
   const allowed=await mutate(uid,s=>{
     checkDevice(s,digest);const a=findAction(s,String(req.params.id));
-    if(a.status!=="running"||a.leaseId!==leaseId||Date.parse(a.leaseUntil||"")<Date.now())throw new HttpError(409,"This action lease expired.");
-    // Exclude this already-counted running action when checking the daily budget.
-    a.status="queued";
-    try{canSend(s,a);reserve(s,0,1);}catch(e){
+    try{authorizeBrowserAction(s,a.id,leaseId,digest);}catch(e){
       if(e instanceof HttpError&&e.status===429){deliveryFailed(s,a,e);return false;}
-      a.status="running";throw e;
+      throw e;
     }
-    a.status="running";return true;
+    return true;
   });
   if(!allowed){res.status(429).json({error:"Daily allowance reached. This unsent approved action remains queued until the UTC reset."});return;}
   res.json({authorized:true});
@@ -98,11 +96,13 @@ companionRouter.post("/result/:id",async(req,res)=>{
   await mutate(uid,s=>{
     checkDevice(s,digest);const a=findAction(s,String(req.params.id));
     if(a.status!=="running"||a.leaseId!==input.leaseId)throw new HttpError(409,"This action no longer belongs to this execution.");
+    if(input.status==="sent"&&!a.dispatchAuthorizedAt)throw new HttpError(409,"This send was not authorized.");
     a.status=input.status;a.error=input.status==="sent"?"":input.detail;a.completedAt=now();
     if(input.status==="uncertain"){const goal=s.campaigns.find(c=>c.id===a.campaignId);if(goal)goal.status="paused";}
-    if(input.status==="sent")findContact(s,a.contactId).status=a.kind==="connection_request"?"connection_requested":"contacted";
-    activity(s,input.status==="sent"?"LinkedIn confirmed the action":"LinkedIn action needs attention",`${a.contactName}: ${input.detail}`,input.status==="sent"?"sent":"warning");
-    if(input.status!=="sent")notify(s,`linkedin:${a.id}`,"LinkedIn needs attention",`${a.contactName}: ${input.detail}. Check the destination; uncertain actions are never retried automatically.`);
+    if(input.status==="sent"){findContact(s,a.contactId).status=a.kind==="connection_request"?"connection_requested":"contacted";confirmInstagramFirstSend(s,a);}
+    const platform=a.channel==="instagram"?"Instagram":"LinkedIn";
+    activity(s,input.status==="sent"?`${platform} confirmed the action`:`${platform} action needs attention`,`${a.contactName}: ${input.detail}`,input.status==="sent"?"sent":"warning");
+    if(input.status!=="sent")notify(s,`${a.channel}:${a.id}`,`${platform} needs attention`,`${a.contactName}: ${input.detail}. Check the destination; uncertain actions are never retried automatically.`);
     if(/verification|captcha|restriction|checkpoint|account|login|sign.in/i.test(input.detail)&&input.status!=="sent"){
       s.profile.liveEnabled=false;
       for(const c of s.campaigns)if(c.status==="active")c.status="paused";

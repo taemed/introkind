@@ -54,9 +54,11 @@ export function VerifyDialog({ contact, channel, onClose }: { contact: Contact; 
     { ok: roleQuote.trim().length >= 5 && !!contact.role && !!contact.company && has(roleQuote, contact.role) && has(roleQuote, contact.company), label: `Role quote contains "${contact.role || "role"}" and "${contact.company || "company"}"` },
     channel === "email"
       ? { ok: contactQuote.trim().length >= 5 && has(contactQuote, contact.email), label: `Contact quote contains their email${contact.email ? ` "${contact.email}"` : ""}` }
+      : channel === "instagram"
+        ? { ok: contactQuote.trim().length >= 5 && has(contactQuote, contact.instagramUrl || ""), label: "Contact quote contains their exact Instagram profile URL" }
       : channel === "linkedin"
         ? { ok: contactQuote.trim().length >= 5 && has(contactQuote, contact.linkedinUrl), label: "Contact quote contains their LinkedIn URL" }
-        : { ok: contactQuote.trim().length >= 5 && (has(contactQuote, contact.email) || has(contactQuote, contact.linkedinUrl)), label: "Contact quote contains their email or LinkedIn URL" },
+        : { ok: contactQuote.trim().length >= 5 && (has(contactQuote, contact.email) || has(contactQuote, contact.linkedinUrl) || has(contactQuote, contact.instagramUrl || "")), label: "Contact quote contains their exact email or profile URL" },
     { ok: fitReason.trim().length >= 10, label: "Fit reason, at least 10 characters" },
     { ok: attested, label: "You checked the source yourself" },
   ];
@@ -75,13 +77,13 @@ export function VerifyDialog({ contact, channel, onClose }: { contact: Contact; 
         ) : (
           <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">This person has no valid public https source. Edit them in People and add the public page where you found them before verifying.</div>
         )}
-        {(!contact.role || !contact.company || (!contact.email && !contact.linkedinUrl)) && (
-          <p className="text-xs text-[hsl(36_70%_32%)]">Missing {[!contact.role && "role", !contact.company && "company", !contact.email && !contact.linkedinUrl && "email or LinkedIn URL"].filter(Boolean).join(", ")}. Add it in People first.</p>
+        {(!contact.role || !contact.company || (!contact.email && !contact.linkedinUrl && !contact.instagramUrl)) && (
+          <p className="text-xs text-[hsl(36_70%_32%)]">Missing {[!contact.role && "role", !contact.company && "company", !contact.email && !contact.linkedinUrl && !contact.instagramUrl && "email or exact profile URL"].filter(Boolean).join(", ")}. Add it in People first.</p>
         )}
         <div className="space-y-3">
           <Q l="Identity quote" v={identityQuote} on={setIdentity} id="identity" ph={`Text showing "${contact.name}"`} />
           <Q l="Role quote" v={roleQuote} on={setRole} id="role" ph={`e.g. "${contact.role || "Head of Product"} at ${contact.company || "Company"}"`} />
-          <Q l="Contact quote" v={contactQuote} on={setContactQ} id="contact" ph={(channel === "email" ? contact.email : channel === "linkedin" ? contact.linkedinUrl : contact.email || contact.linkedinUrl) || "Their contact as shown on the source"} />
+          <Q l="Contact quote" v={contactQuote} on={setContactQ} id="contact" ph={(channel === "instagram" ? contact.instagramUrl : channel === "email" ? contact.email : channel === "linkedin" ? contact.linkedinUrl : contact.email || contact.linkedinUrl || contact.instagramUrl) || "Their contact as shown on the source"} />
           <Q l="Why they fit this goal" v={fitReason} on={setFit} id="fit" ph="One or two sentences" />
           <label className="flex items-start gap-2 text-sm"><Checkbox checked={attested} onCheckedChange={(v) => setAttested(v === true)} className="mt-0.5" data-testid="checkbox-attest" />
             <span>I personally opened the public source and confirmed their current role, contact route, and fit.</span></label>

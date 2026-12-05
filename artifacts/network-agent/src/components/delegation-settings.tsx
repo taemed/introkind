@@ -1,4 +1,4 @@
-import { AlertTriangle, ShieldCheck, Mail, Linkedin, CalendarClock } from "lucide-react";
+import { AlertTriangle, ShieldCheck, Mail, Linkedin, Instagram, CalendarClock } from "lucide-react";
 import type { Delegation, DelegationDurationMinutes } from "@workspace/api-client-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -35,11 +35,11 @@ export function DelegationSettings({ value, onChange, timezone, blockers = [] }:
       <div>
         <div className="mb-2 text-sm font-medium">Channels Introkind may use</div>
         <div className="space-y-2">
-          {([["email", Mail, "Email through Gmail", "Drafts and, once live, sends from your connected Gmail."], ["linkedin", Linkedin, "LinkedIn", "Requires the companion running in your browser while online."], ["scheduling", CalendarClock, "Scheduling", "Reads free/busy and drafts calendar invitations for approval."]] as const).map(([k, Icon, l, sub]) => (
+          {([["email", Mail, "Email through Gmail", "Drafts and, once live, sends from your connected Gmail."], ["linkedin", Linkedin, "LinkedIn", "Requires the companion running in your browser while online."], ["instagram", Instagram, "Instagram · experimental", "Optional companion site access and a separate exact first-send approval. Not approved by Meta; replies are imported manually."], ["scheduling", CalendarClock, "Scheduling", "Reads free/busy and drafts calendar invitations for approval."]] as const).map(([k, Icon, l, sub]) => (
             <label key={k} className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card px-4 py-3 transition hover:border-foreground/25">
               <Icon className="mt-0.5 h-4 w-4 text-comet" />
               <div className="flex-1"><div className="text-sm font-medium">{l}</div><div className="text-xs text-muted-foreground">{sub}</div></div>
-              <Switch checked={d[k]} onCheckedChange={(v) => set(k, v)} data-testid={`switch-delegation-${k}`} />
+              <Switch checked={Boolean(d[k])} onCheckedChange={(v) => set(k, v)} data-testid={`switch-delegation-${k}`} />
             </label>
           ))}
         </div>

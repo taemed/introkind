@@ -27,3 +27,57 @@ when no outgoing job is ready. Only messages with an exact matching sender
 are imported. Unsupported conversations must be recorded manually in Inbox.
 This is not a guarantee of real-time inbox coverage; inspect LinkedIn during
 the initial controlled tests.
+
+## Optional Instagram outbound DMs
+
+Version 0.2.0 adds an experimental, English-language Instagram browser adapter.
+This is **not a Meta-approved API integration** and has **not been verified
+against a live Instagram account**. Offline semantic-DOM fixtures are not
+evidence of live compatibility, delivery or account safety.
+
+1. Download the new ZIP from Connections and reload the unpacked extension.
+   Existing pairing and LinkedIn support remain; older companions never receive
+   Instagram jobs.
+2. In the popup, explicitly choose **Allow Instagram site access**. This requests
+   `https://www.instagram.com/*` only when clicked. Sign in directly on Instagram.
+   No Instagram password, cookie or session token is requested or exported.
+3. In Introkind Settings, enable the separate Instagram channel and approve the
+   delegation boundaries. Site permission, channel consent and live sending
+   are three separate controls.
+4. Create an Instagram goal, review its strategy and people, add each person's
+   exact public profile URL or handle and verify current identity, role and fit.
+   Do not guess handles. The saved display name must match the visible recipient.
+5. Draft an Instagram DM, inspect its full recipient URL and exact text, and
+   check the **separate Instagram controlled first-send** acknowledgement in
+   Approvals. A prior email/LinkedIn test does not grant this permission.
+6. Only after a separately approved exact-recipient/message live test, enable
+   sending and Start. Until the first Instagram action is platform-confirmed
+   or explicitly owner-confirmed, other Instagram work is blocked.
+
+The adapter opens the exact profile, checks the displayed name, opens its
+direct Message control and requires a matching profile link and name in the
+active conversation header. It will not use a search result or a sidebar match
+as the recipient check, overwrite a draft, send to a group, solve a challenge,
+bypass an account restriction, or use a hidden/private API. Messages are
+limited to 1,000 characters by this prototype.
+
+The server rechecks ownership, the device, action lease, snapshot, goal,
+recipient, delegation, suppression and shared limits just before issuing a
+single send authorization. The browser rechecks local pause/site permission,
+then recipient and exact draft immediately before clicking. Pause/revocation
+cannot recall an already authorized/dispatched send.
+
+Only an explicitly recognized outgoing copy of the exact message together with
+a cleared composer counts as platform confirmation. Missing confirmation or an
+interruption is uncertain, pauses work, and is never automatically retried.
+Check Instagram yourself before confirming or explicitly retrying. Revoking a
+permission cannot erase an unresolved first send.
+
+**Instagram replies are not automatically scanned.** Record the actual incoming
+reply in the existing Inbox. That stops cold follow-ups, applies opt-outs across
+matching workspace identities and allows the existing Manual handoff or narrow
+Auto reply/calendar workflow. Calendar invitations still require a verified
+email, connected Google account and the existing scheduling consent.
+
+Offline checks: `pnpm --filter @workspace/api-server test`. The test file in
+this directory is a development fixture, not browser automation or a live test.

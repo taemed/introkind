@@ -30,7 +30,7 @@ export function useJourney() {
 }
 
 export const DEFAULT_DELEGATION: Delegation = {
-  approved: false, email: true, linkedin: false, scheduling: false,
+  approved: false, email: true, linkedin: false, instagram: false, scheduling: false,
   workdays: [1, 2, 3, 4, 5], startHour: 9, endHour: 17, durationMinutes: 30,
   noticeHours: 24, bufferMinutes: 15, dailyAiTokens: 80000, dailyToolCalls: 100,
 };
@@ -86,6 +86,7 @@ export const PURPOSE_LABEL: Record<string, string> = {
 export const KIND_LABEL: Record<string, string> = {
   connection_request: "Connection request",
   linkedin_message: "LinkedIn message",
+  instagram_message: "Instagram DM",
   email: "Email",
   reply: "Reply",
   followup: "Follow-up",

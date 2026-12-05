@@ -37,7 +37,8 @@ export function CampaignForm({ initial, onSubmit, busy, submitLabel, lockChannel
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5">
           <Label>Channel</Label>
-          <Seg disabled={lockChannel} value={v.channel} options={[["linkedin", "LinkedIn"], ["email", "Email"]]} onChange={(x) => set("channel", x as CampaignInput["channel"])} />
+          <Seg disabled={lockChannel} value={v.channel} options={[["linkedin", "LinkedIn"], ["email", "Email"], ["instagram", "Instagram"]]} onChange={(x) => set("channel", x as CampaignInput["channel"])} />
+          {v.channel === "instagram" && <p className="text-xs text-muted-foreground">Experimental browser-based DMs, not a Meta-approved API. Requires optional Instagram site access, channel permission and separate first-send approval. Replies must be recorded manually in Inbox.</p>}
         </div>
         <div className="space-y-1.5">
           <Label>Mode</Label>
