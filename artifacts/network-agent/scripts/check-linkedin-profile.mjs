@@ -21,12 +21,13 @@ try {
   const empty = { paired: false, requestId: "", status: "none", expiresAt: "", detail: "", sourceUrl: "" };
   const unpaired = render(empty);
   assert.match(unpaired, /Connect LinkedIn companion/);
-  assert.match(unpaired, /Download companion 0\.5\.2/);
+  assert.match(unpaired, /Download companion 0\.5\.3/);
   assert.match(unpaired, /paired app address must match this page/);
   assert.match(unpaired, /without the companion/);
   assert.match(unpaired, /password and cookies stay in your browser/);
   const paired = render({ ...empty, paired: true });
   assert.match(paired, /Read my LinkedIn profile/);
+  assert.match(paired, /link stays visible for account verification/);
   assert.match(paired, /LinkedIn profile not verified until imported/);
   const pending = render({ ...empty, paired: true, requestId: "synthetic-request", status: "pending", detail: "Waiting for your own profile." });
   assert.match(pending, /Cancel import/);

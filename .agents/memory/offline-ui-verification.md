@@ -28,3 +28,14 @@ tests, and distinguish those checks from verification in installed Chrome. When
 diagnosing a screenshot, compare the displayed release with the download being
 tested; a workspace patch does not update a published download or an installed
 unpacked extension.
+
+Injected browser readers should return explicit serializable outcomes for
+expected failures rather than depending on exception propagation.
+
+**Why:** A direct function test can correctly see a thrown error while Chrome's
+script-injection boundary supplies an empty result instead. That hides the
+specific failure behind a generic import message.
+
+**How to apply:** Test the reader-to-popup result protocol as well as the
+reader's logic. Preserve useful failure details across that boundary, while
+keeping unknown layouts and unverified account identities blocked.

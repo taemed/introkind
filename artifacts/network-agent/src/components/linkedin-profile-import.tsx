@@ -63,9 +63,9 @@ export function LinkedInProfileImport({ ownerId, appliedRequestId, onPrefill }: 
         <div className="space-y-3">
           <p className="text-sm font-medium">Browser paired · LinkedIn profile not verified until imported</p>
           <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
-            <li>Download companion <strong>0.5.2</strong> below, replace your unpacked extension files, then reload it in Chrome.</li>
+            <li>Download companion <strong>0.5.3</strong> below, replace your unpacked extension files, then reload it in Chrome.</li>
             <li>Choose <strong>Read my LinkedIn profile</strong> here to allow one import for ten minutes.</li>
-            <li>Open LinkedIn, sign in directly, then choose <strong>Me → View profile</strong>.</li>
+            <li>Open LinkedIn, sign in directly, then choose <strong>Me → View profile</strong>. Once your profile loads, open the <strong>Me</strong> menu again so its <strong>View profile</strong> link stays visible for account verification.</li>
             <li>Open the extension and select <strong>Import my LinkedIn profile</strong>. Return here to review your editable details. You do not need to start the outreach worker.</li>
           </ol>
           <div className="flex flex-wrap gap-2">
@@ -95,7 +95,7 @@ export function LinkedInProfileImport({ ownerId, appliedRequestId, onPrefill }: 
           </div>}
         </div>
       )}
-      <a className="inline-flex items-center gap-2 text-sm font-medium text-comet hover:underline" href={`${basePath}/api/orbit/companion/download.zip`} data-testid="link-onboarding-companion-download"><Download className="h-4 w-4" />Download companion 0.5.2</a>
+      <a className="inline-flex items-center gap-2 text-sm font-medium text-comet hover:underline" href={`${basePath}/api/orbit/companion/download.zip`} data-testid="link-onboarding-companion-download"><Download className="h-4 w-4" />Download companion 0.5.3</a>
       {current && current.status !== "none" && <div aria-live="polite" className="space-y-2 rounded-xl bg-secondary/50 p-3 text-sm" data-testid="linkedin-import-status">
         <p>{current.detail}</p>
         {current.status === "pending" && <p className="font-medium">Permission granted. This page is now waiting for you to open your own LinkedIn profile, open the Chrome extension, and click Import my LinkedIn profile. It will not read LinkedIn until you do that. Keep this page open; imported details will appear here automatically.</p>}

@@ -1,6 +1,6 @@
 # Introkind private companion
 
-## Read-only onboarding profile import (0.5.2)
+## Read-only onboarding profile import (0.5.3)
 
 The extension status appears above the controls and reports permission checks,
 profile inspection, upload and any error. A successful pairing is not an import
@@ -17,6 +17,13 @@ permission request. Missing/invalid inputs, denied access, failed requests and
 missing token confirmations remain visible at the top of the popup. App
 addresses without `https://` are normalized to HTTPS; insecure URLs and embedded
 credentials are rejected.
+
+If the profile's self-edit controls are not recognized, open LinkedIn's **Me**
+menu again while staying on your profile, so its **View profile** link remains
+visible when you open the extension. The reader can then match that signed-in
+account link to the exact profile URL. A conflicting or ambiguous account
+identity stops the read. Page inspection failures are returned as structured
+errors so Chrome cannot replace their useful explanation with an empty result.
 
 1. In onboarding's Background step, download and unzip this companion, then load
    it in desktop Chrome. Reload it if you had an older version.

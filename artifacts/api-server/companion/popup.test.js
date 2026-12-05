@@ -30,6 +30,7 @@ async function setup(mode = "success") {
       tabs: { async query() { return [{ id: 1, url: mode === "wrong-tab" ? "https://example.test/" : "https://www.linkedin.com/in/synthetic-owner/" }]; } },
       scripting: { async executeScript() {
         reads++;
+        if (mode === "reader-error") return [{ result: { error: "Keep your own profile open and open the Me menu so View profile is visible." } }];
         if (mode === "unrecognized") throw new Error("This cannot be verified as your own profile.");
         return [{ result: { sourceUrl: "https://www.linkedin.com/in/synthetic-owner/", suggestion: { name: "Synthetic Owner", headline: "Synthetic headline", bio: "" } } }];
       } },
@@ -151,6 +152,11 @@ test("wrong tabs and unrecognized profiles keep an actionable failure visible", 
   await unreadable.show();
   assert.match(unreadable.nodes.status.textContent, /cannot be verified as your own profile/);
   assert.equal(unreadable.requests.at(-1).body.status, "failed");
+  const structured = await setup("reader-error");
+  await structured.nodes.importProfile.onclick();
+  assert.match(structured.nodes.status.textContent,/open the Me menu so View profile is visible/);
+  assert.equal(structured.requests.at(-1).body.detail,"Keep your own profile open and open the Me menu so View profile is visible.");
+  assert.doesNotMatch(structured.nodes.status.textContent,/no readable profile result/);
 });
 test("the live status region appears before the popup's forms and controls", async () => {
   const html = await readFile(new URL("./popup.html", import.meta.url), "utf8");

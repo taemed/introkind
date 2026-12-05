@@ -97,7 +97,9 @@ el("importProfile").onclick=async()=>{
       throw new Error("Open your own LinkedIn profile using Me → View profile, then reopen this popup.");
     const result=await chrome.scripting.executeScript({target:{tabId:tab.id},func:readOwnLinkedInProfile});
     const profile=result[0]?.result;
-    if(!profile?.suggestion?.name)throw new Error("Your own profile could not be read. Nothing was imported.");
+    if(profile?.error)throw new Error(profile.error);
+    if(result[0]?.error)throw new Error(result[0].error.message||"Chrome blocked profile inspection. Reload LinkedIn and check the extension's LinkedIn site access.");
+    if(!profile?.suggestion?.name)throw new Error("Chrome returned no readable profile result. Reload your own LinkedIn profile and confirm that the latest companion has LinkedIn site access. Nothing was imported.");
     if(Date.now()>=Date.parse(pending.expiresAt))throw new Error("Import permission expired. Request a new import in Introkind.");
     await chrome.storage.local.set({status:"Profile read. Sending your details back to the paired Introkind app…"});
     const saved=await profileApi("result",{requestId:pending.requestId,status:"ready",detail:"Read-only profile import.",...profile});
