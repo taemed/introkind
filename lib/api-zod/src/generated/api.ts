@@ -8,6 +8,92 @@
 import * as zod from 'zod';
 
 
+export const GetAdminAccessResponse = zod.object({
+  "isAdmin": zod.boolean()
+})
+
+
+export const getAdminOverviewQueryDaysDefault = 30;
+
+export const GetAdminOverviewQueryParams = zod.object({
+  "days": zod.union([zod.literal(7),zod.literal(30),zod.literal(90)]).default(getAdminOverviewQueryDaysDefault)
+})
+
+export const getAdminOverviewResponseUsersTotalMin = 0;
+
+export const getAdminOverviewResponseNewUsersMin = 0;
+
+export const getAdminOverviewResponseOnboardedUsersMin = 0;
+
+export const getAdminOverviewResponseCompanionPairedUsersMin = 0;
+
+export const getAdminOverviewResponseGoogleConnectedUsersMin = 0;
+
+export const getAdminOverviewResponseUsersWithGoalsMin = 0;
+
+export const getAdminOverviewResponseUsersWithOutreachMin = 0;
+
+export const getAdminOverviewResponseActiveUsersMin = 0;
+
+export const getAdminOverviewResponseReturningUsersMin = 0;
+
+export const getAdminOverviewResponseDaysItemSignupsMin = 0;
+
+export const getAdminOverviewResponseDaysItemActiveUsersMin = 0;
+
+export const getAdminOverviewResponseUsersItemGoalsCountMin = 0;
+
+export const getAdminOverviewResponseUsersItemConfirmedOutreachCountMin = 0;
+
+
+
+export const GetAdminOverviewResponse = zod.object({
+  "generatedAt": zod.string(),
+  "environment": zod.enum(['development', 'production']),
+  "periodDays": zod.int(),
+  "periodStart": zod.string(),
+  "timezone": zod.string(),
+  "usersTotal": zod.int().min(getAdminOverviewResponseUsersTotalMin),
+  "newUsers": zod.int().min(getAdminOverviewResponseNewUsersMin),
+  "onboardedUsers": zod.int().min(getAdminOverviewResponseOnboardedUsersMin),
+  "companionPairedUsers": zod.int().min(getAdminOverviewResponseCompanionPairedUsersMin),
+  "googleConnectedUsers": zod.int().min(getAdminOverviewResponseGoogleConnectedUsersMin),
+  "usersWithGoals": zod.int().min(getAdminOverviewResponseUsersWithGoalsMin),
+  "usersWithOutreach": zod.int().min(getAdminOverviewResponseUsersWithOutreachMin),
+  "activeUsers": zod.int().min(getAdminOverviewResponseActiveUsersMin),
+  "returningUsers": zod.int().min(getAdminOverviewResponseReturningUsersMin),
+  "trackingStartedAt": zod.string().nullable(),
+  "days": zod.array(zod.object({
+  "date": zod.string(),
+  "signups": zod.int().min(getAdminOverviewResponseDaysItemSignupsMin),
+  "activeUsers": zod.int().min(getAdminOverviewResponseDaysItemActiveUsersMin)
+})),
+  "users": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "createdAt": zod.string(),
+  "lastSignInAt": zod.string().nullable(),
+  "lastAppVisitAt": zod.string().nullable(),
+  "onboardingComplete": zod.boolean(),
+  "companionPaired": zod.boolean(),
+  "googleConnected": zod.boolean(),
+  "goalsCount": zod.int().min(getAdminOverviewResponseUsersItemGoalsCountMin),
+  "confirmedOutreachCount": zod.int().min(getAdminOverviewResponseUsersItemConfirmedOutreachCountMin),
+  "activeInPeriod": zod.boolean(),
+  "returningInPeriod": zod.boolean()
+})),
+  "definitions": zod.array(zod.string())
+})
+
+
+export const RecordAppVisitBody = zod.object({
+
+})
+
+export const RecordAppVisitResponse = zod.void()
+
+
 export const getNetworkResponsePeopleItemOneMutualsItemNameMax = 150;
 
 export const getNetworkResponsePeopleItemOneMutualsItemLinkedinUrlMax = 600;

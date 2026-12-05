@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
-import { Compass, Target, Users, Network, Inbox, CheckSquare, Plug, Settings, LogOut } from "lucide-react";
+import { Compass, Target, Users, Network, Inbox, CheckSquare, Plug, Settings, LogOut, ShieldCheck } from "lucide-react";
 import { basePath, useWorkspace } from "@/lib/orbit";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/brand-logo";
+import { useAdminAccess } from "@/lib/admin-access";
 
 const NAV = [
   { href: "/dashboard", label: "Today", icon: Compass },
@@ -21,11 +22,13 @@ export function Shell({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const { data } = useWorkspace();
   const { user } = useUser();
+  const adminAccess = useAdminAccess();
   const { signOut } = useClerk();
   const pending = data?.actions.filter((a) => a.status === "pending").length ?? 0;
   const replies = data?.replies.length ?? 0;
   const live = data?.profile.liveEnabled;
   const active = (href: string) => location === href || location.startsWith(href + "/");
+  const adminVisible = adminAccess.isAuthReady && !adminAccess.isError && adminAccess.data?.isAdmin === true;
   const name = data?.profile.name || user?.firstName || user?.primaryEmailAddress?.emailAddress || "You";
 
   return (
@@ -55,6 +58,20 @@ export function Shell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+          {adminVisible && (
+            <Link
+              href="/admin"
+              aria-current={active("/admin") ? "page" : undefined}
+              data-testid="link-nav-admin"
+              className={cn(
+                "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
+                active("/admin") ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/80 hover:bg-[#28534c] hover:text-white",
+              )}
+            >
+              <ShieldCheck className="h-4 w-4 transition-transform group-hover:scale-110" />
+              <span className="flex-1">Owner report</span>
+            </Link>
+          )}
         </nav>
         <div className="m-[18px] border-t border-sidebar-border pt-5">
           <div className="flex items-center gap-2 text-xs">
@@ -90,6 +107,12 @@ export function Shell({ children }: { children: ReactNode }) {
               {n.label}
             </Link>
           ))}
+          {adminVisible && (
+            <Link href="/admin" aria-current={active("/admin") ? "page" : undefined} data-testid="link-nav-admin-mobile" className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs", active("/admin") ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Owner report
+            </Link>
+          )}
         </nav>
       </header>
 

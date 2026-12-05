@@ -14,6 +14,7 @@ const pages: Record<string, [string, string]> = {
   "/inbox": ["Conversations", "Read replies and continue your conversations with personal context."],
   "/connections": ["Connections", "Manage your Gmail, calendar and private browser companion connections."],
   "/settings": ["Your rules", "Manage your profile, Manual or Auto mode, delegation and sending boundaries."],
+  "/admin": ["Owner report", "Private Introkind owner report for signups, observed activity and account adoption."],
 };
 
 export function DocumentMetadata() {
@@ -30,6 +31,30 @@ export function DocumentMetadata() {
       ['meta[name="twitter:title"]', title],
       ['meta[name="twitter:description"]', description],
     ]) document.querySelector(selector)?.setAttribute("content", content);
+    let robotsMeta: HTMLMetaElement | null = null;
+    let previousRobots: string | null = null;
+    let createdRobotsMeta = false;
+    if (key === "/admin") {
+      robotsMeta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+      if (!robotsMeta) {
+        robotsMeta = document.createElement("meta");
+        robotsMeta.name = "robots";
+        document.head.appendChild(robotsMeta);
+        createdRobotsMeta = true;
+      }
+      previousRobots = robotsMeta.getAttribute("content");
+      robotsMeta.setAttribute("content", "noindex, nofollow");
+    }
+    return () => {
+      if (!robotsMeta) return;
+      if (createdRobotsMeta && previousRobots === null) {
+        robotsMeta.remove();
+      } else if (previousRobots === null) {
+        robotsMeta.removeAttribute("content");
+      } else {
+        robotsMeta.setAttribute("content", previousRobots);
+      }
+    };
   }, [location]);
   return null;
 }

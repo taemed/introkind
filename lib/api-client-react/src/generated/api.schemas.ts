@@ -5,6 +5,79 @@
  * Orbit private networking agent
  * OpenAPI spec version: 1.0.0
  */
+export interface AdminAccess {
+  isAdmin: boolean;
+}
+
+export interface AppVisitInput { [key: string]: unknown }
+
+export interface AdminDay {
+  date: string;
+  /** @minimum 0 */
+  signups: number;
+  /** @minimum 0 */
+  activeUsers: number;
+}
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+  /** @nullable */
+  lastSignInAt: string | null;
+  /** @nullable */
+  lastAppVisitAt: string | null;
+  onboardingComplete: boolean;
+  companionPaired: boolean;
+  googleConnected: boolean;
+  /** @minimum 0 */
+  goalsCount: number;
+  /** @minimum 0 */
+  confirmedOutreachCount: number;
+  activeInPeriod: boolean;
+  returningInPeriod: boolean;
+}
+
+export type AdminOverviewEnvironment = typeof AdminOverviewEnvironment[keyof typeof AdminOverviewEnvironment];
+
+
+export const AdminOverviewEnvironment = {
+  development: 'development',
+  production: 'production',
+} as const;
+
+export interface AdminOverview {
+  generatedAt: string;
+  environment: AdminOverviewEnvironment;
+  periodDays: number;
+  periodStart: string;
+  timezone: string;
+  /** @minimum 0 */
+  usersTotal: number;
+  /** @minimum 0 */
+  newUsers: number;
+  /** @minimum 0 */
+  onboardedUsers: number;
+  /** @minimum 0 */
+  companionPairedUsers: number;
+  /** @minimum 0 */
+  googleConnectedUsers: number;
+  /** @minimum 0 */
+  usersWithGoals: number;
+  /** @minimum 0 */
+  usersWithOutreach: number;
+  /** @minimum 0 */
+  activeUsers: number;
+  /** @minimum 0 */
+  returningUsers: number;
+  /** @nullable */
+  trackingStartedAt: string | null;
+  days: AdminDay[];
+  users: AdminUser[];
+  definitions: string[];
+}
+
 export interface NetworkMutual {
   /**
      * @minLength 1
@@ -817,4 +890,17 @@ export interface PairingResult {
   expiresAt: string;
   downloadUrl: string;
 }
+
+export type GetAdminOverviewParams = {
+days?: GetAdminOverviewDays;
+};
+
+export type GetAdminOverviewDays = typeof GetAdminOverviewDays[keyof typeof GetAdminOverviewDays];
+
+
+export const GetAdminOverviewDays = {
+  NUMBER_7: 7,
+  NUMBER_30: 30,
+  NUMBER_90: 90,
+} as const;
 

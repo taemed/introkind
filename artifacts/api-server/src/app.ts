@@ -8,6 +8,7 @@ import { publishableKeyFromHost } from "@clerk/shared/keys";
 import { CLERK_PROXY_PATH, clerkProxyMiddleware, getClerkProxyHost } from "./middlewares/clerkProxyMiddleware";
 import { orbitRouter, orbitErrors } from "./routes/orbit";
 import { companionRouter } from "./routes/companion";
+import { adminRouter } from "./routes/admin";
 
 const app: Express = express();
 
@@ -40,6 +41,7 @@ app.use("/api/orbit/companion", companionRouter);
 app.use(clerkMiddleware(req => ({
   publishableKey: publishableKeyFromHost(getClerkProxyHost(req) ?? "", process.env.CLERK_PUBLISHABLE_KEY),
 })));
+app.use("/api/admin", adminRouter);
 app.use("/api/orbit", orbitRouter);
 app.use("/api", router);
 app.use(orbitErrors);

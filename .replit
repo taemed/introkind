@@ -21,3 +21,8 @@ timeoutMs = 20000
 
 [objectStorage]
 defaultBucketID = "replit-objstore-7d079f0d-0e8d-40ef-8f85-5dc56c0f8790"
+
+[userenv]
+
+[userenv.shared]
+INTROKIND_ADMIN_EMAILS = "youssef.farrag@hotmail.com"

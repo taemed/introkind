@@ -10,6 +10,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import { Shell } from "@/components/shell";
 import { DocumentMetadata } from "@/components/document-metadata";
+import { ProductActivityTracker } from "@/components/product-activity-tracker";
 import { OrbitMark } from "@/components/bits";
 import { useWorkspace } from "@/lib/orbit";
 import Landing from "@/pages/landing";
@@ -24,6 +25,7 @@ import Approvals from "@/pages/approvals";
 import InboxPage from "@/pages/inbox";
 import Connections from "@/pages/connections";
 import Settings from "@/pages/settings";
+import Admin from "@/pages/admin";
 
 const queryClient = new QueryClient();
 
@@ -154,6 +156,7 @@ function Router() {
         <Route path="/inbox">{() => <Private><InboxPage /></Private>}</Route>
         <Route path="/connections">{() => <Private><Connections /></Private>}</Route>
         <Route path="/settings">{() => <Private><Settings /></Private>}</Route>
+        <Route path="/admin">{() => <Private bare><Admin /></Private>}</Route>
         <Route component={NotFound} />
       </Switch>
     </RoutedErrorBoundary>
@@ -185,6 +188,7 @@ function ClerkProviderWithRoutes() {
         <ClerkQueryClientCacheInvalidator />
         <TooltipProvider>
           <DocumentMetadata />
+          <ProductActivityTracker />
           <Router />
           <Toaster />
         </TooltipProvider>

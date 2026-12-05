@@ -3,6 +3,7 @@ import { pool } from "@workspace/db";
 import { z } from "zod/v4";
 import { assertDelegation, type Evidence, type Notification, type Call, type Usage } from "./journey";
 import { instagramIdentity } from "./instagram";
+import type { ProductActivity } from "./product-activity";
 import type { LinkedInImportRecord } from "./linkedin-profile";
 import { type NetworkState, networkRelationship, assertNetworkConnectionRequest } from "./network";
 import { applyFreeLimits, freeLiveActionIds, FREE_PLAN } from "./free-plan";
@@ -34,6 +35,7 @@ export type Document = z.infer<typeof ExtractDocumentResponse> & {
 };
 type Activity = { id: string; title: string; detail: string; kind: string; createdAt: string };
 export interface State {
+  productActivity?: ProductActivity;
   network?: NetworkState;
   linkedinAccount?: { url: string; name: string; verifiedAt: string; deviceHash: string };
   linkedinImport?: LinkedInImportRecord;

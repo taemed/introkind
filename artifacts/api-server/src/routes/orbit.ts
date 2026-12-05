@@ -20,6 +20,7 @@ import { ingestReply, syncMail, reconcileBooking } from "../lib/orbit/worker";
 import { profileFromDocument } from "../lib/orbit/document-profile";
 import { interval, metadata, timezone, validateBooking, latestReply } from "../lib/orbit/calendar-safety";
 import { journey, verifyEvidence, notify, metered, rules, schedulingAllowed, reminders } from "../lib/orbit/journey";
+import { recordForegroundVisit } from "../lib/orbit/product-activity";
 
 export const orbitRouter = Router();
 const owner = (req: Request) => {
@@ -75,6 +76,14 @@ orbitRouter.get("/connections/google/callback",async(req,res)=>{
   res.redirect("/connections?connected=google");
 });
 orbitRouter.use((req,_res,next)=>{owner(req);next();});
+orbitRouter.post("/activity/visit", async (req, res): Promise<void> => {
+  schemas.RecordAppVisitBody.parse(req.body);
+  const uid = owner(req), at = new Date(), previous = (await readState(uid)).productActivity?.lastVisitAt;
+  if (!previous || previous.slice(0, 10) !== at.toISOString().slice(0, 10) || at.getTime() - Date.parse(previous) >= 60000) {
+    await mutate(uid, state => recordForegroundVisit(state, at));
+  }
+  res.sendStatus(204);
+});
 orbitRouter.get("/linkedin/profile-import",async(req,res):Promise<void>=>{
   res.json(profileImportView(await readState(owner(req))));
 });

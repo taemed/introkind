@@ -6,6 +6,44 @@ info:
 servers:
   - url: /api
 paths:
+  /admin/access:
+    get:
+      operationId: getAdminAccess
+      responses:
+        "200":
+          description: Server-verified owner access, never inferred from browser metadata
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminAccess" }
+        "401": { description: Sign-in required }
+        "503": { description: Account verification unavailable }
+  /admin/overview:
+    get:
+      operationId: getAdminOverview
+      parameters:
+        - name: days
+          in: query
+          schema: { type: integer, enum: [7, 30, 90], default: 30 }
+      responses:
+        "200":
+          description: Private owner-only signup and product usage report for the current auth environment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminOverview" }
+        "401": { description: Sign-in required }
+        "403": { description: Owner access required }
+        "503": { description: Complete account data unavailable }
+  /orbit/activity/visit:
+    post:
+      operationId: recordAppVisit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppVisitInput" }
+      responses:
+        "204": { description: Authenticated foreground visit recorded using server time }
+        "401": { description: Sign-in required }
   /orbit/network:
     get:
       operationId: getNetwork
@@ -450,6 +488,66 @@ paths:
         "204": { description: Device access revoked }
 components:
   schemas:
+    AdminAccess:
+      type: object
+      required: [isAdmin]
+      properties:
+        isAdmin: { type: boolean }
+    AppVisitInput:
+      type: object
+      additionalProperties: false
+    AdminDay:
+      type: object
+      required: [date, signups, activeUsers]
+      properties:
+        date: { type: string }
+        signups: { type: integer, minimum: 0 }
+        activeUsers: { type: integer, minimum: 0 }
+    AdminUser:
+      type: object
+      required: [id, name, email, createdAt, lastSignInAt, lastAppVisitAt, onboardingComplete, companionPaired, googleConnected, goalsCount, confirmedOutreachCount, activeInPeriod, returningInPeriod]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        createdAt: { type: string }
+        lastSignInAt: { type: [string, "null"] }
+        lastAppVisitAt: { type: [string, "null"] }
+        onboardingComplete: { type: boolean }
+        companionPaired: { type: boolean }
+        googleConnected: { type: boolean }
+        goalsCount: { type: integer, minimum: 0 }
+        confirmedOutreachCount: { type: integer, minimum: 0 }
+        activeInPeriod: { type: boolean }
+        returningInPeriod: { type: boolean }
+    AdminOverview:
+      type: object
+      required: [generatedAt, environment, periodDays, periodStart, timezone, usersTotal, newUsers, onboardedUsers, companionPairedUsers, googleConnectedUsers, usersWithGoals, usersWithOutreach, activeUsers, returningUsers, trackingStartedAt, days, users, definitions]
+      properties:
+        generatedAt: { type: string }
+        environment: { type: string, enum: [development, production] }
+        periodDays: { type: integer }
+        periodStart: { type: string }
+        timezone: { type: string }
+        usersTotal: { type: integer, minimum: 0 }
+        newUsers: { type: integer, minimum: 0 }
+        onboardedUsers: { type: integer, minimum: 0 }
+        companionPairedUsers: { type: integer, minimum: 0 }
+        googleConnectedUsers: { type: integer, minimum: 0 }
+        usersWithGoals: { type: integer, minimum: 0 }
+        usersWithOutreach: { type: integer, minimum: 0 }
+        activeUsers: { type: integer, minimum: 0 }
+        returningUsers: { type: integer, minimum: 0 }
+        trackingStartedAt: { type: [string, "null"] }
+        days:
+          type: array
+          items: { $ref: "#/components/schemas/AdminDay" }
+        users:
+          type: array
+          items: { $ref: "#/components/schemas/AdminUser" }
+        definitions:
+          type: array
+          items: { type: string }
     NetworkMutual:
       type: object
       required: [name, linkedinUrl]

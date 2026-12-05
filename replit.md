@@ -13,6 +13,7 @@ A private, goal-driven networking prototype for finding relevant people and turn
 - `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-linkedin-profile.mjs` — offline onboarding import rendering and preservation of handwritten fields
 - `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-onboarding-targeting.mjs` — city/industry/ICP choices, custom entries and broad-selection checks
 - `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-network.mjs` — offline network directory, relationship evidence and demo privacy checks
+- `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-admin.mjs` — offline admin report, adoption rates, unknown historical visits and user pagination
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate clients and validation
 - `pnpm --filter @workspace/db run push` — development schema only
 - Workflows supply `PORT` and frontend `BASE_PATH`. Do not hardcode ports or start duplicate servers.
@@ -24,6 +25,9 @@ A private, goal-driven networking prototype for finding relevant people and turn
 - OpenAPI contract: `lib/api-spec/openapi.yaml`
 - Database schema: `lib/db/src/schema`; private state and transactional operations: API `lib/orbit/store.ts`
 - Clerk-managed sign-in; browser cookies authenticate the web app.
+- `/admin` is read-only and owner-restricted. The server matches a freshly retrieved Clerk account's verified primary email against `INTROKIND_ADMIN_EMAILS` (server-only, comma-separated); absent configuration, unverified emails, or provider failures never grant access. Configure each deployment environment; do not hardcode account IDs or auto-promote the first signup.
+- Admin accounts/signup dates come from the current Clerk instance, with complete bounded pagination (10,000 accounts / 100 pages maximum; incomplete reports fail explicitly). Workspace metrics are joined only to those accounts and project allowed counts, never credentials, message/document content or third-party contact details.
+- Product activity is authenticated foreground app presence with server UTC dates and 90-day daily retention; no page text, browsing history or third-party analytics events. Workers, companion polling and workspace refreshes never count as active users. Previous visits cannot be reconstructed; history before tracking began is marked untracked. Adoption metrics reflect retained current records, not historical milestones after deletion.
 - AI uses Replit AI Integrations through the shared OpenAI SDK package.
 - Unpacked Chrome companion source: `artifacts/api-server/companion`; downloadable from Connections.
 
