@@ -80,10 +80,10 @@ export default function CampaignDetail() {
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Panel title="Strategy" action={campaign.strategyApproved ? <StatusPill status="active" className="normal-case" /> : null}>
           {plan.isPending ? (
-            <PlanningState label="Orbit is researching and planning" secs={planSecs} />
+            <PlanningState label="Introkind is researching and planning" secs={planSecs} />
           ) : !campaign.strategy && !strategy ? (
             <div className="py-6 text-center">
-              <p className="mb-4 text-sm text-muted-foreground">Orbit reads your profile and this goal, then proposes who to approach, in what order, and what to say. Takes 30 to 60 seconds.</p>
+              <p className="mb-4 text-sm text-muted-foreground">Introkind reads your profile and this goal, then proposes who to approach, in what order, and what to say. Takes 30 to 60 seconds.</p>
               <Button onClick={() => plan.mutate({ id: campaign.id }, { onSuccess: () => refresh(), onError: fail("Planning failed") })} data-testid="button-plan"><Sparkles className="mr-2 h-4 w-4" />Draft a strategy</Button>
             </div>
           ) : (
@@ -111,7 +111,7 @@ export default function CampaignDetail() {
           ) : contacts.length === 0 ? (
             <div className="py-6 text-center">
               <Users className="mx-auto mb-3 h-6 w-6 text-muted-foreground" />
-              <p className="mb-4 text-sm text-muted-foreground">No one yet. Orbit can look for real people matching your audience, each with a reason and a source you can check.</p>
+              <p className="mb-4 text-sm text-muted-foreground">No one yet. Introkind can look for real people matching your audience, each with a reason and a source you can check.</p>
               <Button onClick={() => research.mutate({ id: campaign.id }, { onSuccess: (r) => { refresh(); toast({ title: r.length ? `Found ${r.length} people` : "No matches found", description: r.length ? "Review the sample before activating." : "Try broadening the audience." }); }, onError: fail("Research failed") })} data-testid="button-research"><Search className="mr-2 h-4 w-4" />Discover people</Button>
               <p className="mt-3 text-xs text-muted-foreground">Or <Link href="/people" className="underline">add someone yourself</Link>.</p>
             </div>

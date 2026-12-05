@@ -42,7 +42,7 @@ export default function InboxPage() {
         <ErrorPanel title="Conversations didn't load" error={journey.error} onRetry={() => journey.refetch()} />
       ) : journey.enabled && journey.data ? (
         journey.data.conversations.length === 0 ? (
-          <EmptyState icon={InboxIcon} title="No conversations yet" body={<>Threads appear once Orbit drafts or someone replies. If Gmail isn't connected, <Link href="/connections" className="underline">connect it</Link>.</>} />
+          <EmptyState icon={InboxIcon} title="No conversations yet" body={<>Threads appear once Introkind drafts or someone replies. If Gmail isn't connected, <Link href="/connections" className="underline">connect it</Link>.</>} />
         ) : (
           <div className="space-y-4">
             {sortConversations(journey.data.conversations).map((c) => (
@@ -51,7 +51,7 @@ export default function InboxPage() {
           </div>
         )
       ) : data.replies.length === 0 ? (
-        <EmptyState icon={InboxIcon} title="No replies yet" body={<>Replies show up here once people respond. If Gmail isn't connected, <Link href="/connections" className="underline">connect it</Link> so Orbit can see email replies.</>} />
+        <EmptyState icon={InboxIcon} title="No replies yet" body={<>Replies show up here once people respond. If Gmail isn't connected, <Link href="/connections" className="underline">connect it</Link> so Introkind can see email replies.</>} />
       ) : (
         <div className="space-y-3">
           {data.replies.map((r) => (
@@ -116,7 +116,7 @@ function MeetingDialog({ person: reply, onClose }: { person: Person; onClose: ()
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg">
-        <DialogHeader><DialogTitle className="font-display text-3xl font-normal">Schedule with {reply.contactName}</DialogTitle><DialogDescription>Open slots from your Google Calendar, inside your call hours. Either way Orbit only drafts; nothing is sent or booked until you approve it.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle className="font-display text-3xl font-normal">Schedule with {reply.contactName}</DialogTitle><DialogDescription>Open slots from your Google Calendar, inside your call hours. Either way Introkind only drafts; nothing is sent or booked until you approve it.</DialogDescription></DialogHeader>
         <div className="grid gap-2 sm:grid-cols-2">
           {([["proposal", "Propose a time", "Drafts a message suggesting this slot. No calendar change."], ["invitation", "Create invitation", "Drafts a calendar invite. Needs your approval before it's created."]] as const).map(([k, l, sub]) => (
             <button key={k} type="button" onClick={() => setIntent(k)} data-testid={`intent-${k}`}
@@ -196,7 +196,7 @@ function ConversationCard({ c, onDraft, onMeet }: { c: Conversation; onDraft: ()
         <Button size="sm" variant="outline" onClick={onMeet} data-testid={`button-schedule-${c.contactId}`}><CalendarPlus className="mr-1.5 h-3.5 w-3.5" />Schedule</Button>
         {handoff && lastOut && (
           <Button size="sm" variant="ghost" data-testid={`button-handoff-${c.contactId}`}
-            onClick={() => navigator.clipboard.writeText(lastOut.body).then(() => toast({ title: "Copied for manual send", description: "Orbit cannot verify messages sent outside the app. Record subsequent replies in this conversation." }), () => toast({ title: "Couldn't copy", variant: "destructive" }))}>
+            onClick={() => navigator.clipboard.writeText(lastOut.body).then(() => toast({ title: "Copied for manual send", description: "Introkind cannot verify messages sent outside the app. Record subsequent replies in this conversation." }), () => toast({ title: "Couldn't copy", variant: "destructive" }))}>
             <Copy className="mr-1.5 h-3.5 w-3.5" />Hand off: copy to send myself</Button>
         )}
       </div>

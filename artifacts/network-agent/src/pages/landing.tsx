@@ -14,7 +14,7 @@ export default function Landing() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6">
         <div className="flex items-center gap-2 text-primary">
           <OrbitMark className="h-8 w-8" />
-          <span className="font-display text-3xl">Orbit</span>
+          <span className="font-display text-3xl">Introkind</span>
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" asChild><Link href="/sign-in" data-testid="link-signin">Sign in</Link></Button>
@@ -29,20 +29,23 @@ export default function Landing() {
             Fewer messages.<br /><em className="text-comet">Better</em> conversations.
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">
-            Tell Orbit what you're after: an internship, a seed round, ten design partners. It drafts a plan, finds the few people worth writing to, and follows the approval mode you choose.
+            Tell Introkind what you're after: an internship, a seed round, ten design partners. It drafts a plan, finds the few people worth writing to, and follows the approval mode you choose.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button size="lg" asChild><Link href="/sign-up" data-testid="button-hero-start">Set your first goal <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
             <Button size="lg" variant="outline" asChild><a href="#example" data-testid="link-example">See an example</a></Button>
           </div>
         </div>
-        <div className="relative hidden items-center justify-center md:flex">
-          <div className="absolute h-[420px] w-[420px] rounded-full border border-border" />
-          <div className="absolute h-[300px] w-[300px] rounded-full border border-border" />
-          <div className="absolute h-[180px] w-[180px] rounded-full border border-comet/40" />
-          <div className="orbit-spin absolute h-[420px] w-[420px]"><span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-comet" /></div>
-          <div className="orbit-spin absolute h-[300px] w-[300px]" style={{ animationDuration: "9s", animationDirection: "reverse" }}><span className="absolute bottom-0 left-1/2 h-2.5 w-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-sage" /></div>
-          <div className="flex h-24 w-24 items-center justify-center rounded-full bg-primary font-display text-2xl text-primary-foreground">You</div>
+        <div className="rise relative flex flex-col justify-center overflow-hidden rounded-[24px] border border-border bg-[#e8f0e5] p-8 md:p-10">
+          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border border-primary/15 shadow-[0_0_0_28px_#176b5908,0_0_0_58px_#176b5905]" />
+          <div className="text-[10px] font-semibold uppercase tracking-[.16em] text-primary">Your personal networking concierge</div>
+          <h2 className="relative mt-6 font-display text-4xl leading-tight">You bring the intention.<br /><em>We'll mind the details.</em></h2>
+          <p className="mt-5 text-sm leading-relaxed text-muted-foreground">From finding the right person to preparing for a meaningful conversation, with your goals and boundaries at the centre.</p>
+          <div className="mt-7 space-y-4 border-t border-primary/15 pt-6 text-sm">
+            <div className="flex items-center gap-3"><Compass className="h-4 w-4 text-primary" />A reason behind every introduction</div>
+            <div className="flex items-center gap-3"><MessageSquareReply className="h-4 w-4 text-primary" />Your voice, never invented details</div>
+            <div className="flex items-center gap-3"><ShieldCheck className="h-4 w-4 text-primary" />Your approval and sending boundaries</div>
+          </div>
         </div>
       </section>
 
@@ -52,7 +55,7 @@ export default function Landing() {
             [Compass, "Goal first", "Every outreach traces back to something you're trying to make happen."],
             [Eye, "Researched, not scraped", "Each person comes with a reason they're worth your time."],
             [Hand, "You approve", "Manual by default. Auto only inside goals you've approved."],
-            [ShieldCheck, "No passwords", "LinkedIn runs in your own browser. Orbit never sees your credentials."],
+            [ShieldCheck, "No passwords", "LinkedIn runs in your own browser. Introkind never sees your credentials."],
           ].map(([Icon, t, b], i) => {
             const I = Icon as typeof Eye;
             return (
@@ -72,7 +75,7 @@ export default function Landing() {
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border-2 border-dashed border-comet bg-comet/10 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-comet" data-testid="label-example-workspace">
               Example workspace · fictional, read-only
             </div>
-            <h2 className="font-display text-5xl">What a week in Orbit looks like</h2>
+            <h2 className="font-display text-5xl">What a week with Introkind looks like</h2>
             <p className="mt-2 max-w-xl text-muted-foreground">Everyone here is made up. Your account starts empty and only ever contains people you or your goals add.</p>
           </div>
           <Button asChild><Link href="/sign-up">Start your own workspace</Link></Button>
@@ -130,11 +133,11 @@ export default function Landing() {
       <section className="star-field bg-sidebar py-20 text-sidebar-foreground">
         <div className="mx-auto max-w-3xl px-5 text-center">
           <h2 className="font-display text-5xl text-[hsl(42_45%_94%)]">Ten good conversations beat a thousand cold emails.</h2>
-          <p className="mt-4 text-sidebar-foreground/70">Students use it for interviews. Founders use it for rounds. Same product, different orbit.</p>
+          <p className="mt-4 text-sidebar-foreground/80">For interviews, finding collaborators, or your next chapter. Start with the relationships that matter to you.</p>
           <Button size="lg" className="mt-8 bg-comet text-white hover:bg-comet/90" asChild><Link href="/sign-up">Create your workspace</Link></Button>
         </div>
       </section>
-      <footer className="mx-auto max-w-6xl px-5 py-8 text-xs text-muted-foreground">Orbit · Nothing is sent without your goal, your rules, and, in manual mode, your click.</footer>
+      <footer className="mx-auto max-w-6xl px-5 py-8 text-xs text-muted-foreground">Introkind · Nothing is sent without your goal, your rules, and, in manual mode, your click.</footer>
     </div>
   );
 }

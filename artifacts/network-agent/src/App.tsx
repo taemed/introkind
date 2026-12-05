@@ -9,6 +9,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import { Shell } from "@/components/shell";
+import { DocumentMetadata } from "@/components/document-metadata";
 import { OrbitMark } from "@/components/bits";
 import { useWorkspace } from "@/lib/orbit";
 import Landing from "@/pages/landing";
@@ -53,41 +54,41 @@ const clerkAppearance = {
     logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
   },
   variables: {
-    colorPrimary: "hsl(16 84% 55%)",
-    colorForeground: "hsl(232 38% 14%)",
-    colorMutedForeground: "hsl(230 12% 40%)",
+    colorPrimary: "#176b59",
+    colorForeground: "#173c3a",
+    colorMutedForeground: "#58736b",
     colorDanger: "hsl(2 68% 47%)",
-    colorBackground: "hsl(42 50% 98%)",
-    colorInput: "hsl(42 38% 95%)",
-    colorInputForeground: "hsl(232 38% 14%)",
-    colorNeutral: "hsl(232 38% 14%)",
-    fontFamily: "'Geist', ui-sans-serif, sans-serif",
+    colorBackground: "#fbfcf7",
+    colorInput: "#f3f5ed",
+    colorInputForeground: "#173c3a",
+    colorNeutral: "#173c3a",
+    fontFamily: "'DM Sans', ui-sans-serif, sans-serif",
     borderRadius: "0.75rem",
   },
   elements: {
     rootBox: "w-full flex justify-center",
-    cardBox: "bg-[hsl(42_50%_98%)] border border-[hsl(36_24%_86%)] rounded-2xl w-[440px] max-w-full overflow-hidden shadow-[0_20px_60px_-30px_hsl(232_40%_20%/0.35)]",
+    cardBox: "bg-card border border-border rounded-2xl w-[440px] max-w-full overflow-hidden shadow-xl",
     card: "!shadow-none !border-0 !bg-transparent !rounded-none",
     footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
-    headerTitle: "font-['Instrument_Serif'] !font-normal !text-3xl text-[hsl(232_38%_14%)]",
-    headerSubtitle: "text-[hsl(230_12%_40%)]",
-    socialButtonsBlockButtonText: "text-[hsl(232_38%_14%)] font-medium",
-    formFieldLabel: "text-[hsl(232_38%_14%)] font-medium",
-    footerActionLink: "text-[hsl(16_84%_50%)] font-medium",
-    footerActionText: "text-[hsl(230_12%_40%)]",
-    dividerText: "text-[hsl(230_12%_40%)]",
-    identityPreviewEditButton: "text-[hsl(16_84%_50%)]",
+    headerTitle: "font-display !font-medium !text-3xl text-foreground",
+    headerSubtitle: "text-muted-foreground",
+    socialButtonsBlockButtonText: "text-foreground font-medium",
+    formFieldLabel: "text-foreground font-medium",
+    footerActionLink: "text-primary font-medium",
+    footerActionText: "text-muted-foreground",
+    dividerText: "text-muted-foreground",
+    identityPreviewEditButton: "text-primary",
     formFieldSuccessText: "text-[hsl(158_32%_32%)]",
-    alertText: "text-[hsl(232_38%_14%)]",
+    alertText: "text-foreground",
     logoBox: "h-12 justify-center",
     logoImage: "h-12 w-12",
-    socialButtonsBlockButton: "border border-[hsl(36_22%_84%)] bg-[hsl(42_50%_98%)]",
-    formButtonPrimary: "bg-[hsl(16_84%_55%)] text-white shadow-none",
-    formFieldInput: "bg-[hsl(42_38%_95%)] border border-[hsl(36_20%_80%)] text-[hsl(232_38%_14%)]",
+    socialButtonsBlockButton: "border border-border bg-card",
+    formButtonPrimary: "bg-primary text-white shadow-none",
+    formFieldInput: "bg-background border border-input text-foreground",
     footerAction: "justify-center",
-    dividerLine: "bg-[hsl(36_22%_84%)]",
+    dividerLine: "bg-border",
     alert: "bg-[hsl(2_68%_47%/0.06)] border border-[hsl(2_68%_47%/0.25)]",
-    otpCodeFieldInput: "border border-[hsl(36_20%_80%)] text-[hsl(232_38%_14%)]",
+    otpCodeFieldInput: "border border-input text-foreground",
     formFieldRow: "gap-3",
     main: "gap-5",
   },
@@ -172,8 +173,8 @@ function ClerkProviderWithRoutes() {
       signInUrl={`${basePath}/sign-in`}
       signUpUrl={`${basePath}/sign-up`}
       localization={{
-        signIn: { start: { title: "Welcome back to Orbit", subtitle: "Your conversations are where you left them" } },
-        signUp: { start: { title: "Start your orbit", subtitle: "One goal is all you need to begin" } },
+        signIn: { start: { title: "Welcome back to Introkind", subtitle: "Your conversations are where you left them" } },
+        signUp: { start: { title: "Start with Introkind", subtitle: "One goal is all you need to begin" } },
       }}
       routerPush={(to) => setLocation(stripBase(to))}
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
@@ -181,6 +182,7 @@ function ClerkProviderWithRoutes() {
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
         <TooltipProvider>
+          <DocumentMetadata />
           <Router />
           <Toaster />
         </TooltipProvider>

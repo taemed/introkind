@@ -108,7 +108,7 @@ export function UsageAndBlockers({ usage, blockers }: { usage: OrbitUsage; block
         {usage.note && <p className="text-xs text-muted-foreground">{usage.note}</p>}
         {blockers.length > 0 && (
           <div className="rounded-xl border border-gold/40 bg-gold/10 p-3" data-testid="list-blockers">
-            <div className="mb-1 flex items-center gap-1.5 text-sm font-medium"><AlertTriangle className="h-4 w-4 text-[hsl(36_70%_32%)]" />What's holding Orbit back</div>
+            <div className="mb-1 flex items-center gap-1.5 text-sm font-medium"><AlertTriangle className="h-4 w-4 text-[hsl(36_70%_32%)]" />What needs attention</div>
             <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">{blockers.map((b) => <li key={b}>{b}</li>)}</ul>
           </div>
         )}

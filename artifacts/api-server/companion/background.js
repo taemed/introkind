@@ -4,7 +4,7 @@ async function api(path,body){
   const s=await chrome.storage.local.get(["origin","token"]);
   if(!s.origin||!s.token)throw new Error("Pair the companion first.");
   const r=await fetch(`${s.origin}/api/orbit/companion${path}`,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",Authorization:`Bearer ${s.token}`},body:JSON.stringify(body||{}),signal:AbortSignal.timeout(30000)});
-  let result;try{result=await r.json();}catch{throw new Error(`Orbit returned ${r.status}. No delivery was assumed.`);}
+  let result;try{result=await r.json();}catch{throw new Error(`Introkind returned ${r.status}. No delivery was assumed.`);}
   if(!r.ok)throw new Error(result.error||`Request failed (${r.status}).`);return result;
 }
 async function ready(tabId){
@@ -26,7 +26,7 @@ async function tick(){
       // A service-worker interruption never causes replay of the original send.
       await api(`/result/${s.current.id}`,{leaseId:s.current.leaseId,status:"uncertain",detail:"The browser companion restarted during delivery. Verify the destination before retrying."}).catch(()=>{});
       await chrome.storage.local.remove("current");
-      await chrome.storage.local.set({running:false,status:"Interrupted delivery needs your review in Orbit."});return;
+      await chrome.storage.local.set({running:false,status:"Interrupted delivery needs your review in Introkind."});return;
     }
     const next=await api("/poll");
     if(!next.action&&!next.scan){await chrome.storage.local.set({status:next.reason||"Waiting for an approved action."});return;}
@@ -36,7 +36,7 @@ async function tick(){
       await ready(tabId);const result=await inject(tabId,scan,"scan");
       if(result.body)await api("/reply",{contactId:scan.contactId,body:result.body});
       if(/verification|restriction|sign.in/i.test(result.detail||""))await chrome.storage.local.set({running:false,status:result.detail});
-      else{await chrome.tabs.remove(tabId);tabId=undefined;await chrome.storage.local.set({status:result.body?"A reply was synced to Orbit.":"Checked a contacted person's conversation. Unrecognized conversations must be recorded manually."});}
+      else{await chrome.tabs.remove(tabId);tabId=undefined;await chrome.storage.local.set({status:result.body?"A reply was synced to Introkind.":"Checked a contacted person's conversation. Unrecognized conversations must be recorded manually."});}
       return;
     }
     job=next.action;
@@ -64,7 +64,7 @@ async function tick(){
       await api(`/result/${job.id}`,{leaseId:job.leaseId,status:"uncertain",detail:`Companion interruption: ${e.message}. Check the destination before retrying.`}).catch(()=>{});
       await chrome.storage.local.remove("current");
     }
-    await chrome.storage.local.set({running:false,status:e.message||"Companion stopped. Review Orbit and LinkedIn."});
+    await chrome.storage.local.set({running:false,status:e.message||"Companion stopped. Review Introkind and LinkedIn."});
   }finally{processing=false;}
 }
 chrome.alarms.create("orbit-poll",{periodInMinutes:0.5});

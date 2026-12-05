@@ -19,7 +19,7 @@ export function ingestReply(s:State,reply:Reply) {
     !["reply","calendar_event"].includes(a.kind)||(newest&&metadata(a).sourceReplyId!==reply.id));
   notify(s,`reply:${reply.id}`,optedOut?"Opt-out respected":!newest?"Earlier conversation history imported":findMode(s,contact.campaignId)==="manual"?"Your turn: a reply arrived":"A reply arrived",
     optedOut?`${contact.name}. All matching outreach stopped, including pending responses and invitations.`:
-    `${contact.name}. Cold follow-ups stopped. ${!newest?"The response to the newer reply is unchanged.":findMode(s,contact.campaignId)==="manual"?"Orbit will prepare an editable draft; nothing is sent without approval.":"Routine scheduling continues inside your boundaries; exceptions need review."}`);
+    `${contact.name}. Cold follow-ups stopped. ${!newest?"The response to the newer reply is unchanged.":findMode(s,contact.campaignId)==="manual"?"Introkind will prepare an editable draft; nothing is sent without approval.":"Routine scheduling continues inside your boundaries; exceptions need review."}`);
   if(optedOut) {
     contact.excluded=true;
     s.suppressed=[...new Set([...(s.suppressed||[]),...suppressionKeys(contact)])];
@@ -82,7 +82,7 @@ export async function syncMail(userId:string,request?:Parameters<typeof inbox>[1
         t.syncCursor=result.cursor;
         t.syncRetryAfter=new Date(Date.now()+(result.hasMore?30000:idleSyncInterval(t))).toISOString();
         if(!syncRemaining(t))syncFailed(t,new BudgetExceeded("sync",nextUtcReset()));
-        if(result.unmatched)notify(t,`unmatched:${result.cursor.after}`,"Email needs thread verification",`${result.unmatched} message(s) from known senders did not match one unique Orbit thread. Import into the correct conversation manually; no reply was generated from them.`);
+        if(result.unmatched)notify(t,`unmatched:${result.cursor.after}`,"Email needs thread verification",`${result.unmatched} message(s) from known senders did not match one unique Introkind thread. Import into the correct conversation manually; no reply was generated from them.`);
         t.google.lastSync=now();delete t.google.error;
         return true;
       });
@@ -215,7 +215,7 @@ async function tick() {
           a.status="uncertain";a.error="Delivery was interrupted. Verify on the destination before confirming delivery or explicitly retrying. Never automatically resent.";
            const goal=t.campaigns.find(c=>c.id===a.campaignId);if(goal)goal.status="paused";
           activity(t,"Delivery needs verification",a.contactName,"warning");
-           notify(t,`uncertain:${a.id}`,"Delivery needs verification",`${a.contactName}: check the provider before retrying; Orbit will not resend automatically.`);
+           notify(t,`uncertain:${a.id}`,"Delivery needs verification",`${a.contactName}: check the provider before retrying; Introkind will not resend automatically.`);
         }
       });
       s=await readState(userId);

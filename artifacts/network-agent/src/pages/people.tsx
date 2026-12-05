@@ -46,11 +46,11 @@ export default function People() {
 
   return (
     <div>
-      <PageHeader eyebrow="People" title="Who's in your orbit" description="Everyone here was added by you or found for one of your goals. Exclude anyone you'd rather not contact."
+      <PageHeader eyebrow="People" title="Relationships worth building" description="Everyone here was added by you or found for one of your goals. Exclude anyone you'd rather not contact."
         actions={<Button onClick={() => setEditing("new")} disabled={data.campaigns.length === 0} data-testid="button-add-contact"><Plus className="mr-2 h-4 w-4" />Add person</Button>} />
 
       {data.campaigns.length === 0 ? (
-        <EmptyState icon={Users} title="People belong to goals" body="Create a goal first. Then add people yourself or let Orbit discover them." action={<Button asChild><Link href="/campaigns?new=1">Create a goal</Link></Button>} />
+        <EmptyState icon={Users} title="People belong to goals" body="Create a goal first. Then add people yourself or let Introkind discover them." action={<Button asChild><Link href="/campaigns?new=1">Create a goal</Link></Button>} />
       ) : (
         <>
           <div className="mb-5 flex flex-col gap-2 md:flex-row">
@@ -105,7 +105,7 @@ export default function People() {
       {drafting && <DraftDialog open contactId={drafting.id} contactName={drafting.name} onOpenChange={(o) => !o && setDrafting(null)} />}
       <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
         <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>Remove {deleting?.name}?</AlertDialogTitle><AlertDialogDescription>Their unsent drafts go too. If you only want Orbit to skip them, exclude instead.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogHeader><AlertDialogTitle>Remove {deleting?.name}?</AlertDialogTitle><AlertDialogDescription>Their unsent drafts go too. If you only want Introkind to skip them, exclude instead.</AlertDialogDescription></AlertDialogHeader>
           <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" data-testid="button-confirm-delete-contact"
               onClick={() => deleting && del.mutate({ id: deleting.id }, { onSuccess: () => { refresh(); setDeleting(null); }, onError: (e) => toast({ title: "Couldn't delete", description: errMsg(e), variant: "destructive" }) })}>Delete</AlertDialogAction>

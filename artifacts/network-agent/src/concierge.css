@@ -1,0 +1,48 @@
+/* Graduated from the approved Personal concierge reference. */
+.concierge-welcome{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:27px}
+.concierge-kicker{text-transform:uppercase;letter-spacing:.16em;color:#176b59;font-size:10px;font-weight:700;margin-bottom:9px}
+.concierge-welcome h1{font:500 clamp(30px,4vw,45px)/1.05 "Fraunces",Georgia,serif;letter-spacing:-.04em;margin:0}
+.concierge-welcome p{color:#58736b;margin:10px 0 0;font-size:14px}
+.concierge-date{color:#58736b;font-size:12px;white-space:nowrap;padding-bottom:5px}
+.concierge-feature{background:#fbfcf7;border:1px solid #d9e3d9;border-radius:20px;overflow:hidden;box-shadow:0 12px 35px rgba(36,76,64,.055);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(290px,.85fr);animation:rise .45s both}
+.concierge-feature-copy{padding:clamp(23px,3.7vw,42px)}
+.concierge-call-label{display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.14em;font-size:10px;font-weight:700;color:#176b59}
+.concierge-call-label .dot{width:7px;height:7px;border-radius:50%;background:#9daf5e}
+.concierge-feature h2{font:500 clamp(31px,4vw,46px)/1.04 "Fraunces",Georgia,serif;letter-spacing:-.04em;margin:21px 0 7px}
+.concierge-role{color:#58736b;font-size:13px}
+.concierge-reason{font:400 17px/1.48 "Fraunces",Georgia,serif;color:#34554d;max-width:470px;margin:22px 0 24px}
+.concierge-time{display:flex;align-items:center;gap:10px;color:#365957;font-size:13px}
+.concierge-time svg{width:17px;flex-shrink:0;color:#176b59}
+.concierge-chip{display:inline-block;margin-left:7px;color:#456858;background:#e6efe3;border-radius:30px;padding:4px 8px;font-size:10px}
+.concierge-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:26px}
+.concierge-feature-side{background:#e8f0e5;padding:30px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.concierge-feature-side:after{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(61,113,87,.13);border-radius:50%;right:-93px;top:-100px;box-shadow:0 0 0 26px rgba(61,113,87,.035),0 0 0 55px rgba(61,113,87,.03);pointer-events:none}
+.concierge-prepared-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px}
+.concierge-prepared-head strong{font:500 20px "Fraunces",Georgia,serif}
+.concierge-ready{color:#3f745e;font-size:11px}
+.concierge-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:30px 0 16px}
+.concierge-section-heading h2{font:500 24px "Fraunces",Georgia,serif;letter-spacing:-.03em}
+.concierge-section-heading>span{font-size:11px;color:#58736b}
+.concierge-lower{display:grid;grid-template-columns:1.15fr 1fr;gap:20px}
+.concierge-card{background:#fbfcf7;border:1px solid #d9e3d9;border-radius:16px;padding:23px}
+.concierge-goal{padding:18px 0;border-bottom:1px solid #e5ebe2}
+.concierge-goal:first-child{padding-top:0}
+.concierge-goal-top{display:flex;justify-content:space-between;align-items:start;gap:12px;font-size:13px}
+.concierge-goal-meta{font-size:12px;color:#58736b;line-height:1.6;margin-top:7px}
+.concierge-progress{height:4px;border-radius:4px;background:#d0e0d0;overflow:hidden;margin:13px 0}
+.concierge-progress span{display:block;height:100%;background:#58866d;border-radius:4px}
+.concierge-inline{color:#176b59;font-size:12px;font-weight:600}
+.concierge-inline:hover{text-decoration:underline}
+.concierge-nudge{display:flex;gap:13px}
+.concierge-control-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:20px;padding-top:15px;border-top:1px solid #e5ebe2;font-size:11px;color:#58736b}
+.concierge-mode-link{border:1px solid #ceddce;border-radius:20px;background:#e6efe3;padding:7px 12px;color:#173c3a;white-space:nowrap}
+.concierge-activity{margin-top:30px}
+.concierge-activity ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.concierge-activity li{border-left:1px solid #d9e3d9;padding-left:15px;overflow-wrap:anywhere}
+.concierge-activity li:first-child{border:0;padding:0}
+.concierge-activity time{display:block;margin-top:8px;text-transform:uppercase;letter-spacing:.07em;color:#58736b;font-size:9px}
+.concierge-details{margin-top:28px;border-top:1px solid #d9e3d9;padding-top:17px}
+.concierge-details summary{cursor:pointer;color:#456858;font-size:12px}
+@media(max-width:1100px){.concierge-date{display:none}.concierge-feature{grid-template-columns:1fr}.concierge-feature-side{padding:24px 28px}}
+@media(max-width:850px){.concierge-lower{grid-template-columns:1fr}}
+@media(max-width:620px){.concierge-welcome{display:block}.concierge-feature-copy,.concierge-feature-side{padding:24px 21px}.concierge-activity ol{grid-template-columns:1fr 1fr}.concierge-activity li:nth-child(odd){border:0;padding:0}.concierge-card{padding:19px}}

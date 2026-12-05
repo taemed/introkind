@@ -134,7 +134,7 @@ export function DocumentUpload({ documents, onPrefill, onBusyChange }: {
           </div>
           {openId === d.id && d.extractedText && (
             <div className="rise border-t border-border px-4 py-3">
-              <div className="mb-2 text-xs text-muted-foreground">Source text. Orbit uses supported facts to suggest your name, headline and bio; review and edit your profile before continuing.</div>
+              <div className="mb-2 text-xs text-muted-foreground">Source text. Introkind uses supported facts to suggest your name, headline and bio; review and edit your profile before continuing.</div>
               <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-secondary/60 p-3 font-sans text-xs leading-relaxed">{d.extractedText}</pre>
             </div>
           )}

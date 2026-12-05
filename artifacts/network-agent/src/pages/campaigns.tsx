@@ -23,11 +23,11 @@ export default function Campaigns() {
 
   return (
     <div>
-      <PageHeader eyebrow="Goals" title="What you're working toward" description="Each goal gets its own strategy, people and drafts. Orbit doesn't act on a goal until you approve its strategy."
+      <PageHeader eyebrow="Goals" title="What you're working toward" description="Each goal gets its own strategy, people and drafts. Introkind doesn't act on a goal until you approve its strategy."
         actions={<Button onClick={() => setOpen(true)} data-testid="button-create-campaign"><Plus className="mr-2 h-4 w-4" />New goal</Button>} />
 
       {data.campaigns.length === 0 ? (
-        <EmptyState icon={Target} title="Start with one goal" body="Be specific: who, why, and what a good outcome looks like. Orbit plans from there." action={<Button onClick={() => setOpen(true)}>Create a goal</Button>} />
+        <EmptyState icon={Target} title="Start with one goal" body="Be specific: who, why, and what a good outcome looks like. Introkind plans from there." action={<Button onClick={() => setOpen(true)}>Create a goal</Button>} />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {data.campaigns.map((c, i) => {
@@ -60,7 +60,7 @@ export default function Campaigns() {
         <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display text-3xl font-normal">New goal</DialogTitle>
-            <DialogDescription>Start from one of your objectives. You'll review Orbit's strategy and a sample of people before anyone is contacted.</DialogDescription>
+            <DialogDescription>Start from one of your objectives. You'll review Introkind's strategy and a sample of people before anyone is contacted.</DialogDescription>
           </DialogHeader>
           <GoalBuilder profile={data.profile} busy={create.isPending}
             onSubmit={(v) => create.mutate({ data: v }, {

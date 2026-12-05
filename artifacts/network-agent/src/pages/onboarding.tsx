@@ -95,14 +95,14 @@ export default function Onboarding() {
     <div className="min-h-[100dvh] bg-background">
       <div className="mx-auto max-w-2xl px-5 py-8">
         <div className="mb-10 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-primary"><OrbitMark className="h-7 w-7" /><span className="font-display text-2xl">Orbit</span></div>
+          <div className="flex items-center gap-2 text-primary"><OrbitMark className="h-7 w-7" /><span className="font-display text-2xl">Introkind</span></div>
           <div className="font-mono text-xs text-muted-foreground">{step + 1} / {STEPS.length} · {STEPS[step]}</div>
         </div>
         <div className="mb-10 flex gap-1">{STEPS.map((s, i) => <div key={s} className={cn("h-1 flex-1 rounded-full transition-colors duration-500", i <= step ? "bg-comet" : "bg-secondary")} />)}</div>
 
         <div key={step} className="rise min-h-[380px]">
           {step === 0 && (
-            <Q title="What should Orbit help you make happen?">
+            <Q title="What should Introkind help you make happen?">
               <div className="grid gap-2">
                 {(Object.keys(PURPOSE_LABEL) as Purpose[]).map((k) => (
                   <Choice key={k} active={p.purpose === k} onClick={() => { set("purpose", k); setStep(1); }} testid={`choice-purpose-${k}`}>{PURPOSE_LABEL[k]}</Choice>
@@ -122,7 +122,7 @@ export default function Onboarding() {
               <Input className="mt-3" placeholder="Add others, comma separated" value={p.targetRoles} onChange={(e) => set("targetRoles", e.target.value)} data-testid="input-target-roles" />
               <Label className="mt-8 block">What do you want to make happen? One objective per line</Label>
               <Textarea className="mt-2" rows={3} maxLength={4000} value={p.objectives ?? ""} onChange={(e) => set("objectives", e.target.value)} placeholder={"Land a product role at a climate startup by June\nGet feedback from five grid operators"} data-testid="input-objectives" />
-              <p className="mt-1 text-xs text-muted-foreground">Orbit turns each objective into a goal you can edit.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Introkind turns each objective into a goal you can edit.</p>
               <Label className="mt-8 block">Industries</Label>
               <Chips options={INDUSTRIES} value={p.industries} onChange={(v) => set("industries", v)} />
               <Label className="mt-6 block">Geography</Label>
@@ -130,12 +130,12 @@ export default function Onboarding() {
             </Q>
           )}
           {step === 3 && (
-            <Q title="Have a resume or deck handy?" sub="Optional. Upload it and Orbit will fill your name, headline and bio from the document. Review and edit the details next; anything we can't identify stays blank.">
+            <Q title="Have a resume or deck handy?" sub="Optional. Upload it and Introkind will fill your name, headline and bio from the document. Review and edit the details next; anything we can't identify stays blank.">
               <DocumentUpload documents={data.documents} onPrefill={prefillProfile} onBusyChange={setDocumentBusy} />
             </Q>
           )}
           {step === 4 && (
-            <Q title={profilePrefilled ? "Review your profile" : "How should Orbit introduce you?"} sub={profilePrefilled ? "These details were prepared from your document. Edit anything, and fill any details we couldn't identify." : "Only what's true. Upload a document in the previous step to fill these fields automatically."}>
+            <Q title={profilePrefilled ? "Review your profile" : "How should Introkind introduce you?"} sub={profilePrefilled ? "These details were prepared from your document. Edit anything, and fill any details we couldn't identify." : "Only what's true. Upload a document in the previous step to fill these fields automatically."}>
               <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <F label="Name"><Input value={p.name} maxLength={120} onChange={(e) => set("name", e.target.value)} data-testid="input-name" /></F>
@@ -148,7 +148,7 @@ export default function Onboarding() {
             </Q>
           )}
           {step === 5 && (
-            <Q title="How much should Orbit do on its own?">
+            <Q title="How much should Introkind do on its own?">
               <div className="grid gap-3">
                 <Choice active={p.mode === "manual"} onClick={() => set("mode", "manual")} testid="choice-mode-manual">
                   <div className="font-medium">Manual</div><div className="text-sm text-muted-foreground">Every message waits for your approval. Recommended to start.</div>

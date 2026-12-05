@@ -27,13 +27,13 @@ export function DelegationSettings({ value, onChange, timezone, blockers = [] }:
   return (
     <div className="space-y-6" data-testid="panel-delegation">
       <div className="grid gap-3 rounded-xl border border-border bg-secondary/40 p-4 text-xs leading-relaxed text-muted-foreground sm:grid-cols-3">
-        <div><div className="mb-1 font-mono text-[10px] uppercase tracking-widest text-comet">1 · Authorization</div>The channels and boundaries below. What Orbit may ever do for you.</div>
+        <div><div className="mb-1 font-mono text-[10px] uppercase tracking-widest text-comet">1 · Authorization</div>The channels and boundaries below. What Introkind may ever do for you.</div>
         <div><div className="mb-1 font-mono text-[10px] uppercase tracking-widest text-comet">2 · Readiness</div>Whether a channel actually works right now: Google connected, LinkedIn companion online.</div>
         <div><div className="mb-1 font-mono text-[10px] uppercase tracking-widest text-comet">3 · First send</div>You still approve the exact first message and recipient before anything leaves.</div>
       </div>
 
       <div>
-        <div className="mb-2 text-sm font-medium">Channels Orbit may use</div>
+        <div className="mb-2 text-sm font-medium">Channels Introkind may use</div>
         <div className="space-y-2">
           {([["email", Mail, "Email through Gmail", "Drafts and, once live, sends from your connected Gmail."], ["linkedin", Linkedin, "LinkedIn", "Requires the companion running in your browser while online."], ["scheduling", CalendarClock, "Scheduling", "Reads free/busy and drafts calendar invitations for approval."]] as const).map(([k, Icon, l, sub]) => (
             <label key={k} className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card px-4 py-3 transition hover:border-foreground/25">
@@ -72,7 +72,7 @@ export function DelegationSettings({ value, onChange, timezone, blockers = [] }:
           <N l="AI tokens" v={d.dailyAiTokens} min={20000} max={200000} step={5000} on={(n) => set("dailyAiTokens", n)} id="tokens" />
           <N l="Tool calls" v={d.dailyToolCalls} min={10} max={200} on={(n) => set("dailyToolCalls", n)} id="tools" />
         </div>
-        <p className="text-xs text-muted-foreground">Orbit stops for the day when either runs out, and tells you.</p>
+        <p className="text-xs text-muted-foreground">Introkind stops for the day when either runs out, and tells you.</p>
       </div>
 
       {blockers.length > 0 && (
@@ -86,7 +86,7 @@ export function DelegationSettings({ value, onChange, timezone, blockers = [] }:
         <Checkbox checked={d.approved} disabled={hoursInvalid} onCheckedChange={(v) => set("approved", v === true)} data-testid="checkbox-delegation-approved" className="mt-0.5" />
         <div className="text-sm">
           <div className="flex items-center gap-1.5 font-medium">{d.approved && <ShieldCheck className="h-4 w-4 text-sage" />}I approve these operating boundaries</div>
-          <div className="mt-0.5 text-xs text-muted-foreground">Orbit stays inside them. Changing any boundary clears this approval. This does not turn on live sending and does not approve any specific message.</div>
+          <div className="mt-0.5 text-xs text-muted-foreground">Introkind stays inside them. Changing any boundary clears this approval. This does not turn on live sending and does not approve any specific message.</div>
         </div>
       </label>
     </div>

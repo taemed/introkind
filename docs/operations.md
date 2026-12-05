@@ -2,13 +2,13 @@
 
 ## First controlled LinkedIn test
 
-1. Sign into Orbit and finish onboarding.
+1. Sign into Introkind and finish onboarding.
 2. Create a goal; generate a strategy; discover or manually add a sample person.
 3. Verify the person's current role, exact LinkedIn `/in/` URL and displayed profile name.
 4. Approve the strategy and sample, then activate the goal.
 5. Generate a connection note, inspect the exact recipient/text, and approve it in Approvals.
 6. In Connections download and unzip the companion. Install with Chrome's **Load unpacked** in Developer mode.
-7. Create a pairing code in Orbit; enter the app origin and code in the companion popup. Sign into LinkedIn directly.
+7. Create a pairing code in Introkind; enter the app origin and code in the companion popup. Sign into LinkedIn directly.
 8. Set a daily limit of **1** for the controlled test. Explicitly enable live sending in Settings, then Start the companion.
 9. Observe the LinkedIn tab and check the actual invitation on LinkedIn. Pause everything afterward.
 
@@ -38,7 +38,7 @@ client must be configured first:
   Secrets. Never put credentials in chat or source control.
 - Optional `GOOGLE_REDIRECT_URI` overrides the callback URI when a stable
   production/custom-domain callback is deliberately needed.
-- Connect from Orbit Connections and grant the listed permissions.
+- Connect from Introkind Connections and grant the listed permissions.
 - For Google OAuth testing, add the intended account to that client's test users.
 
 OAuth refresh tokens are encrypted using `SESSION_SECRET`; rotating that

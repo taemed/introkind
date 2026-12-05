@@ -23,7 +23,7 @@ function checkDevice(s:{device?:{hash:string}},digest:string) {
   if(!s.device||!timingSafeEqual(Buffer.from(s.device.hash),Buffer.from(digest)))throw new HttpError(401,"Companion access revoked.");
 }
 companionRouter.get("/download.zip",(_req,res,next)=>{
-  res.attachment("orbit-companion.zip");
+  res.attachment("introkind-companion.zip");
   const archive=new ZipArchive({zlib:{level:9}});
   archive.on("error",next);archive.pipe(res);
   // Resolve correctly in both tsx dev and bundled deployment.

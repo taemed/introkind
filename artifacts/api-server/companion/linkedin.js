@@ -31,7 +31,7 @@ export async function linkedinTask(task,stage){
   async function openConversation(top){
     let panel=conversation();if(panel)return panel;
     const message=all(top,"button,a").find(e=>norm(e.textContent)==="message"&&!e.disabled);
-    if(!message)throw new Error("No direct Message button is available. Orbit will not use InMail, paywalls, or another recipient.");
+    if(!message)throw new Error("No direct Message button is available. Introkind will not use InMail, paywalls, or another recipient.");
     message.click();panel=await wait(conversation);
     if(!panel)throw new Error("Could not verify the message conversation recipient. Nothing was sent.");
     return panel;
@@ -82,7 +82,7 @@ export async function linkedinTask(task,stage){
     const existing=all(panel,".msg-s-event-listitem__body");
     if(stage==="prepare"){
       if(existing.some(e=>norm(e.innerText)===norm(task.body)))throw new Error("This exact message already appears in the conversation. Check before creating a duplicate.");
-      if(editor.innerText.trim())throw new Error("There is an existing unsent draft in this conversation. Review it manually; Orbit will not overwrite it.");
+      if(editor.innerText.trim())throw new Error("There is an existing unsent draft in this conversation. Review it manually; Introkind will not overwrite it.");
       editor.focus();
       const selection=getSelection(),range=document.createRange();range.selectNodeContents(editor);selection.removeAllRanges();selection.addRange(range);
       document.execCommand("insertText",false,task.body);

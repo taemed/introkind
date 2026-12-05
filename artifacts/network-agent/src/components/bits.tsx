@@ -6,14 +6,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { errMsg } from "@/lib/orbit";
 
-export function OrbitMark({ className, spin = true }: { className?: string; spin?: boolean }) {
+export function OrbitMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={cn("h-8 w-8", className)} fill="none" aria-hidden>
-      <ellipse cx="32" cy="32" rx="26" ry="12" transform="rotate(-28 32 32)" stroke="currentColor" strokeOpacity=".45" strokeWidth="2" />
-      <circle cx="32" cy="32" r="9" fill="currentColor" />
-      <g className={spin ? "orbit-spin" : ""} style={{ transformOrigin: "32px 32px" }}>
-        <circle cx="55" cy="20" r="4.5" fill="hsl(var(--comet))" />
-      </g>
+      <rect x="4" y="4" width="56" height="56" rx="17" fill="currentColor" />
+      <text x="32" y="44" textAnchor="middle" fill="hsl(var(--background))" fontFamily="Georgia, serif" fontSize="38">i</text>
     </svg>
   );
 }

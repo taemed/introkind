@@ -67,7 +67,7 @@ export function VerifyDialog({ contact, channel, onClose }: { contact: Contact; 
       <DialogContent className="max-h-[92dvh] max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-3xl font-normal">Verify {contact.name}</DialogTitle>
-          <DialogDescription>Paste exact text from the public source. Orbit won't contact anyone whose identity, current role and contact route aren't backed by evidence you checked.</DialogDescription>
+          <DialogDescription>Paste exact text from the public source. Introkind won't contact anyone whose identity, current role and contact route aren't backed by evidence you checked.</DialogDescription>
         </DialogHeader>
         {sourceOk ? (
           <a href={contact.sourceUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 truncate rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-comet hover:underline" data-testid="link-verify-source">

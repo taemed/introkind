@@ -37,7 +37,7 @@ export function DraftDialog({ contactId, contactName, open, onOpenChange, defaul
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-display text-3xl font-normal">Draft for {contactName}</DialogTitle>
-          <DialogDescription>Orbit writes a draft from your profile and goal. Nothing is sent from here; it lands in Approvals first.</DialogDescription>
+          <DialogDescription>Introkind writes a draft from your profile and goal. Nothing is sent from here; it lands in Approvals first.</DialogDescription>
         </DialogHeader>
         {result ? (
           <div className="space-y-4 rise">

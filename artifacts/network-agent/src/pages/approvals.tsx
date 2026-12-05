@@ -107,7 +107,7 @@ function ActionCard({ a }: { a: AgentAction }) {
         </div>
       )}
       {a.error && <p className="mt-3 rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive">{a.error}</p>}
-      {a.status === "uncertain" && <p className="mt-3 text-sm text-muted-foreground">Orbit couldn't confirm delivery. Check your LinkedIn or Gmail sent folder, then confirm or retry.</p>}
+      {a.status === "uncertain" && <p className="mt-3 text-sm text-muted-foreground">Introkind couldn't confirm delivery. Check your LinkedIn or Gmail sent folder, then confirm or retry.</p>}
       {(a.status === "queued" || a.status === "running") && <p className="mt-3 text-xs text-muted-foreground">{a.status === "queued" ? "Approved and waiting for the sender. Not sent yet." : "A sender has picked this up."}{a.scheduledAt && ` Scheduled ${when(a.scheduledAt)}.`}</p>}
       <footer className="mt-4 flex flex-wrap justify-end gap-2">
         {a.status === "pending" && <><B d="reject" icon={X} label="Reject" msg="Draft rejected" variant="ghost" /><B d="approve" icon={Check} label="Approve" msg="Approved and queued. Not sent yet." variant="default" /></>}

@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Orbit — Private LinkedIn Companion",
+  "name": "Introkind — Private LinkedIn Companion",
   "version": "0.1.0",
-  "description": "Executes approved Orbit outreach in your own signed-in LinkedIn browser. Experimental private prototype.",
+  "description": "Executes approved Introkind outreach in your own signed-in LinkedIn browser. Experimental private prototype.",
   "permissions": ["storage", "alarms", "tabs", "scripting"],
   "host_permissions": ["https://www.linkedin.com/*"],
   "optional_host_permissions": ["https://*/*"],
   "background": { "service_worker": "background.js", "type": "module" },
-  "action": { "default_popup": "popup.html", "default_title": "Orbit companion" }
+  "action": { "default_popup": "popup.html", "default_title": "Introkind companion" }
 }

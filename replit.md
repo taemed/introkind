@@ -1,4 +1,4 @@
-# Orbit — Your networking agent
+# Introkind — Your personal networking concierge
 
 A private, goal-driven networking prototype for finding relevant people and turning introductions into conversations.
 
@@ -8,6 +8,7 @@ A private, goal-driven networking prototype for finding relevant people and turn
 - Managed web workflow: `artifacts/network-agent: web`
 - `pnpm run typecheck` — all packages
 - `pnpm --filter @workspace/api-server test` — queue safeguards, suppression, data isolation
+- `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-concierge.mjs` — offline concierge rendering checks
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate clients and validation
 - `pnpm --filter @workspace/db run push` — development schema only
 - Workflows supply `PORT` and frontend `BASE_PATH`. Do not hardcode ports or start duplicate servers.

@@ -109,7 +109,7 @@ export async function executeGoogle(s:State,a:Action,c:Contact,options: {
   const mapped=s.actions.filter(x=>x.contactId===c.id&&x.channel==="email"&&x.status==="sent"&&x.providerId&&x.providerAccount===s.google?.email);
   const previous=a.kind==="reply"&&mapped.length?s.replies.find(r=>r.contactId===c.id&&r.channel==="email"&&r.providerId&&mapped.some(a=>a.threadId===r.threadId))?.providerId||mapped[0].providerId:
     a.kind==="followup"?mapped[0]?.providerId:undefined;
-  if(["reply","followup"].includes(a.kind)&&!previous)throw new HttpError(409,"This conversation has no thread mapping for the connected Google account. Review it manually; Orbit will not start an unrelated email thread.");
+  if(["reply","followup"].includes(a.kind)&&!previous)throw new HttpError(409,"This conversation has no thread mapping for the connected Google account. Review it manually; Introkind will not start an unrelated email thread.");
   if(previous) {
     const previousMessage=await request<{threadId:string;payload:{headers:{name:string;value:string}[]}}>(s,`gmail/v1/users/me/messages/${encodeURIComponent(previous)}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=Subject`);
     threadId=previousMessage.threadId;

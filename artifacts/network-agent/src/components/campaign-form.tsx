@@ -27,7 +27,7 @@ export function CampaignForm({ initial, onSubmit, busy, submitLabel, lockChannel
         <Textarea rows={3} value={v.goal} maxLength={3000} onChange={(e) => set("goal", e.target.value)} placeholder="Get five conversations with PMs at climate-tech startups before recruiting season closes." data-testid="input-campaign-goal" />
       </div>
       <div className="space-y-1.5">
-        <Label>Who should Orbit look for?</Label>
+        <Label>Who should Introkind look for?</Label>
         <Textarea rows={2} value={v.audience} maxLength={2000} onChange={(e) => set("audience", e.target.value)} placeholder="Product managers and APM alumni at Series A to C climate companies in the Bay Area." data-testid="input-campaign-audience" />
       </div>
       <div className="space-y-1.5">

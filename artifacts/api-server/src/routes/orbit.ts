@@ -46,7 +46,7 @@ orbitRouter.get("/preview",(_req,res)=>{
   const examples=[["Sam Rivera","Partner","Northstar Ventures"],["Jamie Chen","Founder","Fieldwork"],["Taylor Morgan","Principal","Good Future Capital"]];
   s.contacts=examples.map(([name,role,company],i)=>({id:`example-person-${i}`,campaignId:"example-funding",name,role,company,email:"",linkedinUrl:"",rationale:"Illustrative contact. This is not a real person or research result.",sourceUrl:"",status:i===2?"replied":"new",score:92-i*4,excluded:false,createdAt:now()}));
   s.actions=[{id:"example-action",campaignId:"example-funding",contactId:"example-person-0",campaignTitle:s.campaigns[0].title,contactName:"Sam Rivera",kind:"connection_request",channel:"linkedin",subject:"",body:"Hi Sam — I’m working on a climate project and would value your perspective on how early-stage founders approach the space. Open to connecting?",status:"pending",error:"",createdAt:now(),scheduledAt:now(),metadata:"{}"}];
-  activity(s,"Your next conversation starts here","Describe a goal. Orbit helps you find the right people.","info");
+  activity(s,"Your next conversation starts here","Describe a goal. Introkind helps you find the right people.","info");
   activity(s,"A strategy, shaped around you","Review a sample before your agent starts.","research");
   res.json(workspace(s,true));
 });
@@ -256,7 +256,7 @@ orbitRouter.post("/connections/google",async(req,res)=>{
   res.json({url});
 });
 orbitRouter.delete("/connections/google",async(req,res)=>{
-  await mutate(owner(req),s=>{delete s.google;delete s.oauth;activity(s,"Google account disconnected","Stored authorization was removed. You can also revoke Orbit in your Google account.","connection");});res.sendStatus(204);
+  await mutate(owner(req),s=>{delete s.google;delete s.oauth;activity(s,"Google account disconnected","Stored authorization was removed. You can also revoke the app's access in your Google account (it may appear under its previous name, Orbit).","connection");});res.sendStatus(204);
 });
 orbitRouter.post("/inbox/sync",async(req,res)=>{
   const count=await bounded(`sync:${owner(req)}`,()=>syncMail(owner(req)));
@@ -368,6 +368,6 @@ orbitRouter.delete("/companion/pairing",async(req,res)=>{
 export const orbitErrors:ErrorRequestHandler=(err,_req,res,_next)=>{
   if(err instanceof z.ZodError){res.status(400).json({error:err.issues.map(i=>`${i.path.join(".")}: ${i.message}`).join("; ")});return;}
   if(err instanceof HttpError){res.status(err.status).json({error:err.message});return;}
-  logger.error({err},"Orbit request failed");
+  logger.error({err},"Introkind request failed");
   res.status(502).json({error:"This operation could not be completed. No unverified delivery was marked as sent. Please try again."});
 };

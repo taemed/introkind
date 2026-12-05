@@ -44,7 +44,7 @@ export default function Connections() {
 
   return (
     <div>
-      <PageHeader eyebrow="Connections" title="How Orbit reaches people" description="Email sends through your Gmail. LinkedIn runs in your own browser through a small companion extension. Orbit never asks for passwords." />
+      <PageHeader eyebrow="Connections" title="How Introkind reaches people" description="Email sends through your Gmail. LinkedIn runs in your own browser through a small companion extension. Introkind never asks for passwords." />
       {conns.error && <div className="mb-6"><ErrorPanel error={conns.error} onRetry={() => conns.refetch()} /></div>}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -74,11 +74,11 @@ export default function Connections() {
 
           <ol className="mt-5 space-y-4 text-sm">
             {[
-              <>Download the extension. <a href="/api/orbit/companion/download.zip" className="ml-1 inline-flex items-center gap-1 font-medium text-comet hover:underline" data-testid="link-download-companion"><Download className="h-3.5 w-3.5" />orbit-companion.zip</a></>,
+              <>Download the extension. <a href="/api/orbit/companion/download.zip" className="ml-1 inline-flex items-center gap-1 font-medium text-comet hover:underline" data-testid="link-download-companion"><Download className="h-3.5 w-3.5" />introkind-companion.zip</a></>,
               <>Unzip it somewhere you'll keep it.</>,
               <>Open <code className="rounded bg-secondary px-1 font-mono text-xs">chrome://extensions</code>, turn on Developer mode, click Load unpacked and pick the unzipped folder.</>,
               <>Generate a pairing code below and enter it, with this address, in the extension popup.</>,
-              <>Sign into LinkedIn directly in that browser, then click Start in the extension. Keep the browser open while Orbit works.</>,
+              <>Sign into LinkedIn directly in that browser, then click Start in the extension. Keep the browser open while Introkind works.</>,
             ].map((s, i) => (
               <li key={i} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-[11px] text-primary-foreground">{i + 1}</span><div className="pt-0.5">{s}</div></li>
             ))}
@@ -87,7 +87,7 @@ export default function Connections() {
           <div className="mt-6 rounded-xl border border-border bg-secondary/40 p-4">
             {pairing ? (
               <div className="rise space-y-3">
-                <div><div className="mb-1 text-xs text-muted-foreground">Orbit address</div><Copyable value={window.location.origin} testid="button-copy-origin" /></div>
+                <div><div className="mb-1 text-xs text-muted-foreground">Introkind address</div><Copyable value={window.location.origin} testid="button-copy-origin" /></div>
                 <div>
                   <div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>One-time code</span><Countdown to={pairing.expiresAt} /></div>
                   <div className="flex gap-1.5" data-testid="text-pairing-code">
@@ -101,7 +101,7 @@ export default function Connections() {
                 {pair.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}Generate pairing code</Button>
             )}
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">The code works once and expires in 10 minutes. Orbit never sees your LinkedIn password or cookies.</p>
+          <p className="mt-3 text-xs text-muted-foreground">The code works once and expires in 10 minutes. Introkind never sees your LinkedIn password or cookies.</p>
           {companion && companion.status !== "disconnected" && (
             <Button variant="ghost" size="sm" className="mt-3 text-destructive" onClick={() => revoke.mutate(undefined, { onSuccess: done("Companion revoked"), onError: (e) => toast({ title: "Couldn't revoke", description: errMsg(e), variant: "destructive" }) })} disabled={revoke.isPending} data-testid="button-revoke-companion">
               <Unplug className="mr-2 h-3.5 w-3.5" />Revoke this companion</Button>

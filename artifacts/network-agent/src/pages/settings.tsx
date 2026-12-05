@@ -49,7 +49,7 @@ export default function Settings() {
 
   return (
     <div>
-      <PageHeader eyebrow="Settings" title="Your rules" description="How Orbit introduces you, how much it does alone, and when it's allowed to actually send."
+      <PageHeader eyebrow="Settings" title="Your rules" description="How Introkind introduces you, how much it does alone, and when it's allowed to actually send."
         actions={<Button onClick={() => persist(p, "Settings saved")} disabled={save.isPending} data-testid="button-save-settings">{save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save changes</Button>} />
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -60,7 +60,7 @@ export default function Settings() {
                 <F l="Name"><Input value={p.name} maxLength={120} onChange={(e) => set("name", e.target.value)} data-testid="input-name" /></F>
                 <F l="Headline"><Input value={p.headline} maxLength={240} onChange={(e) => set("headline", e.target.value)} data-testid="input-headline" /></F>
               </div>
-              <F l="Bio"><Textarea rows={6} value={p.bio} maxLength={15000} onChange={(e) => set("bio", e.target.value)} data-testid="input-bio" /><p className="text-xs text-muted-foreground">Orbit only claims what's written here.</p></F>
+              <F l="Bio"><Textarea rows={6} value={p.bio} maxLength={15000} onChange={(e) => set("bio", e.target.value)} data-testid="input-bio" /><p className="text-xs text-muted-foreground">Introkind only claims what's written here.</p></F>
               <div className="grid gap-4 sm:grid-cols-2">
                 <F l="Purpose"><Select value={p.purpose} onValueChange={(v) => set("purpose", v as ProfileInput["purpose"])}><SelectTrigger data-testid="select-purpose"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(PURPOSE_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></F>
                 <F l="Stage"><Input value={p.stage} maxLength={500} onChange={(e) => set("stage", e.target.value)} data-testid="input-stage" /></F>
@@ -131,7 +131,7 @@ export default function Settings() {
             <li>You can switch it off or pause everything at any time.</li>
           </ul>
           <p className="text-sm text-muted-foreground">First approve the exact test recipient and message in Approvals. Only that test can run until its delivery is confirmed. Afterward, Auto mode can continue within your approved goals and limits.</p>
-          <label className="flex items-start gap-2 text-sm"><Checkbox checked={ack} onCheckedChange={(v) => setAck(v === true)} data-testid="checkbox-live-ack" /><span>I've approved my first test, reviewed my connections, and want Orbit to send on my behalf.</span></label>
+          <label className="flex items-start gap-2 text-sm"><Checkbox checked={ack} onCheckedChange={(v) => setAck(v === true)} data-testid="checkbox-live-ack" /><span>I've approved my first test, reviewed my connections, and want Introkind to send on my behalf.</span></label>
           <div className="space-y-1.5"><Label>Type <span className="font-mono">SEND</span> to confirm</Label><Input value={typed} onChange={(e) => setTyped(e.target.value)} data-testid="input-live-confirm" /></div>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setLiveOpen(false)}>Not yet</Button>
