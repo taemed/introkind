@@ -5,3 +5,4 @@
 - [Calendar consent boundaries](calendar-consent.md) — narrow deterministic acceptance is intentional; prefer human review to interpreting vague scheduling replies.
 - [Conversation provenance](conversation-provenance.md) — missing legacy threads and mailbox switches must not be repaired using sender address alone.
 - [Background budget fairness](background-budget-fairness.md) — polling must preserve useful-work capacity, incremental progress and approval across quota resets.
+- [Product brand identity](brand-identity.md) — Introkind is the selected replacement brand; Orbit is the previous working name.

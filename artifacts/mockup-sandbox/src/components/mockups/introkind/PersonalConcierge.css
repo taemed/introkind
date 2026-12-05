@@ -1,0 +1,173 @@
+.concierge {
+  --pc-ink: #173c3a;
+  --pc-ink-soft: #365957;
+  --pc-muted: #66807b;
+  --pc-paper: #f3f5ed;
+  --pc-card: #fbfcf7;
+  --pc-line: #d9e3d9;
+  --pc-green: #176b59;
+  --pc-green-dark: #105244;
+  --pc-mint: #dcece1;
+  --pc-lime: #d8e7a2;
+  --pc-gold: #b57c36;
+  color: var(--pc-ink);
+  background: var(--pc-paper);
+  min-height: 100dvh;
+  font-family: "DM Sans", sans-serif;
+}
+
+.concierge * { box-sizing: border-box; }
+.concierge button { font: inherit; }
+.concierge button:focus-visible, .concierge [tabindex]:focus-visible {
+  outline: 3px solid #c58d45;
+  outline-offset: 3px;
+}
+.concierge-frame { min-height: 100dvh; display: grid; grid-template-columns: 226px minmax(0, 1fr); }
+.concierge-rail {
+  background: #173c3a;
+  color: #edf4e9;
+  padding: 30px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+.concierge-wordmark { font-family: "Fraunces", Georgia, serif; font-size: 31px; letter-spacing: -.055em; line-height: 1; padding: 0 12px 34px; color: #f2f4e8; }
+.concierge-rail-label { color: #a6c0b4; text-transform: uppercase; letter-spacing: .16em; font-size: 9px; padding: 0 12px; margin-bottom: 10px; }
+.concierge-nav { display: grid; gap: 5px; }
+.concierge-nav button {
+  display: flex; gap: 12px; align-items: center; border: 0; border-radius: 11px; padding: 11px 12px;
+  color: #c8d8cf; background: transparent; text-align: left; cursor: pointer; transition: background .18s, color .18s;
+}
+.concierge-nav button:hover { background: #28534c; color: #fff; }
+.concierge-nav button.active { background: #dcece1; color: #173c3a; }
+.concierge-nav svg { width: 17px; height: 17px; }
+.concierge-rail-spacer { flex: 1; }
+.concierge-presence { border-top: 1px solid #42635b; padding: 19px 10px 0; }
+.concierge-presence-top { display: flex; align-items: center; gap: 9px; font-size: 12px; }
+.concierge-presence-dot { width: 8px; height: 8px; background: #c7db8f; border-radius: 50%; box-shadow: 0 0 0 4px #355b4e; }
+.concierge-presence p { color: #a9c0b5; font-size: 11px; line-height: 1.55; margin: 9px 0 0 17px; }
+.concierge-main { min-width: 0; }
+.concierge-topbar { height: 70px; border-bottom: 1px solid var(--pc-line); display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(20px, 5vw, 68px); }
+.concierge-topbar .overline { color: var(--pc-muted); font-size: 11px; letter-spacing: .11em; text-transform: uppercase; }
+.concierge-user { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--pc-ink-soft); }
+.concierge-avatar { width: 31px; height: 31px; border-radius: 50%; background: #dce9d7; color: #28564d; display: grid; place-items: center; font-family: "Fraunces", Georgia, serif; font-size: 13px; }
+.concierge-content { max-width: 1170px; margin: 0 auto; padding: 42px clamp(20px, 5vw, 68px) 60px; }
+.concierge-welcome { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 27px; }
+.concierge-kicker { text-transform: uppercase; letter-spacing: .16em; color: var(--pc-green); font-size: 10px; font-weight: 700; margin-bottom: 9px; }
+.concierge-welcome h1 { font: 500 clamp(30px, 4vw, 45px)/1.05 "Fraunces", Georgia, serif; letter-spacing: -.04em; margin: 0; }
+.concierge-welcome p { color: var(--pc-muted); margin: 10px 0 0; font-size: 14px; }
+.concierge-date { color: var(--pc-muted); font-size: 12px; white-space: nowrap; padding-bottom: 5px; }
+.concierge-feature {
+  background: var(--pc-card); border: 1px solid var(--pc-line); border-radius: 20px; overflow: hidden;
+  box-shadow: 0 12px 35px rgba(36, 76, 64, .055); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(290px, .85fr);
+  animation: pc-rise .45s both;
+}
+.concierge-feature-copy { padding: clamp(23px, 3.7vw, 42px); }
+.concierge-call-label { display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: .14em; font-size: 10px; font-weight: 700; color: var(--pc-green); }
+.concierge-call-label .dot { width: 7px; height: 7px; border-radius: 50%; background: #9daf5e; }
+.concierge-feature h2 { font: 500 clamp(31px, 4vw, 46px)/1.04 "Fraunces", Georgia, serif; letter-spacing: -.04em; margin: 21px 0 7px; }
+.concierge-role { color: var(--pc-muted); font-size: 13px; }
+.concierge-reason { font: 400 17px/1.48 "Fraunces", Georgia, serif; color: #34554d; max-width: 470px; margin: 22px 0 24px; }
+.concierge-time { display: flex; align-items: center; gap: 10px; color: var(--pc-ink-soft); font-size: 13px; }
+.concierge-time svg { width: 17px; color: var(--pc-green); }
+.concierge-chip { display: inline-block; margin-left: 7px; color: #54786b; background: #e6efe3; border-radius: 30px; padding: 4px 8px; font-size: 10px; }
+.concierge-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 26px; }
+.pc-button { border: 1px solid transparent; border-radius: 9px; cursor: pointer; padding: 11px 15px; font-size: 12px; font-weight: 600; transition: background .18s, transform .18s; }
+.pc-button:hover { transform: translateY(-1px); }
+.pc-button.primary { background: var(--pc-green); color: #fff; }
+.pc-button.primary:hover { background: var(--pc-green-dark); }
+.pc-button.secondary { background: transparent; color: var(--pc-ink); border-color: var(--pc-line); }
+.pc-button.secondary:hover { background: #eef4ec; }
+.concierge-feature-side { background: #e8f0e5; padding: 30px; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; }
+.concierge-feature-side:after { content: ""; position: absolute; width: 260px; height: 260px; border: 1px solid rgba(61, 113, 87, .13); border-radius: 50%; right: -93px; top: -100px; box-shadow: 0 0 0 26px rgba(61,113,87,.035), 0 0 0 55px rgba(61,113,87,.03); pointer-events: none; }
+.concierge-prepared-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; position: relative; z-index: 1; }
+.concierge-prepared-head strong { font-family: "Fraunces", Georgia, serif; font-size: 17px; font-weight: 500; }
+.concierge-ready { color: #3f745e; font-size: 11px; }
+.concierge-progress { height: 4px; border-radius: 4px; background: #d0e0d0; overflow: hidden; margin: 13px 0 25px; position: relative; z-index: 1; }
+.concierge-progress span { display: block; width: 86%; height: 100%; background: #58866d; border-radius: inherit; }
+.concierge-prep-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; position: relative; z-index: 1; }
+.concierge-prep-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; color: #426158; line-height: 1.45; }
+.concierge-prep-list svg { width: 15px; height: 15px; flex: 0 0 auto; color: #56836b; margin-top: 1px; }
+.concierge-prep-list .source { display: block; font-size: 10px; color: #799287; margin-top: 3px; }
+.concierge-section-heading { display: flex; align-items: end; justify-content: space-between; margin: 37px 0 15px; }
+.concierge-section-heading h3 { font: 500 24px/1.1 "Fraunces", Georgia, serif; margin: 0; letter-spacing: -.025em; }
+.concierge-section-heading span { color: var(--pc-muted); font-size: 11px; }
+.concierge-lower { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(270px, .7fr); gap: 17px; }
+.concierge-card { background: var(--pc-card); border: 1px solid var(--pc-line); border-radius: 15px; padding: 21px; min-width: 0; }
+.concierge-next-card { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 13px; align-items: center; padding: 14px 0; border-top: 1px solid #e5ebe2; }
+.concierge-next-card:first-child { border-top: 0; padding-top: 0; }
+.concierge-initials { width: 42px; height: 42px; background: #e9e6d5; color: #725e40; border-radius: 50%; display: grid; place-items: center; font: 500 15px "Fraunces", Georgia, serif; }
+.concierge-next-card h4 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+.concierge-next-card p { margin: 0; color: var(--pc-muted); font-size: 11px; line-height: 1.4; }
+.concierge-next-card button, .concierge-inline { border: 0; background: transparent; color: var(--pc-green); cursor: pointer; font-size: 11px; font-weight: 600; padding: 7px; }
+.concierge-next-card button:hover, .concierge-inline:hover { text-decoration: underline; }
+.concierge-goal { border-bottom: 1px solid #e5ebe2; padding: 0 0 15px; margin-bottom: 15px; }
+.concierge-goal:last-child { border: 0; margin: 0; padding: 0; }
+.concierge-goal-top { display: flex; justify-content: space-between; gap: 9px; font-size: 12px; }
+.concierge-goal-top strong { font-weight: 600; }
+.concierge-goal-meta { margin-top: 5px; font-size: 10px; color: var(--pc-muted); }
+.concierge-goal .concierge-progress { height: 3px; margin: 10px 0 0; background: #e5ebe2; }
+.concierge-goal .concierge-progress span { background: #8b9d68; }
+.concierge-nudge { background: #e6efe2; border: 1px solid #d2e2d4; border-radius: 15px; display: flex; align-items: flex-start; gap: 12px; padding: 17px 18px; margin-top: 17px; }
+.concierge-nudge-icon { width: 30px; height: 30px; background: #d1e2d4; color: #30624f; display: grid; place-items: center; border-radius: 50%; flex-shrink: 0; }
+.concierge-nudge-icon svg { width: 15px; height: 15px; }
+.concierge-nudge strong { display: block; font: 500 17px "Fraunces", Georgia, serif; margin-bottom: 4px; }
+.concierge-nudge p { margin: 0; color: #577369; font-size: 11px; line-height: 1.5; }
+.concierge-nudge button { margin: 7px 0 0 -7px; }
+.concierge-activity { margin-top: 32px; }
+.concierge-activity ol { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+.concierge-activity li { padding: 0 17px; border-left: 1px solid #d8e2d8; }
+.concierge-activity li:first-child { border-left: 0; padding-left: 0; }
+.concierge-activity button { text-align: left; background: none; border: 0; padding: 0; cursor: pointer; color: var(--pc-ink); font-size: 11px; line-height: 1.5; }
+.concierge-activity button:hover { color: var(--pc-green); }
+.concierge-activity time { display: block; margin-top: 7px; text-transform: uppercase; letter-spacing: .09em; color: #82958a; font-size: 9px; }
+.concierge-details { margin-top: 28px; border-top: 1px solid var(--pc-line); padding-top: 17px; }
+.concierge-details summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; color: #58746b; font-size: 11px; }
+.concierge-details summary::-webkit-details-marker { display: none; }
+.concierge-detail-grid { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 20px; padding-top: 19px; }
+.concierge-detail-grid h4 { margin: 0 0 8px; color: var(--pc-ink); font-size: 11px; }
+.concierge-detail-grid p { color: var(--pc-muted); font-size: 10px; line-height: 1.5; margin: 4px 0; }
+.concierge-mode { border: 1px solid #ceddce; border-radius: 20px; padding: 3px; display: inline-flex; background: #f6f8f1; }
+.concierge-mode button { background: transparent; border: 0; border-radius: 18px; color: var(--pc-muted); cursor: pointer; font-size: 10px; padding: 6px 10px; }
+.concierge-mode button.selected { background: #1b6555; color: white; }
+.concierge-disclosure { color: #748a80; font-size: 10px; text-align: center; margin-top: 29px; }
+.concierge-dialog-backdrop { position: fixed; inset: 0; background: rgba(17, 42, 38, .42); display: grid; place-items: center; padding: 18px; z-index: 100; animation: pc-fade .16s both; }
+.concierge-dialog { width: min(540px, 100%); max-height: min(84dvh, 760px); overflow: auto; border: 1px solid var(--pc-line); background: #fbfcf7; border-radius: 19px; box-shadow: 0 25px 80px rgba(18, 46, 39, .24); padding: 27px; animation: pc-rise .2s both; }
+.concierge-dialog-head { display: flex; justify-content: space-between; gap: 15px; align-items: start; }
+.concierge-dialog h2 { font: 500 27px/1.1 "Fraunces", Georgia, serif; letter-spacing: -.03em; margin: 5px 0 0; }
+.concierge-dialog-close { background: transparent; color: var(--pc-muted); border: 1px solid var(--pc-line); border-radius: 50%; width: 32px; height: 32px; cursor: pointer; font-size: 19px; line-height: 1; }
+.concierge-dialog-body { color: #4d6960; font-size: 13px; line-height: 1.7; margin-top: 18px; white-space: pre-wrap; }
+.concierge-dialog-body p { margin: 0 0 13px; }
+.concierge-dialog-note { border-radius: 10px; background: #eaf1e7; color: #4c6b5e; padding: 12px 14px; margin-top: 17px; font-size: 11px; line-height: 1.5; }
+.concierge-dialog-footer { display: flex; justify-content: flex-end; margin-top: 20px; }
+.concierge-toast { position: fixed; bottom: 21px; left: 50%; transform: translateX(-50%); background: #173c3a; color: #edf4e9; padding: 11px 16px; border-radius: 9px; font-size: 12px; box-shadow: 0 8px 28px rgba(17,45,38,.2); z-index: 110; animation: pc-rise .2s both; }
+.concierge-mobile-brand { display: none; }
+@keyframes pc-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pc-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 850px) {
+  .concierge-frame { grid-template-columns: 1fr; }
+  .concierge-rail { display: none; }
+  .concierge-mobile-brand { display: block; font: 500 25px "Fraunces", Georgia, serif; color: var(--pc-ink); }
+  .concierge-topbar { height: 61px; }
+  .concierge-feature { grid-template-columns: 1fr; }
+  .concierge-feature-side { padding: 24px 28px; }
+}
+@media (max-width: 620px) {
+  .concierge-topbar { padding: 0 18px; }
+  .concierge-topbar .overline { display: none; }
+  .concierge-content { padding: 30px 18px 42px; }
+  .concierge-welcome { display: block; }
+  .concierge-date { margin-top: 12px; }
+  .concierge-lower { grid-template-columns: 1fr; }
+  .concierge-activity ol { grid-template-columns: 1fr 1fr; row-gap: 17px; }
+  .concierge-activity li:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .concierge-detail-grid { grid-template-columns: 1fr 1fr; }
+  .concierge-detail-grid > :last-child { grid-column: 1/-1; }
+  .concierge-feature-copy { padding: 24px 21px; }
+  .concierge-feature-side { padding: 23px 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .concierge *, .concierge *::before, .concierge *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
