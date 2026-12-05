@@ -10,6 +10,7 @@ import mammoth from "mammoth";
 import { logger } from "../lib/logger";
 import { initialState, readState, mutate, workspace, activity, id, now, findCampaign, findContact, findAction, cancelContactQueue, HttpError, publicAction, approveInstagramFirstSend, confirmInstagramFirstSend, revokeInstagramConsent } from "../lib/orbit/store";
 import { instagramIdentity } from "../lib/orbit/instagram";
+import { applyFreeLimits, hasFreeGoalCapacity } from "../lib/orbit/free-plan";
 import { instagramSyncDetail } from "../lib/orbit/instagram-sync";
 import { plan, research, draft } from "../lib/orbit/ai";
 import { googleConfigured, googleUrl, oauth, encrypt, hash, freeSlots } from "../lib/orbit/google";
@@ -97,6 +98,7 @@ orbitRouter.put("/profile",async(req,res)=>{
     }
     if(input.liveEnabled&&!wasLive&&!s.actions.some(a=>a.id===s.firstTestActionId&&["queued","sent"].includes(a.status)))throw new HttpError(409,"Approve the exact recipient and message for your first test in Approvals before enabling live sending. Only that first test will run until confirmed.");
     s.profile={...input,id:userId};
+    applyFreeLimits(s);
     if(oldMode!==input.mode)for(const c of s.campaigns)c.mode=input.mode;
     if(input.mode==="manual"&&oldMode!==input.mode)for(const a of s.actions)if(a.status==="queued"){a.status="pending";a.error="Switched to manual mode; approval required.";}
     if(!input.liveEnabled&&wasLive)activity(s,"Live sending switched off","Queued actions will not run.","pause");
@@ -108,7 +110,7 @@ orbitRouter.post("/campaigns",async(req,res)=>{
   const input=schemas.CreateCampaignBody.parse(req.body);
   const c=await mutate(owner(req),s=>{
     if(!s.profile.onboardingComplete)throw new HttpError(409,"Complete your profile first.");
-    if(s.campaigns.length>=30)throw new HttpError(409,"This private prototype supports up to 30 goals.");
+    if(!hasFreeGoalCapacity(s))throw new HttpError(409,"Your free account includes 3 saved goals. Delete a goal to make room. Paid plans are coming soon.");
     const c={...input,id:id(),status:"draft",strategy:"",strategyApproved:false,createdAt:now()};
     s.campaigns.unshift(c);activity(s,"A new goal was created",c.title,"campaign");return c;
   });res.status(201).json(c);

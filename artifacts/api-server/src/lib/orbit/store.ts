@@ -3,6 +3,7 @@ import { pool } from "@workspace/db";
 import { z } from "zod/v4";
 import { assertDelegation, type Evidence, type Notification, type Call, type Usage } from "./journey";
 import { instagramIdentity } from "./instagram";
+import { applyFreeLimits, freeLiveActionIds, FREE_PLAN } from "./free-plan";
 import {
   SaveProfileBody, CreateCampaignResponse, CreateContactResponse,
   DraftOutreachResponse, RecordReplyResponse, ExtractDocumentResponse,
@@ -30,6 +31,7 @@ export interface State {
   notifications?: Notification[];
   calls?: Call[];
   usage?: Usage;
+  freeLiveUsage?: { day: string; actionIds: string[] };
   syncCursor?: {
     pageToken?: string; after?: string; scanAfter?: string;
     pending?: string[]; nextPageToken?: string; senders?: string[];
@@ -87,7 +89,9 @@ export function activity(s: State, title: string, detail = "", kind = "info") {
 export async function readState(userId: string): Promise<State> {
   await pool.query("INSERT INTO orbit_workspaces(user_id,payload) VALUES($1,$2) ON CONFLICT DO NOTHING", [userId, JSON.stringify(initialState(userId))]);
   const r = await pool.query("SELECT payload FROM orbit_workspaces WHERE user_id=$1", [userId]);
-  return r.rows[0].payload as State;
+  const state = r.rows[0].payload as State;
+  applyFreeLimits(state);
+  return state;
 }
 export async function mutate<T>(userId: string, fn: (s: State) => T): Promise<T> {
   await readState(userId);
@@ -96,7 +100,9 @@ export async function mutate<T>(userId: string, fn: (s: State) => T): Promise<T>
     await client.query("BEGIN");
     const r = await client.query("SELECT payload FROM orbit_workspaces WHERE user_id=$1 FOR UPDATE", [userId]);
     const state = r.rows[0].payload as State;
+    applyFreeLimits(state);
     const result = fn(state);
+    applyFreeLimits(state);
     await client.query("UPDATE orbit_workspaces SET payload=$2,updated_at=now() WHERE user_id=$1", [userId, JSON.stringify(state)]);
     await client.query("COMMIT");
     return result;
@@ -179,7 +185,10 @@ export function canSend(s: State, a: Action) {
   const date = new Date(Date.now()).toLocaleDateString("en-CA", { timeZone: s.profile.timezone });
   const used = s.actions.filter(x => x.id !== a.id && ["running", "sent", "uncertain"].includes(x.status) &&
     new Date(x.completedAt || x.createdAt).toLocaleDateString("en-CA", { timeZone: s.profile.timezone }) === date).length;
-  if (used >= s.profile.dailyLimit) throw new HttpError(429, "Your daily live-action limit has been reached.");
+  const freeUsed = freeLiveActionIds(s);
+  freeUsed.delete(a.id);
+  if (freeUsed.size >= FREE_PLAN.dailyLiveActions) throw new HttpError(429, "Your free daily live-action limit has been reached. Up to 5 actions are available per UTC day. Paid plans are coming soon.");
+  if (used >= s.profile.dailyLimit) throw new HttpError(429, "Your daily live-action limit has been reached. Your own limit may be lower than the free plan allowance.");
   if(["email","calendar"].includes(a.channel)&&["reply","followup","calendar_event"].includes(a.kind)&&s.syncCursor?.senders?.length)
     throw new WorkDeferred(new Date(Math.max(Date.now()+30000,Date.parse(s.syncRetryAfter||"")||0)).toISOString(),"Waiting for the remaining Gmail messages before continuing this conversation. Approval is preserved and work retries automatically after sync.");
 }

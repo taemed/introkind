@@ -68,7 +68,7 @@ export default function Onboarding() {
       init.current = true;
       const { id: _id, ...rest } = data.profile;
       void _id;
-      setP({ ...rest, timezone: rest.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone, dailyLimit: rest.dailyLimit || 10, objectives: rest.objectives ?? "", delegation: rest.delegation ?? DEFAULT_DELEGATION });
+      setP({ ...rest, timezone: rest.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone, dailyLimit: rest.dailyLimit || 3, objectives: rest.objectives ?? "", delegation: rest.delegation ?? DEFAULT_DELEGATION });
     }
   }, [data]);
 

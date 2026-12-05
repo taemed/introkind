@@ -6,7 +6,7 @@ Status snapshot: 5 December 2026. Recheck release and payment status before publ
 
 Help develop marketing materials and a content strategy for **Introkind**, a personal networking concierge. The founder wants to begin promoting the product and building early-access/presale interest while engineering continues. Draft materials for review; do not publish posts, change the live website, spend money, contact people or announce prices without approval.
 
-Public site, verified through deployment metadata: **https://introkind.com**. It was reachable when this brief was written, but its published HTML still had the old Orbit page title. The current workspace has the Introkind redesign and passes typechecks, the frontend production build and 61 offline backend/companion safeguards. Publishing the new build remains a separate user action; do not use the old live site's branding as the approved reference.
+Public site, verified through deployment metadata: **https://introkind.com**. It was reachable when this brief was written, but its published HTML still had the old Orbit page title. The current workspace has the Introkind redesign and the free-only launch experience. Publishing the new build remains a separate user action; do not use the old live site's branding as the approved reference.
 
 ## Product and positioning
 
@@ -45,8 +45,8 @@ Important qualifications at this snapshot:
 
 - Google email/calendar adapters exist, but a configured and authorized account is separate from proving actual delivery, a real invitation and a working conference link. End-to-end live provider verification is not established by fixture tests.
 - LinkedIn and Instagram outbound execution use an experimental browser companion and the user's directly signed-in browser. They are not official provider-approved public outreach integrations. Do not market them as ban-proof or policy-cleared.
-- Instagram outbound is implemented. Automatic Instagram reply ingestion was awaiting merge at this snapshot; do not advertise it as live-verified.
-- Final logo assets are approved, but installation into the application was still merging. Use the approved files rather than copying a temporary screenshot mark.
+- Instagram outbound and automatic reply ingestion are implemented and merged; neither should be advertised as live-verified.
+- Final approved logo assets have been installed in the application. Use the approved brand kit for marketing.
 - Calendar recovery work is underway; selected-calendar support and some interaction checks remain outstanding. Do not promise universal calendar support or infallible booking.
 - Notifications currently mean in-app notifications, not promised email, SMS or push delivery.
 - The system uses conservative controls and can require recipient verification or human intervention. Avoid implying that setup and exceptions never require effort.
@@ -56,13 +56,13 @@ The public demo contains fictional example people and activity. Never turn them 
 
 ## Commercial stage
 
-Stripe is connected, but the subscription workstream is unfinished. Approved purchasable plans, payment readiness and presale terms must be reconfirmed before any paid campaign or payment CTA.
+**Launch decision: limited free accounts, with paid plans coming soon. No card is required and no checkout or subscription is available. Stripe activation is deferred.** The launch includes up to 3 saved goals and 5 live actions per day across all goals and channels. Live actions include messages, follow-ups, calendar invitations and uncertain attempts; users can choose a lower ceiling. AI work and tool use have separate daily budgets shown in the workspace (up to 80,000 reserved tokens and 100 tool calls). These are conservative reservations, not a promise of a particular number of generated messages or meetings.
 
 Internal pricing direction only: USD subscriptions, affordable Starter and Pro tiers, and Ultra around $60. Exact prices and allowances require approval and must be grounded in full workflow costs, not just one generated message. **Do not publish these targets as final prices.**
 
 A model benchmark exists, but it is not customer-performance evidence. Do not equate a synthetic benchmark with delivered meetings or production reliability.
 
-Until payment readiness and terms are approved, prefer truthful early-access interest messaging. Do not claim that a waitlist form, deposit checkout, discount, refund policy, launch date or limited number of places exists unless it has actually been implemented and approved.
+Use **“Create a free account,” “Free early access,” “No card required,”** and **“Paid plans coming soon.”** Do not ask visitors to pay or imply that a free account will automatically become a paid subscription. Do not claim that a waitlist form, deposit checkout, discount, refund policy, launch date or limited number of places exists unless it has actually been implemented and approved.
 
 ## Approved brand
 

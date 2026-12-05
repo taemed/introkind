@@ -2,6 +2,7 @@ import { z } from "zod/v4";
 import { GetJourneyResponse, VerifyTargetBody } from "@workspace/api-zod";
 import { type State, type Contact, type Action, HttpError, BudgetExceeded, id, now, mutate, findCampaign } from "./store";
 import { metadata, needsIndependentReview, latestReply, offeredSlots, confirms } from "./calendar-safety";
+import { FREE_PLAN } from "./free-plan";
 
 export const MODEL = "gpt-5.4-mini";
 export const defaults = {
@@ -9,7 +10,11 @@ export const defaults = {
   workdays: [1, 2, 3, 4, 5], startHour: 9, endHour: 17, durationMinutes: 30 as const,
   noticeHours: 24, bufferMinutes: 15, dailyAiTokens: 80000, dailyToolCalls: 100,
 };
-export const rules = (s: State) => s.profile.delegation || defaults;
+export const rules = (s: State) => {
+  const d = s.profile.delegation || defaults;
+  return { ...d, dailyAiTokens: Math.min(d.dailyAiTokens, FREE_PLAN.dailyAiTokens),
+    dailyToolCalls: Math.min(d.dailyToolCalls, FREE_PLAN.dailyToolCalls) };
+};
 export type Evidence = z.infer<typeof VerifyTargetBody> & { fingerprint: string; verifiedAt: string };
 export type Notification = z.infer<typeof GetJourneyResponse>["notifications"][number];
 export type Call = z.infer<typeof GetJourneyResponse>["calls"][number];

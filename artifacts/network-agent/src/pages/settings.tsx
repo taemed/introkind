@@ -18,6 +18,7 @@ import { mergeDocumentProfile, type AutofilledProfile } from "@/lib/document-pro
 import { useToast } from "@/hooks/use-toast";
 import { errMsg, useRefresh, useWorkspace, useJourney, PURPOSE_LABEL, DEFAULT_DELEGATION } from "@/lib/orbit";
 import { DelegationSettings } from "@/components/delegation-settings";
+import { FREE_PLAN } from "@/lib/free-plan";
 
 const TZS: string[] = (() => { try { return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf("timeZone"); } catch { return ["UTC"]; } })();
 
@@ -54,6 +55,17 @@ export default function Settings() {
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
+          <Panel title="Your plan · Free">
+            <div className="space-y-3 text-sm" data-testid="panel-free-plan">
+              <p>Free early access. No card required.</p>
+              <p className="text-muted-foreground">{data.campaigns.length}/{FREE_PLAN.goals} saved goals · up to {FREE_PLAN.dailyLiveActions} live actions per day across all goals and channels.</p>
+              <p className="text-xs text-muted-foreground">Live actions include messages, follow-ups and calendar invitations, including uncertain attempts. Free plan allowances reset at midnight UTC. Your own lower sending limit also applies in your workspace timezone. AI and tool usage have separate daily limits below.</p>
+              <div className="rounded-xl border border-border bg-secondary/40 p-3">
+                <p className="font-medium">Paid plans coming soon</p>
+                <p className="mt-1 text-xs text-muted-foreground">Higher limits are on the way. There is no checkout, subscription or automatic charge during free early access.</p>
+              </div>
+            </div>
+          </Panel>
           <Panel title="Profile">
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
@@ -91,7 +103,7 @@ export default function Settings() {
             <div className="space-y-5">
               <F l="Workspace mode"><Seg value={p.mode} options={[["manual", "Manual"], ["auto", "Auto"]]} onChange={(v) => set("mode", v as ProfileInput["mode"])} />
                 <p className="text-xs text-muted-foreground">{p.mode === "auto" ? "Queues messages only in goals with an approved strategy that you've activated." : "Every message waits for your approval."}</p></F>
-              <F l={`Daily limit: ${p.dailyLimit} messages`}><Input type="number" min={1} max={25} value={p.dailyLimit} onChange={(e) => set("dailyLimit", Math.min(25, Math.max(1, Number(e.target.value) || 1)))} data-testid="input-daily-limit" /></F>
+              <F l={`Daily limit: ${p.dailyLimit} live actions`}><Input type="number" min={1} max={FREE_PLAN.dailyLiveActions} value={p.dailyLimit} onChange={(e) => set("dailyLimit", Math.min(FREE_PLAN.dailyLiveActions, Math.max(1, Number(e.target.value) || 1)))} data-testid="input-daily-limit" /></F>
               <F l="Follow-ups per person"><Seg value={String(p.maxFollowups)} options={[["0", "None"], ["1", "1"], ["2", "2"], ["3", "3"]]} onChange={(v) => set("maxFollowups", Number(v))} /></F>
               <F l="Timezone"><Select value={p.timezone || "UTC"} onValueChange={(v) => set("timezone", v)}><SelectTrigger data-testid="select-timezone"><SelectValue /></SelectTrigger><SelectContent className="max-h-72">{(TZS.includes(p.timezone) || !p.timezone ? TZS : [p.timezone, ...TZS]).map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></F>
             </div>

@@ -7,6 +7,7 @@ import { defaults, verifyEvidence, evidenceStatus, reserve, usage, routineReply,
 import { inbox, matchThread, textPart, executeGoogle, freeSlots } from "./google";
 import { ingestReply, runAgent, deliveryFailed, syncMail, syncDue, syncFailed } from "./worker";
 import { metadata, validateBooking } from "./calendar-safety";
+import { applyFreeLimits, FREE_PLAN, hasFreeGoalCapacity } from "./free-plan";
 
 function fixture(owner="synthetic") {
   const s=initialState(owner);
@@ -82,6 +83,56 @@ test("HTML-only messages decode text, discard quoted history and prefer plain al
   const body=(text:string)=>({data:Buffer.from(text).toString("base64url")});
   assert.equal(textPart({mimeType:"text/html",body:body("<p>Happy to chat &amp; learn.</p><blockquote>old offer</blockquote><script>send()</script>")}).trim(),"Happy to chat & learn.");
   assert.equal(textPart({parts:[{mimeType:"text/plain",body:body("new reply")},{mimeType:"text/html",body:body("duplicate") }]}),"new reply");
+});
+test("free account ceilings override oversized legacy or submitted budgets without raising smaller user limits",()=>{
+  const {s}=fixture();
+  s.profile.dailyLimit=25;s.profile.delegation!.dailyAiTokens=200000;s.profile.delegation!.dailyToolCalls=200;
+  applyFreeLimits(s);
+  assert.equal(s.profile.dailyLimit,FREE_PLAN.dailyLiveActions);
+  assert.equal(s.profile.delegation!.dailyAiTokens,FREE_PLAN.dailyAiTokens);
+  assert.equal(s.profile.delegation!.dailyToolCalls,FREE_PLAN.dailyToolCalls);
+  s.profile.dailyLimit=1;s.profile.delegation!.dailyAiTokens=20000;s.profile.delegation!.dailyToolCalls=10;
+  applyFreeLimits(s);
+  assert.equal(s.profile.dailyLimit,1);assert.equal(s.profile.delegation!.dailyAiTokens,20000);assert.equal(s.profile.delegation!.dailyToolCalls,10);
+});
+test("free AI and tool ceilings apply at reservation time even without profile normalization",()=>{
+  const {s}=fixture();
+  s.profile.delegation!.dailyAiTokens=200000;s.profile.delegation!.dailyToolCalls=200;
+  assert.throws(()=>reserve(s,FREE_PLAN.dailyAiTokens+1,0),BudgetExceeded);
+  assert.throws(()=>reserve(s,0,FREE_PLAN.dailyToolCalls+1),BudgetExceeded);
+  assert.equal(usage(s).reservedTokens,0);assert.equal(usage(s).toolCalls,0);
+  reserve(s,FREE_PLAN.dailyAiTokens,FREE_PLAN.dailyToolCalls);
+  assert.throws(()=>reserve(s,1,0),BudgetExceeded);
+  s.usage!.day="2000-01-01";
+  reserve(s,1,1);
+  assert.equal(usage(s).reservedTokens,1);assert.equal(usage(s).toolCalls,1);
+});
+test("free goal ceiling preserves existing goals and frees capacity when a goal is deleted",()=>{
+  const {s}=fixture(),goal=s.campaigns[0];
+  s.campaigns=Array.from({length:4},(_,i)=>({...goal,id:`goal-${i}`}));
+  assert.equal(hasFreeGoalCapacity(s),false);applyFreeLimits(s);
+  assert.equal(s.campaigns.length,4);
+  s.campaigns.pop();assert.equal(hasFreeGoalCapacity(s),false);
+  s.campaigns.pop();assert.equal(hasFreeGoalCapacity(s),true);
+});
+test("free live-action ceiling cannot be bypassed with an oversized saved daily limit",()=>{
+  const {s,a}=fixture();
+  s.actions=Array.from({length:FREE_PLAN.dailyLiveActions},(_,i)=>({...a,id:i===0?a.id:`sent-${i}`}));
+  const next={...a,id:"next",status:"queued" as const};
+  assert.throws(()=>canSend(s,next),/daily live-action limit/);
+  s.freeLiveUsage=undefined;s.actions.pop();assert.doesNotThrow(()=>canSend(s,next));
+  s.profile.dailyLimit=1;assert.throws(()=>canSend(s,next),/daily live-action limit/);
+});
+test("free action allowance survives goal deletion and timezone edits, and resets on the next UTC day",()=>{
+  const {s,a}=fixture();
+  s.actions=Array.from({length:FREE_PLAN.dailyLiveActions},(_,i)=>({...a,id:i===0?a.id:`spent-${i}`}));
+  applyFreeLimits(s);
+  // Preserve first-test delivery proof, but remove the other goal's actions.
+  s.actions=[a];s.profile.timezone="Pacific/Kiritimati";s.profile.dailyLimit=25;
+  const next={...a,id:"next",status:"queued" as const};
+  assert.throws(()=>canSend(s,next),/free daily live-action limit/);
+  s.freeLiveUsage!.day="2000-01-01";a.completedAt="2000-01-01T12:00:00.000Z";
+  assert.doesNotThrow(()=>canSend(s,next));
 });
 test("reservations bound concurrent spending, count failures conservatively, and do not reset before UTC day changes",()=>{
   const {s}=fixture();s.profile.delegation!.dailyAiTokens=20000;s.profile.delegation!.dailyToolCalls=10;

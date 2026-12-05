@@ -3,7 +3,17 @@ name: Cost-based pricing
 description: User's commercial pricing direction and requirement for an inference-cost basis.
 ---
 
-Orbit subscription pricing should be based on inference costs per message,
+## Launch scope
+
+Launch with a free account with limited use and paid plans coming soon. Defer Stripe and paid subscriptions.
+
+**Why:** The user said “i cant do stripe, let's just have a free account with limited use with paid plans coming soon and then publish”.
+
+**How to apply:** Do not re-enable checkout or merge paid-plan activation into the launch without a new explicit request. Keep future pricing work separate from the free launch.
+
+## Future paid pricing
+
+Introkind subscription pricing should be based on inference costs per message,
 not arbitrary launch-price guesses. The user selected US dollars and wants
 cheaper Starter and Pro tiers, with an Ultra tier close to $60.
 
@@ -11,7 +21,7 @@ cheaper Starter and Pro tiers, with an Ultra tier close to $60.
 “on what basis have you decided those prices, it should be based on inference
 costs per message.”
 
-The user also wants to evaluate whether Orbit should use a single provider or
+The user also wants to evaluate whether Introkind should use a single provider or
 a combination, selecting any combination on price and performance rather
 than assuming the current provider is the best choice.
 

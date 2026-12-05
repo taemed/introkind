@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Seg } from "@/components/campaign-form";
 import { cn } from "@/lib/utils";
+import { FREE_PLAN } from "@/lib/free-plan";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(n) ? n : lo));
@@ -69,10 +70,10 @@ export function DelegationSettings({ value, onChange, timezone, blockers = [] }:
       <div className="space-y-3">
         <div className="text-sm font-medium">Daily budget</div>
         <div className="grid grid-cols-2 gap-3">
-          <N l="AI tokens" v={d.dailyAiTokens} min={20000} max={200000} step={5000} on={(n) => set("dailyAiTokens", n)} id="tokens" />
-          <N l="Tool calls" v={d.dailyToolCalls} min={10} max={200} on={(n) => set("dailyToolCalls", n)} id="tools" />
+          <N l="AI tokens" v={d.dailyAiTokens} min={20000} max={FREE_PLAN.dailyAiTokens} step={5000} on={(n) => set("dailyAiTokens", clamp(n, 20000, FREE_PLAN.dailyAiTokens))} id="tokens" />
+          <N l="Tool calls" v={d.dailyToolCalls} min={10} max={FREE_PLAN.dailyToolCalls} on={(n) => set("dailyToolCalls", clamp(n, 10, FREE_PLAN.dailyToolCalls))} id="tools" />
         </div>
-        <p className="text-xs text-muted-foreground">Introkind stops for the day when either runs out, and tells you.</p>
+        <p className="text-xs text-muted-foreground">Free account: up to 80,000 reserved AI tokens and 100 tool calls per day, shared across your goals. AI and tool budgets reset at midnight UTC. Reservations can exceed actual model usage; research and reply checks also use this allowance. You can set a lower budget. Paid plans are coming soon.</p>
       </div>
 
       {blockers.length > 0 && (
