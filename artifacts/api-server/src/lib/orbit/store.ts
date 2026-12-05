@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 import { assertDelegation, type Evidence, type Notification, type Call, type Usage } from "./journey";
 import { instagramIdentity } from "./instagram";
 import type { LinkedInImportRecord } from "./linkedin-profile";
+import { type NetworkState, networkRelationship, assertNetworkConnectionRequest } from "./network";
 import { applyFreeLimits, freeLiveActionIds, FREE_PLAN } from "./free-plan";
 import {
   SaveProfileBody, CreateCampaignResponse, CreateContactResponse,
@@ -33,6 +34,8 @@ export type Document = z.infer<typeof ExtractDocumentResponse> & {
 };
 type Activity = { id: string; title: string; detail: string; kind: string; createdAt: string };
 export interface State {
+  network?: NetworkState;
+  linkedinAccount?: { url: string; name: string; verifiedAt: string; deviceHash: string };
   linkedinImport?: LinkedInImportRecord;
   evidence?: Record<string, Evidence>;
   notifications?: Notification[];
@@ -121,6 +124,7 @@ export async function mutate<T>(userId: string, fn: (s: State) => T): Promise<T>
 export function workspace(s: State, isDemo = false) {
   return GetWorkspaceResponse.parse({
     ...s, isDemo,
+    contacts: s.contacts.map(c => ({ ...c, relationship: networkRelationship(s, c.linkedinUrl) })),
     instagramFirstSendActionId: s.instagramFirstSendActionId || "",
     instagramFirstSendConfirmed: Boolean(s.instagramFirstSendConfirmed),
     stats: {
@@ -158,6 +162,7 @@ export function cancelContactQueue(s: State, contactId: string, reason: string, 
 export function canSend(s: State, a: Action) {
   const c = findCampaign(s, a.campaignId);
   const p = findContact(s, a.contactId);
+  assertNetworkConnectionRequest(s, a, p.linkedinUrl);
   if (!s.profile.liveEnabled) throw new HttpError(409, "Live actions are off. Enable them in Settings after reviewing your first test.");
   const testComplete = s.actions.some(x => x.id === s.firstTestActionId && x.status === "sent");
   if (!testComplete && a.id !== s.firstTestActionId) throw new HttpError(409, "Only your explicitly approved first test can run until its delivery is confirmed.");

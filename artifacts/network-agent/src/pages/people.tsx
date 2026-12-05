@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { Plus, Search, Users, Pencil, Trash2, UserX, UserCheck, PenLine, ExternalLink, Loader2, ShieldCheck, ShieldAlert } from "lucide-react";
-import { useCreateContact, useUpdateContact, useDeleteContact, type Contact, type ContactInput } from "@workspace/api-client-react";
+import { getGetNetworkQueryKey, useCreateContact, useGetNetwork, useUpdateContact, useDeleteContact, type Contact, type ContactInput } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { PageHeader, PageSkeleton, ErrorPanel, EmptyState, Avatar, StatusPill } from "@/components/bits";
 import { DraftDialog } from "@/components/draft-dialog";
 import { VerifyDialog, useVerifiedIds, validPublicSource } from "@/components/verify-dialog";
+import { NetworkRelationship } from "@/components/network-relationship";
 import { useToast } from "@/hooks/use-toast";
 import { errMsg, useRefresh, useWorkspace } from "@/lib/orbit";
 import { cn } from "@/lib/utils";
@@ -20,6 +21,7 @@ export default function People() {
   const search = useSearch();
   const initialCampaign = new URLSearchParams(search).get("campaign") ?? "all";
   const { data, isLoading, error, refetch } = useWorkspace();
+  const network = useGetNetwork({ query: { queryKey: getGetNetworkQueryKey(), enabled: !!data && !data.isDemo, refetchInterval: (current) => current.state.data?.read?.status === "pending" ? 2500 : false } });
   const [q, setQ] = useState("");
   const [campaign, setCampaign] = useState(initialCampaign);
   const [showExcluded, setShowExcluded] = useState(false);
@@ -78,6 +80,7 @@ export default function People() {
                       <div className="truncate text-sm text-muted-foreground">{[c.role, c.company].filter(Boolean).join(" · ")}</div>
                       {c.instagramUrl && <a href={c.instagramUrl} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground underline" aria-label={`Open ${c.name}'s Instagram profile`}>@{c.instagramHandle || c.instagramUrl.split("/")[3]}</a>}
                       {c.rationale && <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{c.rationale}</div>}
+                      <NetworkRelationship relationship={c.relationship} contactId={c.id} name={c.name} linkedinUrl={c.linkedinUrl} demo={data.isDemo} compact paired={network.data?.paired} accountVerified={network.data?.accountVerified} pendingRead={network.data?.read?.status === "pending"} />
                     </div>
                   </div>
                   <div className="hidden w-44 truncate text-xs text-muted-foreground lg:block">{cName(c.campaignId)}</div>

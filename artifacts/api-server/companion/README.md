@@ -1,6 +1,6 @@
 # Introkind private companion
 
-## Read-only onboarding profile import (0.4.0)
+## Read-only onboarding profile import (0.5.0)
 
 1. In onboarding's Background step, download and unzip this companion, then load
    it in desktop Chrome. Reload it if you had an older version.
@@ -21,6 +21,40 @@ the read. Cancel, expiry, revocation or changing the paired device invalidates
 the request. Mobile users can skip this and use a document or manual entry.
 Only synthetic offline fixtures have been verified; live LinkedIn markup is
 not yet verified. Do not claim an approved LinkedIn OAuth integration.
+
+## Read-only network and prospect relationships
+
+First import your own profile to verify the observing account. In **My Network**
+request a connections read, or in **People** request a specific person's
+relationship check. This is separate ten-minute consent and does not start or
+authorize outreach. Pause the companion's outreach worker and wait for active
+work to finish before reading.
+
+Open the exact approved LinkedIn page, and open its **Me** menu so **View
+profile** is visible. Choose **Read approved network page** in the extension.
+The visible account link must match the verified account. A recognized account
+switch stops the read and requires re-verifying your own profile. No passwords,
+cookies or hidden provider APIs are accessed.
+
+Connections reads include at most 100 loaded, recognized cards; load/scroll
+more yourself and request another read to expand the partial directory. Newly
+loaded profiles are prioritized over known rows. At most 500 records across
+accounts and 20 requests per UTC day are allowed. An incomplete or empty page
+never removes earlier connections or implies they disconnected.
+
+Prospect checks use explicit degree badges and individual named mutual profile
+links, not counts, shared employers or guessed paths. Missing/ambiguous degrees
+stay Unknown. Account-scoped source/time is recorded; evidence becomes stale
+after 30 days. Known first-degree contacts are blocked from repeat connection
+requests, including queued work. Auto may instead draft a LinkedIn message
+inside the existing approval boundaries. An Unknown refresh cannot erase a
+prior first-degree warning.
+
+Cancel, expiry, device replacement, account change and deleting imported data
+invalidate pending reads. Deleting directory records does not remove people
+from goals, disconnect anyone on LinkedIn, or reset read allowances. Live
+LinkedIn compatibility remains unverified; only offline synthetic fixtures
+have been exercised.
 
 ## Outreach setup
 

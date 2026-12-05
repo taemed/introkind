@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
-import { Compass, Target, Users, Inbox, CheckSquare, Plug, Settings, LogOut } from "lucide-react";
+import { Compass, Target, Users, Network, Inbox, CheckSquare, Plug, Settings, LogOut } from "lucide-react";
 import { basePath, useWorkspace } from "@/lib/orbit";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/brand-logo";
@@ -10,6 +10,7 @@ const NAV = [
   { href: "/dashboard", label: "Today", icon: Compass },
   { href: "/campaigns", label: "Goals", icon: Target },
   { href: "/people", label: "People", icon: Users },
+  { href: "/network", label: "My Network", icon: Network },
   { href: "/approvals", label: "Approvals", icon: CheckSquare, count: "pending" as const },
   { href: "/inbox", label: "Inbox", icon: Inbox, count: "replies" as const },
   { href: "/connections", label: "Connections", icon: Plug },

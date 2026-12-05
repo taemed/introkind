@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { ZipArchive } from "archiver";
 import { z } from "zod/v4";
 import { CompleteCompanionProfileImportBody } from "@workspace/api-zod";
+import { CompleteCompanionNetworkReadBody } from "@workspace/api-zod";
+import { pendingNetworkRead, networkReadView, completeNetworkRead } from "../lib/orbit/network";
 import { pendingProfileImport, profileImportView, completeProfileImport } from "../lib/orbit/linkedin-profile";
 import { pool } from "@workspace/db";
 import { hash } from "../lib/orbit/google";
@@ -99,6 +101,21 @@ companionRouter.post("/profile-import/request",async(req,res):Promise<void>=>{
     pendingProfileImport(s,digest);
     s.device!.lastSeen=now();
     return profileImportView(s);
+  }));
+});
+companionRouter.post("/network/request",async(req,res):Promise<void>=>{
+  const {uid,digest}=await device(req);
+  res.json(await mutate(uid,s=>{
+    pendingNetworkRead(s,digest);s.device!.lastSeen=now();
+    return networkReadView(s);
+  }));
+});
+companionRouter.post("/network/result",async(req,res):Promise<void>=>{
+  const {uid,digest}=await device(req),input=CompleteCompanionNetworkReadBody.parse(req.body);
+  res.json(await mutate(uid,s=>{
+    const result=completeNetworkRead(s,digest,input);
+    activity(s,result.status==="complete"?"Read-only network observations saved":"Network read needs review",result.detail,"connection");
+    return result;
   }));
 });
 companionRouter.post("/profile-import/result",async(req,res):Promise<void>=>{

@@ -5,6 +5,165 @@
  * Orbit private networking agent
  * OpenAPI spec version: 1.0.0
  */
+export interface NetworkMutual {
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  name: string;
+  /**
+     * @minLength 1
+     * @maxLength 600
+     */
+  linkedinUrl: string;
+}
+
+export type NetworkRelationshipDegree = typeof NetworkRelationshipDegree[keyof typeof NetworkRelationshipDegree];
+
+
+export const NetworkRelationshipDegree = {
+  first: 'first',
+  second: 'second',
+  third_plus: 'third_plus',
+  unknown: 'unknown',
+} as const;
+
+export interface NetworkRelationship {
+  degree: NetworkRelationshipDegree;
+  sourceUrl: string;
+  observedAt: string;
+  stale: boolean;
+  mutuals: NetworkMutual[];
+}
+
+export type NetworkPersonSourceType = typeof NetworkPersonSourceType[keyof typeof NetworkPersonSourceType];
+
+
+export const NetworkPersonSourceType = {
+  connections_list: 'connections_list',
+  profile: 'profile',
+} as const;
+
+export type NetworkPerson = NetworkRelationship & {
+  id: string;
+  name: string;
+  headline: string;
+  linkedinUrl: string;
+  accountUrl: string;
+  sourceType: NetworkPersonSourceType;
+};
+
+export type NetworkObservedPersonDegree = typeof NetworkObservedPersonDegree[keyof typeof NetworkObservedPersonDegree];
+
+
+export const NetworkObservedPersonDegree = {
+  first: 'first',
+  second: 'second',
+  third_plus: 'third_plus',
+  unknown: 'unknown',
+} as const;
+
+export interface NetworkObservedPerson {
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  name: string;
+  /** @maxLength 300 */
+  headline: string;
+  /**
+     * @minLength 1
+     * @maxLength 600
+     */
+  linkedinUrl: string;
+  degree: NetworkObservedPersonDegree;
+  /** @maxItems 20 */
+  mutuals: NetworkMutual[];
+}
+
+export type NetworkReadConsentKind = typeof NetworkReadConsentKind[keyof typeof NetworkReadConsentKind];
+
+
+export const NetworkReadConsentKind = {
+  connections: 'connections',
+  prospect: 'prospect',
+} as const;
+
+export interface NetworkReadConsent {
+  consent: true;
+  kind: NetworkReadConsentKind;
+  /** @maxLength 100 */
+  contactId?: string;
+}
+
+export type NetworkReadKind = typeof NetworkReadKind[keyof typeof NetworkReadKind];
+
+
+export const NetworkReadKind = {
+  connections: 'connections',
+  prospect: 'prospect',
+} as const;
+
+export type NetworkReadStatus = typeof NetworkReadStatus[keyof typeof NetworkReadStatus];
+
+
+export const NetworkReadStatus = {
+  pending: 'pending',
+  complete: 'complete',
+  failed: 'failed',
+  expired: 'expired',
+  revoked: 'revoked',
+} as const;
+
+export interface NetworkRead {
+  requestId: string;
+  kind: NetworkReadKind;
+  contactId: string;
+  targetUrl: string;
+  targetName: string;
+  accountUrl: string;
+  status: NetworkReadStatus;
+  expiresAt: string;
+  detail: string;
+  knownUrls: string[];
+}
+
+export type NetworkReadResultStatus = typeof NetworkReadResultStatus[keyof typeof NetworkReadResultStatus];
+
+
+export const NetworkReadResultStatus = {
+  complete: 'complete',
+  failed: 'failed',
+} as const;
+
+export interface NetworkReadResult {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  requestId: string;
+  status: NetworkReadResultStatus;
+  /** @maxLength 500 */
+  detail: string;
+  /** @maxLength 600 */
+  actorUrl?: string;
+  /** @maxLength 600 */
+  sourceUrl?: string;
+  /** @maxItems 100 */
+  people?: NetworkObservedPerson[];
+}
+
+export interface NetworkDirectory {
+  paired: boolean;
+  accountVerified: boolean;
+  accountUrl: string;
+  people: NetworkPerson[];
+  storedCount: number;
+  maxRecords: number;
+  notice: string;
+  read?: NetworkRead;
+}
+
 export interface LinkedInProfileConsent {
   consent: true;
 }
@@ -451,6 +610,7 @@ export interface ContactUpdate {
 }
 
 export type Contact = ContactInput & {
+  relationship?: NetworkRelationship;
   id: string;
   status: string;
   score: number;

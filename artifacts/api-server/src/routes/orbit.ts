@@ -11,6 +11,7 @@ import { logger } from "../lib/logger";
 import { initialState, readState, mutate, workspace, activity, id, now, findCampaign, findContact, findAction, cancelContactQueue, HttpError, publicAction, approveInstagramFirstSend, confirmInstagramFirstSend, revokeInstagramConsent } from "../lib/orbit/store";
 import { instagramIdentity } from "../lib/orbit/instagram";
 import { profileImportView, requestProfileImport } from "../lib/orbit/linkedin-profile";
+import { networkDirectory, requestNetworkRead, cancelNetworkRead, clearNetworkData, deleteNetworkRecord } from "../lib/orbit/network";
 import { applyFreeLimits, hasFreeGoalCapacity } from "../lib/orbit/free-plan";
 import { instagramSyncDetail } from "../lib/orbit/instagram-sync";
 import { plan, research, draft } from "../lib/orbit/ai";
@@ -76,6 +77,24 @@ orbitRouter.get("/connections/google/callback",async(req,res)=>{
 orbitRouter.use((req,_res,next)=>{owner(req);next();});
 orbitRouter.get("/linkedin/profile-import",async(req,res):Promise<void>=>{
   res.json(profileImportView(await readState(owner(req))));
+});
+orbitRouter.get("/network",async(req,res):Promise<void>=>{
+  res.json(networkDirectory(await readState(owner(req))));
+});
+orbitRouter.post("/network/reads",async(req,res):Promise<void>=>{
+  const input=schemas.RequestNetworkReadBody.parse(req.body);
+  res.status(201).json(await mutate(owner(req),s=>requestNetworkRead(s,input)));
+});
+orbitRouter.delete("/network/reads",async(req,res):Promise<void>=>{
+  await mutate(owner(req),cancelNetworkRead);
+  res.sendStatus(204);
+});
+orbitRouter.delete("/network/people/:id",async(req,res):Promise<void>=>{
+  await mutate(owner(req),s=>deleteNetworkRecord(s,param(req)));res.sendStatus(204);
+});
+orbitRouter.delete("/network",async(req,res):Promise<void>=>{
+  await mutate(owner(req),clearNetworkData);
+  res.sendStatus(204);
 });
 orbitRouter.post("/linkedin/profile-import",async(req,res):Promise<void>=>{
   schemas.RequestLinkedInProfileImportBody.parse(req.body);

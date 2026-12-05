@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { ArrowLeft, Sparkles, Loader2, Check, Pencil, Trash2, Play, Pause, Flag, Search, UserX, UserCheck, ExternalLink, PenLine, Users, ShieldCheck, ShieldAlert } from "lucide-react";
-import { usePlanCampaign, useUpdateCampaign, useDeleteCampaign, useResearchContacts, useUpdateContact, type CampaignUpdate, type Contact } from "@workspace/api-client-react";
+import { getGetNetworkQueryKey, useGetNetwork, usePlanCampaign, useUpdateCampaign, useDeleteCampaign, useResearchContacts, useUpdateContact, type CampaignUpdate, type Contact } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,6 +10,7 @@ import { PageSkeleton, ErrorPanel, StatusPill, Panel, EmptyState, Avatar } from 
 import { CampaignForm, Seg } from "@/components/campaign-form";
 import { DraftDialog } from "@/components/draft-dialog";
 import { VerifyDialog, useVerifiedIds, validPublicSource } from "@/components/verify-dialog";
+import { NetworkRelationship } from "@/components/network-relationship";
 import { useToast } from "@/hooks/use-toast";
 import { errMsg, useRefresh, useWorkspace } from "@/lib/orbit";
 
@@ -23,6 +24,7 @@ export default function CampaignDetail() {
   const { id } = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
   const { data, isLoading, error, refetch } = useWorkspace();
+  const network = useGetNetwork({ query: { queryKey: getGetNetworkQueryKey(), enabled: !!data && !data.isDemo, refetchInterval: (current) => current.state.data?.read?.status === "pending" ? 2500 : false } });
   const plan = usePlanCampaign();
   const update = useUpdateCampaign();
   const del = useDeleteCampaign();
@@ -118,7 +120,7 @@ export default function CampaignDetail() {
           ) : (
             <div>
               <p className="mb-3 text-xs text-muted-foreground">Check the first few. If they're off, exclude them or adjust the audience.</p>
-              <div className="space-y-2">{sample.map((c) => <ContactRow key={c.id} c={c} onExclude={() => updateContact.mutate({ id: c.id, data: { excluded: true } }, { onSuccess: () => refresh(), onError: fail("Couldn't exclude") })} onDraft={() => setDraftFor(c)} onVerify={() => setVerifyFor(c)} verified={verifiedIds.has(c.id)} />)}</div>
+               <div className="space-y-2">{sample.map((c) => <ContactRow key={c.id} c={c} demo={data.isDemo} paired={network.data?.paired} accountVerified={network.data?.accountVerified} pendingRead={network.data?.read?.status === "pending"} onExclude={() => updateContact.mutate({ id: c.id, data: { excluded: true } }, { onSuccess: () => refresh(), onError: fail("Couldn't exclude") })} onDraft={() => setDraftFor(c)} onVerify={() => setVerifyFor(c)} verified={verifiedIds.has(c.id)} />)}</div>
               <div className="mt-4 flex flex-wrap justify-between gap-2">
                 <Button variant="ghost" size="sm" onClick={() => research.mutate({ id: campaign.id }, { onSuccess: () => refresh(), onError: fail("Research failed") })} data-testid="button-research-more"><Search className="mr-1.5 h-3.5 w-3.5" />Find more</Button>
                 <Button variant="outline" size="sm" asChild><Link href={`/people?campaign=${campaign.id}`}>All {contacts.length} people</Link></Button>
@@ -177,7 +179,7 @@ function PlanningState({ label, secs }: { label: string; secs: number }) {
   );
 }
 
-function ContactRow({ c, onExclude, onDraft, onVerify, verified }: { c: Contact; onExclude: () => void; onDraft: () => void; onVerify: () => void; verified: boolean }) {
+function ContactRow({ c, onExclude, onDraft, onVerify, verified, demo, paired, accountVerified, pendingRead }: { c: Contact; onExclude: () => void; onDraft: () => void; onVerify: () => void; verified: boolean; demo: boolean; paired?: boolean; accountVerified?: boolean; pendingRead?: boolean }) {
   return (
     <div className="group rounded-xl border border-border p-3 transition hover:border-foreground/20" data-testid={`row-sample-${c.id}`}>
       <div className="flex items-center gap-3">
@@ -190,6 +192,7 @@ function ContactRow({ c, onExclude, onDraft, onVerify, verified }: { c: Contact;
         <Button size="icon" variant="ghost" className="h-8 w-8" onClick={onExclude} title="Exclude" data-testid={`button-exclude-${c.id}`}><UserX className="h-3.5 w-3.5" /></Button>
       </div>
       {c.rationale && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{c.rationale}</p>}
+      <NetworkRelationship relationship={c.relationship} contactId={c.id} name={c.name} linkedinUrl={c.linkedinUrl} demo={demo} compact paired={paired} accountVerified={accountVerified} pendingRead={pendingRead} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {verified ? <span className="inline-flex items-center gap-1 text-[11px] text-sage"><ShieldCheck className="h-3.5 w-3.5" />Evidence verified</span>
           : <span className="inline-flex items-center gap-1 text-[11px] text-[hsl(36_70%_32%)]" data-testid={`status-unverified-${c.id}`}><ShieldAlert className="h-3.5 w-3.5" />Unverified evidence{!validPublicSource(c.sourceUrl) && " · no public source"}</span>}

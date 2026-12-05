@@ -12,6 +12,7 @@ A private, goal-driven networking prototype for finding relevant people and turn
 - `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-instagram.mjs` — offline Instagram forms and first-send approval rendering
 - `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-linkedin-profile.mjs` — offline onboarding import rendering and preservation of handwritten fields
 - `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-onboarding-targeting.mjs` — city/industry/ICP choices, custom entries and broad-selection checks
+- `PORT=20292 BASE_PATH=/ node artifacts/network-agent/scripts/check-network.mjs` — offline network directory, relationship evidence and demo privacy checks
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate clients and validation
 - `pnpm --filter @workspace/db run push` — development schema only
 - Workflows supply `PORT` and frontend `BASE_PATH`. Do not hardcode ports or start duplicate servers.
@@ -28,7 +29,7 @@ A private, goal-driven networking prototype for finding relevant people and turn
 
 ## Product
 
-- Branching multiple-choice profile onboarding; LinkedIn and documents optional. The Background step can pair Chrome companion 0.4.0 and request a short-lived, read-only own-profile import. LinkedIn details or an uploaded document prefill editable name, headline and bio fields. Unknown facts stay blank and existing user-written edits are preserved.
+- Branching multiple-choice profile onboarding; LinkedIn and documents optional. The Background step can pair Chrome companion 0.5.0 and request a short-lived, read-only own-profile import. LinkedIn details or an uploaded document prefill editable name, headline and bio fields. Unknown facts stay blank and existing user-written edits are preserved.
 - Goal campaigns with strategies, source-backed contact research, sample approval, personalization and follow-ups.
 - Manual approvals or Auto mode, with per-goal overrides, daily limits, exclusions, pause and an activity log.
 - Product direction: a fully integrated personal networking agent that uses the user's information and life goals to arrange relevant conversations, rather than just generating outreach text.
@@ -36,6 +37,7 @@ A private, goal-driven networking prototype for finding relevant people and turn
 - Target Manual experience: retain approval for each action; once someone replies, hand control to the user and provide editable draft replies and calendar-aware scheduling help rather than continuing the conversation autonomously.
 - Separate queued, running, confirmed-delivered, failed and uncertain states.
 - LinkedIn uses the user's own browser. Gmail/Calendar use a per-user OAuth authorization, not a shared mailbox.
+- My Network stores account-bound, partial LinkedIn relationship observations via companion 0.5.0 and separate ten-minute read consent. People/campaigns show observed 1st/2nd/3rd+/Unknown degrees, source/time and named mutuals. Missing rows never imply disconnection; stale or unknown evidence must not establish an introduction. Verified first-degree contacts cannot receive another connection request. No live network compatibility has been verified.
 - Instagram outbound uses the same companion with optional Instagram site access, a distinct channel permission and an exact-recipient/message first-send approval. It is experimental, not Meta-approved or live-verified. Missing legacy permissions mean false; never infer Instagram consent from LinkedIn.
 - Instagram reply capture is manual through Inbox in this release. Recorded replies stop sequences and use the same opt-out, Manual handoff and narrow Auto scheduling rules.
 - Replies stop cold-outreach sequences in both modes. Auto may then continue the conversation toward an agreed meeting; Manual hands off to the user. Opt-outs suppress the same identity across the workspace.

@@ -4,6 +4,7 @@ import { type State, type Reply, type Action, mutate, readState, canSend, findCo
 import { executeGoogle, inbox, lookupCalendarEvent } from "./google";
 import { originalCalendarRequest } from "./calendar-reconciliation";
 import { research, draft } from "./ai";
+import { freshFirstDegree } from "./network";
 import { latestReply, metadata, validateBooking } from "./calendar-safety";
 import { evidenceStatus, notify, updateCall, reminders, rules, usage, syncRemaining, idleSyncInterval, nextUtcReset } from "./journey";
 
@@ -192,7 +193,7 @@ export async function runAgent(userId:string,services={research,draft}) {
          const repliedTo=reply&&actions.some(a=>a.kind==="reply"&&handlesSource(a,reply.id));
         let kind:string|undefined;
          if(reply&&!repliedTo&&!actions.some(a=>["running","uncertain"].includes(a.status)))kind="reply";
-         else if(channelCanAuto&&current.mode==="auto"&&!actions.length)kind=campaign.channel==="linkedin"?"connection_request":campaign.channel==="instagram"?"instagram_message":"email";
+         else if(channelCanAuto&&current.mode==="auto"&&!actions.length)kind=campaign.channel==="linkedin"?(freshFirstDegree(s,c.linkedinUrl)?"linkedin_message":"connection_request"):campaign.channel==="instagram"?"instagram_message":"email";
         else if(!reply&&!actions.some(a=>["pending","queued","running","uncertain","failed"].includes(a.status))) {
           const sent=actions.filter(a=>a.status==="sent").sort((a,b)=>Date.parse(b.completedAt||b.createdAt)-Date.parse(a.completedAt||a.createdAt));
           if(sent[0]&&Date.now()-Date.parse(sent[0].completedAt||sent[0].createdAt)>4*86400000&&actions.filter(a=>a.kind==="followup").length<s.profile.maxFollowups)kind="followup";

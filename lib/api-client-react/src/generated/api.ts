@@ -46,6 +46,10 @@ import type {
   LinkedInProfileResult,
   MeetingInput,
   MessageResult,
+  NetworkDirectory,
+  NetworkRead,
+  NetworkReadConsent,
+  NetworkReadResult,
   PairingResult,
   Profile,
   ProfileInput,
@@ -83,6 +87,537 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetNetworkUrl = () => {
+
+
+
+
+  return `/api/orbit/network`
+}
+
+export const getNetwork = async ( options?: Parameters<typeof customFetch>[1]): Promise<NetworkDirectory> => {
+
+  return customFetch<NetworkDirectory>(getGetNetworkUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNetworkQueryKey = () => {
+    return [
+    `/api/orbit/network`
+    ] as const;
+    }
+
+
+export const getGetNetworkQueryOptions = <TData = Awaited<ReturnType<typeof getNetwork>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetwork>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetNetworkQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNetwork>>> = ({ signal }) => getNetwork({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNetwork>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetNetworkQueryResult = NonNullable<Awaited<ReturnType<typeof getNetwork>>>
+export type GetNetworkQueryError = ErrorType<unknown>
+
+
+export function useGetNetwork<TData = Awaited<ReturnType<typeof getNetwork>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetwork>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNetwork>>,
+          TError,
+          Awaited<ReturnType<typeof getNetwork>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNetwork<TData = Awaited<ReturnType<typeof getNetwork>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetwork>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNetwork>>,
+          TError,
+          Awaited<ReturnType<typeof getNetwork>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNetwork<TData = Awaited<ReturnType<typeof getNetwork>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetwork>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetNetwork<TData = Awaited<ReturnType<typeof getNetwork>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetwork>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetNetworkQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getClearNetworkUrl = () => {
+
+
+
+
+  return `/api/orbit/network`
+}
+
+export const clearNetwork = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getClearNetworkUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getClearNetworkMutationKey = () => ['clearNetwork'] as const;
+
+export const getClearNetworkMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearNetwork>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof clearNetwork>>, TError,void, TContext> => {
+
+const mutationKey = getClearNetworkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof clearNetwork>>, void> = () => {
+
+
+          return  clearNetwork(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClearNetworkMutationResult = NonNullable<Awaited<ReturnType<typeof clearNetwork>>>
+
+    export type ClearNetworkMutationError = ErrorType<unknown>
+
+
+    export const useClearNetwork = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearNetwork>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof clearNetwork>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getClearNetworkMutationOptions(options), queryClient);
+    }
+
+export const getDeleteNetworkPersonUrl = (id: string,) => {
+
+
+
+
+  return `/api/orbit/network/people/${id}`
+}
+
+export const deleteNetworkPerson = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteNetworkPersonUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteNetworkPersonMutationKey = () => ['deleteNetworkPerson'] as const;
+
+export const getDeleteNetworkPersonMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNetworkPerson>>, TError,DeleteNetworkPersonMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteNetworkPerson>>, TError,DeleteNetworkPersonMutationVariables, TContext> => {
+
+const mutationKey = getDeleteNetworkPersonMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteNetworkPerson>>, DeleteNetworkPersonMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteNetworkPerson(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteNetworkPersonMutationResult = NonNullable<Awaited<ReturnType<typeof deleteNetworkPerson>>>
+
+    export type DeleteNetworkPersonMutationError = ErrorType<unknown>
+    export type DeleteNetworkPersonMutationVariables = {id: string}
+
+    export const useDeleteNetworkPerson = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNetworkPerson>>, TError,DeleteNetworkPersonMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteNetworkPerson>>,
+        TError,
+        DeleteNetworkPersonMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteNetworkPersonMutationOptions(options), queryClient);
+    }
+
+export const getRequestNetworkReadUrl = () => {
+
+
+
+
+  return `/api/orbit/network/reads`
+}
+
+export const requestNetworkRead = async (networkReadConsent: NetworkReadConsent, options?: Parameters<typeof customFetch>[1]): Promise<NetworkRead> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<NetworkRead>(getRequestNetworkReadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(networkReadConsent)
+  }
+);}
+
+
+
+
+
+export const getRequestNetworkReadMutationKey = () => ['requestNetworkRead'] as const;
+
+export const getRequestNetworkReadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestNetworkRead>>, TError,RequestNetworkReadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestNetworkRead>>, TError,RequestNetworkReadMutationVariables, TContext> => {
+
+const mutationKey = getRequestNetworkReadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestNetworkRead>>, RequestNetworkReadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestNetworkRead(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestNetworkReadMutationResult = NonNullable<Awaited<ReturnType<typeof requestNetworkRead>>>
+    export type RequestNetworkReadMutationBody = BodyType<NetworkReadConsent>
+    export type RequestNetworkReadMutationError = ErrorType<unknown>
+    export type RequestNetworkReadMutationVariables = {data: BodyType<NetworkReadConsent>}
+
+    export const useRequestNetworkRead = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestNetworkRead>>, TError,RequestNetworkReadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestNetworkRead>>,
+        TError,
+        RequestNetworkReadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestNetworkReadMutationOptions(options), queryClient);
+    }
+
+export const getCancelNetworkReadUrl = () => {
+
+
+
+
+  return `/api/orbit/network/reads`
+}
+
+export const cancelNetworkRead = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getCancelNetworkReadUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelNetworkReadMutationKey = () => ['cancelNetworkRead'] as const;
+
+export const getCancelNetworkReadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelNetworkRead>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelNetworkRead>>, TError,void, TContext> => {
+
+const mutationKey = getCancelNetworkReadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelNetworkRead>>, void> = () => {
+
+
+          return  cancelNetworkRead(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelNetworkReadMutationResult = NonNullable<Awaited<ReturnType<typeof cancelNetworkRead>>>
+
+    export type CancelNetworkReadMutationError = ErrorType<unknown>
+
+
+    export const useCancelNetworkRead = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelNetworkRead>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelNetworkRead>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCancelNetworkReadMutationOptions(options), queryClient);
+    }
+
+export const getGetCompanionNetworkReadUrl = () => {
+
+
+
+
+  return `/api/orbit/companion/network/request`
+}
+
+export const getCompanionNetworkRead = async ( options?: Parameters<typeof customFetch>[1]): Promise<NetworkRead> => {
+
+  return customFetch<NetworkRead>(getGetCompanionNetworkReadUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCompanionNetworkReadMutationKey = () => ['getCompanionNetworkRead'] as const;
+
+export const getGetCompanionNetworkReadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getCompanionNetworkRead>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getCompanionNetworkRead>>, TError,void, TContext> => {
+
+const mutationKey = getGetCompanionNetworkReadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getCompanionNetworkRead>>, void> = () => {
+
+
+          return  getCompanionNetworkRead(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetCompanionNetworkReadMutationResult = NonNullable<Awaited<ReturnType<typeof getCompanionNetworkRead>>>
+
+    export type GetCompanionNetworkReadMutationError = ErrorType<unknown>
+
+
+    export const useGetCompanionNetworkRead = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getCompanionNetworkRead>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof getCompanionNetworkRead>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getGetCompanionNetworkReadMutationOptions(options), queryClient);
+    }
+
+export const getCompleteCompanionNetworkReadUrl = () => {
+
+
+
+
+  return `/api/orbit/companion/network/result`
+}
+
+export const completeCompanionNetworkRead = async (networkReadResult: NetworkReadResult, options?: Parameters<typeof customFetch>[1]): Promise<NetworkRead> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<NetworkRead>(getCompleteCompanionNetworkReadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(networkReadResult)
+  }
+);}
+
+
+
+
+
+export const getCompleteCompanionNetworkReadMutationKey = () => ['completeCompanionNetworkRead'] as const;
+
+export const getCompleteCompanionNetworkReadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeCompanionNetworkRead>>, TError,CompleteCompanionNetworkReadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeCompanionNetworkRead>>, TError,CompleteCompanionNetworkReadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteCompanionNetworkReadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeCompanionNetworkRead>>, CompleteCompanionNetworkReadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  completeCompanionNetworkRead(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteCompanionNetworkReadMutationResult = NonNullable<Awaited<ReturnType<typeof completeCompanionNetworkRead>>>
+    export type CompleteCompanionNetworkReadMutationBody = BodyType<NetworkReadResult>
+    export type CompleteCompanionNetworkReadMutationError = ErrorType<unknown>
+    export type CompleteCompanionNetworkReadMutationVariables = {data: BodyType<NetworkReadResult>}
+
+    export const useCompleteCompanionNetworkRead = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeCompanionNetworkRead>>, TError,CompleteCompanionNetworkReadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeCompanionNetworkRead>>,
+        TError,
+        CompleteCompanionNetworkReadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteCompanionNetworkReadMutationOptions(options), queryClient);
+    }
 
 export const getGetLinkedInProfileImportUrl = () => {
 

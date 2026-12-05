@@ -1,4 +1,5 @@
 import { readOwnLinkedInProfile } from "./linkedin-profile.js";
+import { readLinkedInNetwork } from "./linkedin-network.js";
 
 const el=id=>document.getElementById(id);
 async function profileApi(path, body = {}) {
@@ -10,6 +11,17 @@ async function profileApi(path, body = {}) {
   });
   const result=await r.json();
   if(!r.ok)throw new Error(result.error||"Profile import failed.");
+  return result;
+}
+async function networkApi(path, body = {}) {
+  const s=await chrome.storage.local.get(["origin","token"]);
+  if(!s.origin||!s.token)throw new Error("Pair this companion first.");
+  const r=await fetch(`${s.origin}/api/orbit/companion/network/${path}`,{
+    method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",Authorization:`Bearer ${s.token}`},
+    body:JSON.stringify(body),signal:AbortSignal.timeout(30000),
+  });
+  const result=await r.json();
+  if(!r.ok)throw new Error(result.error||"Network read failed.");
   return result;
 }
 async function show(){
@@ -36,6 +48,27 @@ el("pair").addEventListener("submit",async e=>{
   }catch(e){el("status").textContent=e.message;}finally{el("pairButton").disabled=false;}
 });
 el("start").onclick=async()=>{await chrome.storage.local.set({running:true,status:"Starting. Only approved, enabled actions will execute."});await chrome.runtime.sendMessage({type:"start"});await show();};
+el("readNetwork").onclick=async()=>{
+  el("readNetwork").disabled=true;
+  let request;
+  try{
+    const state=await chrome.storage.local.get(["running","current","scanCurrent"]);
+    if(state.running||state.current||state.scanCurrent)throw new Error("Pause the outreach companion and wait for any in-progress work to finish before a read-only network check.");
+    request=await networkApi("request");
+    const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+    if(!tab?.id||!tab.url?.startsWith("https://www.linkedin.com/"))throw new Error("Open the exact approved LinkedIn page and its Me menu first.");
+    const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:readLinkedInNetwork,args:[request]});
+    const result=results[0]?.result;
+    if(!result||result.error)throw new Error(result?.error||"The page could not be inspected. Nothing was imported.");
+    if(Date.now()>=Date.parse(request.expiresAt))throw new Error("Network read permission expired. Request a new read.");
+    const saved=await networkApi("result",{requestId:request.requestId,status:"complete",detail:"Read-only visible observations.",...result});
+    await chrome.storage.local.set({status:saved.detail});
+  }catch(e){
+    const detail=String(e.message||"Network read failed.").slice(0,500);
+    if(request?.requestId)await networkApi("result",{requestId:request.requestId,status:"failed",detail}).catch(()=>{});
+    await chrome.storage.local.set({status:detail});
+  }finally{el("readNetwork").disabled=false;await show();}
+};
 el("importProfile").onclick=async()=>{
   el("importProfile").disabled=true;
   let pending;

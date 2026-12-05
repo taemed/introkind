@@ -8,6 +8,158 @@
 import * as zod from 'zod';
 
 
+export const getNetworkResponsePeopleItemOneMutualsItemNameMax = 150;
+
+export const getNetworkResponsePeopleItemOneMutualsItemLinkedinUrlMax = 600;
+
+
+
+export const GetNetworkResponse = zod.object({
+  "paired": zod.boolean(),
+  "accountVerified": zod.boolean(),
+  "accountUrl": zod.string(),
+  "people": zod.array(zod.object({
+  "degree": zod.enum(['first', 'second', 'third_plus', 'unknown']),
+  "sourceUrl": zod.string(),
+  "observedAt": zod.string(),
+  "stale": zod.boolean(),
+  "mutuals": zod.array(zod.object({
+  "name": zod.string().min(1).max(getNetworkResponsePeopleItemOneMutualsItemNameMax),
+  "linkedinUrl": zod.string().min(1).max(getNetworkResponsePeopleItemOneMutualsItemLinkedinUrlMax)
+}))
+}).and(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "headline": zod.string(),
+  "linkedinUrl": zod.string(),
+  "accountUrl": zod.string(),
+  "sourceType": zod.enum(['connections_list', 'profile'])
+}))),
+  "storedCount": zod.int(),
+  "maxRecords": zod.int(),
+  "notice": zod.string(),
+  "read": zod.object({
+  "requestId": zod.string(),
+  "kind": zod.enum(['connections', 'prospect']),
+  "contactId": zod.string(),
+  "targetUrl": zod.string(),
+  "targetName": zod.string(),
+  "accountUrl": zod.string(),
+  "status": zod.enum(['pending', 'complete', 'failed', 'expired', 'revoked']),
+  "expiresAt": zod.string(),
+  "detail": zod.string(),
+  "knownUrls": zod.array(zod.string())
+}).optional()
+})
+
+
+export const ClearNetworkResponse = zod.void()
+
+
+export const DeleteNetworkPersonParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteNetworkPersonResponse = zod.void()
+
+
+export const requestNetworkReadBodyContactIdMax = 100;
+
+
+
+export const RequestNetworkReadBody = zod.object({
+  "consent": zod.literal(true),
+  "kind": zod.enum(['connections', 'prospect']),
+  "contactId": zod.string().max(requestNetworkReadBodyContactIdMax).optional()
+})
+
+export const RequestNetworkReadResponse = zod.object({
+  "requestId": zod.string(),
+  "kind": zod.enum(['connections', 'prospect']),
+  "contactId": zod.string(),
+  "targetUrl": zod.string(),
+  "targetName": zod.string(),
+  "accountUrl": zod.string(),
+  "status": zod.enum(['pending', 'complete', 'failed', 'expired', 'revoked']),
+  "expiresAt": zod.string(),
+  "detail": zod.string(),
+  "knownUrls": zod.array(zod.string())
+})
+
+
+export const CancelNetworkReadResponse = zod.void()
+
+
+export const GetCompanionNetworkReadResponse = zod.object({
+  "requestId": zod.string(),
+  "kind": zod.enum(['connections', 'prospect']),
+  "contactId": zod.string(),
+  "targetUrl": zod.string(),
+  "targetName": zod.string(),
+  "accountUrl": zod.string(),
+  "status": zod.enum(['pending', 'complete', 'failed', 'expired', 'revoked']),
+  "expiresAt": zod.string(),
+  "detail": zod.string(),
+  "knownUrls": zod.array(zod.string())
+})
+
+
+export const completeCompanionNetworkReadBodyRequestIdMax = 100;
+
+export const completeCompanionNetworkReadBodyDetailMax = 500;
+
+export const completeCompanionNetworkReadBodyActorUrlMax = 600;
+
+export const completeCompanionNetworkReadBodySourceUrlMax = 600;
+
+export const completeCompanionNetworkReadBodyPeopleItemNameMax = 150;
+
+export const completeCompanionNetworkReadBodyPeopleItemHeadlineMax = 300;
+
+export const completeCompanionNetworkReadBodyPeopleItemLinkedinUrlMax = 600;
+
+export const completeCompanionNetworkReadBodyPeopleItemMutualsItemNameMax = 150;
+
+export const completeCompanionNetworkReadBodyPeopleItemMutualsItemLinkedinUrlMax = 600;
+
+export const completeCompanionNetworkReadBodyPeopleItemMutualsMax = 20;
+
+export const completeCompanionNetworkReadBodyPeopleMax = 100;
+
+
+
+export const CompleteCompanionNetworkReadBody = zod.object({
+  "requestId": zod.string().min(1).max(completeCompanionNetworkReadBodyRequestIdMax),
+  "status": zod.enum(['complete', 'failed']),
+  "detail": zod.string().max(completeCompanionNetworkReadBodyDetailMax),
+  "actorUrl": zod.string().max(completeCompanionNetworkReadBodyActorUrlMax).optional(),
+  "sourceUrl": zod.string().max(completeCompanionNetworkReadBodySourceUrlMax).optional(),
+  "people": zod.array(zod.object({
+  "name": zod.string().min(1).max(completeCompanionNetworkReadBodyPeopleItemNameMax),
+  "headline": zod.string().max(completeCompanionNetworkReadBodyPeopleItemHeadlineMax),
+  "linkedinUrl": zod.string().min(1).max(completeCompanionNetworkReadBodyPeopleItemLinkedinUrlMax),
+  "degree": zod.enum(['first', 'second', 'third_plus', 'unknown']),
+  "mutuals": zod.array(zod.object({
+  "name": zod.string().min(1).max(completeCompanionNetworkReadBodyPeopleItemMutualsItemNameMax),
+  "linkedinUrl": zod.string().min(1).max(completeCompanionNetworkReadBodyPeopleItemMutualsItemLinkedinUrlMax)
+})).max(completeCompanionNetworkReadBodyPeopleItemMutualsMax)
+})).max(completeCompanionNetworkReadBodyPeopleMax).optional()
+})
+
+export const CompleteCompanionNetworkReadResponse = zod.object({
+  "requestId": zod.string(),
+  "kind": zod.enum(['connections', 'prospect']),
+  "contactId": zod.string(),
+  "targetUrl": zod.string(),
+  "targetName": zod.string(),
+  "accountUrl": zod.string(),
+  "status": zod.enum(['pending', 'complete', 'failed', 'expired', 'revoked']),
+  "expiresAt": zod.string(),
+  "detail": zod.string(),
+  "knownUrls": zod.array(zod.string())
+})
+
+
 export const getLinkedInProfileImportResponseSuggestionNameMax = 120;
 
 export const getLinkedInProfileImportResponseSuggestionHeadlineMax = 240;
@@ -355,6 +507,10 @@ export const getWorkspaceResponseContactsItemOneRationaleMax = 3000;
 
 export const getWorkspaceResponseContactsItemOneSourceUrlMax = 2000;
 
+export const getWorkspaceResponseContactsItemTwoRelationshipMutualsItemNameMax = 150;
+
+export const getWorkspaceResponseContactsItemTwoRelationshipMutualsItemLinkedinUrlMax = 600;
+
 
 
 export const GetWorkspaceResponse = zod.object({
@@ -421,6 +577,16 @@ export const GetWorkspaceResponse = zod.object({
   "rationale": zod.string().max(getWorkspaceResponseContactsItemOneRationaleMax),
   "sourceUrl": zod.string().max(getWorkspaceResponseContactsItemOneSourceUrlMax)
 }).and(zod.object({
+  "relationship": zod.object({
+  "degree": zod.enum(['first', 'second', 'third_plus', 'unknown']),
+  "sourceUrl": zod.string(),
+  "observedAt": zod.string(),
+  "stale": zod.boolean(),
+  "mutuals": zod.array(zod.object({
+  "name": zod.string().min(1).max(getWorkspaceResponseContactsItemTwoRelationshipMutualsItemNameMax),
+  "linkedinUrl": zod.string().min(1).max(getWorkspaceResponseContactsItemTwoRelationshipMutualsItemLinkedinUrlMax)
+}))
+}).optional(),
   "id": zod.string(),
   "status": zod.string(),
   "score": zod.int(),
@@ -560,6 +726,10 @@ export const getPreviewResponseContactsItemOneRationaleMax = 3000;
 
 export const getPreviewResponseContactsItemOneSourceUrlMax = 2000;
 
+export const getPreviewResponseContactsItemTwoRelationshipMutualsItemNameMax = 150;
+
+export const getPreviewResponseContactsItemTwoRelationshipMutualsItemLinkedinUrlMax = 600;
+
 
 
 export const GetPreviewResponse = zod.object({
@@ -626,6 +796,16 @@ export const GetPreviewResponse = zod.object({
   "rationale": zod.string().max(getPreviewResponseContactsItemOneRationaleMax),
   "sourceUrl": zod.string().max(getPreviewResponseContactsItemOneSourceUrlMax)
 }).and(zod.object({
+  "relationship": zod.object({
+  "degree": zod.enum(['first', 'second', 'third_plus', 'unknown']),
+  "sourceUrl": zod.string(),
+  "observedAt": zod.string(),
+  "stale": zod.boolean(),
+  "mutuals": zod.array(zod.object({
+  "name": zod.string().min(1).max(getPreviewResponseContactsItemTwoRelationshipMutualsItemNameMax),
+  "linkedinUrl": zod.string().min(1).max(getPreviewResponseContactsItemTwoRelationshipMutualsItemLinkedinUrlMax)
+}))
+}).optional(),
   "id": zod.string(),
   "status": zod.string(),
   "score": zod.int(),
@@ -1042,6 +1222,10 @@ export const researchContactsResponseOneRationaleMax = 3000;
 
 export const researchContactsResponseOneSourceUrlMax = 2000;
 
+export const researchContactsResponseTwoRelationshipMutualsItemNameMax = 150;
+
+export const researchContactsResponseTwoRelationshipMutualsItemLinkedinUrlMax = 600;
+
 
 
 export const ResearchContactsResponseItem = zod.object({
@@ -1056,6 +1240,16 @@ export const ResearchContactsResponseItem = zod.object({
   "rationale": zod.string().max(researchContactsResponseOneRationaleMax),
   "sourceUrl": zod.string().max(researchContactsResponseOneSourceUrlMax)
 }).and(zod.object({
+  "relationship": zod.object({
+  "degree": zod.enum(['first', 'second', 'third_plus', 'unknown']),
+  "sourceUrl": zod.string(),
+  "observedAt": zod.string(),
+  "stale": zod.boolean(),
+  "mutuals": zod.array(zod.object({
+  "name": zod.string().min(1).max(researchContactsResponseTwoRelationshipMutualsItemNameMax),
+  "linkedinUrl": zod.string().min(1).max(researchContactsResponseTwoRelationshipMutualsItemLinkedinUrlMax)
+}))
+}).optional(),
   "id": zod.string(),
   "status": zod.string(),
   "score": zod.int(),
@@ -1116,6 +1310,10 @@ export const createContactResponseOneRationaleMax = 3000;
 
 export const createContactResponseOneSourceUrlMax = 2000;
 
+export const createContactResponseTwoRelationshipMutualsItemNameMax = 150;
+
+export const createContactResponseTwoRelationshipMutualsItemLinkedinUrlMax = 600;
+
 
 
 export const CreateContactResponse = zod.object({
@@ -1130,6 +1328,16 @@ export const CreateContactResponse = zod.object({
   "rationale": zod.string().max(createContactResponseOneRationaleMax),
   "sourceUrl": zod.string().max(createContactResponseOneSourceUrlMax)
 }).and(zod.object({
+  "relationship": zod.object({
+  "degree": zod.enum(['first', 'second', 'third_plus', 'unknown']),
+  "sourceUrl": zod.string(),
+  "observedAt": zod.string(),
+  "stale": zod.boolean(),
+  "mutuals": zod.array(zod.object({
+  "name": zod.string().min(1).max(createContactResponseTwoRelationshipMutualsItemNameMax),
+  "linkedinUrl": zod.string().min(1).max(createContactResponseTwoRelationshipMutualsItemLinkedinUrlMax)
+}))
+}).optional(),
   "id": zod.string(),
   "status": zod.string(),
   "score": zod.int(),
@@ -1193,6 +1401,10 @@ export const updateContactResponseOneRationaleMax = 3000;
 
 export const updateContactResponseOneSourceUrlMax = 2000;
 
+export const updateContactResponseTwoRelationshipMutualsItemNameMax = 150;
+
+export const updateContactResponseTwoRelationshipMutualsItemLinkedinUrlMax = 600;
+
 
 
 export const UpdateContactResponse = zod.object({
@@ -1207,6 +1419,16 @@ export const UpdateContactResponse = zod.object({
   "rationale": zod.string().max(updateContactResponseOneRationaleMax),
   "sourceUrl": zod.string().max(updateContactResponseOneSourceUrlMax)
 }).and(zod.object({
+  "relationship": zod.object({
+  "degree": zod.enum(['first', 'second', 'third_plus', 'unknown']),
+  "sourceUrl": zod.string(),
+  "observedAt": zod.string(),
+  "stale": zod.boolean(),
+  "mutuals": zod.array(zod.object({
+  "name": zod.string().min(1).max(updateContactResponseTwoRelationshipMutualsItemNameMax),
+  "linkedinUrl": zod.string().min(1).max(updateContactResponseTwoRelationshipMutualsItemLinkedinUrlMax)
+}))
+}).optional(),
   "id": zod.string(),
   "status": zod.string(),
   "score": zod.int(),

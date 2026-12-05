@@ -54,6 +54,7 @@ export function completeProfileImport(s: State, digest: string, input: z.infer<t
     if (!input.suggestion?.name.trim()) throw new HttpError(400, "The visible profile name could not be read. Enter your details manually instead.");
     r.suggestion = input.suggestion;
     r.sourceUrl = source.href;
+    s.linkedinAccount = { url: `${source.origin}${source.pathname.replace(/\/?$/, "/").toLowerCase()}`, name: input.suggestion.name.trim(), verifiedAt: new Date().toISOString(), deviceHash: digest };
   }
   r.status = input.status;
   r.detail = input.status === "ready" ? "LinkedIn details imported. Review and edit them before continuing." : input.detail;

@@ -6,8 +6,10 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { ContactInput } from './contactInput';
+import type { NetworkRelationship } from './networkRelationship';
 
 export type Contact = ContactInput & {
+  relationship?: NetworkRelationship;
   id: string;
   status: string;
   score: number;

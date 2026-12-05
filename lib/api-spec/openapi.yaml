@@ -6,6 +6,67 @@ info:
 servers:
   - url: /api
 paths:
+  /orbit/network:
+    get:
+      operationId: getNetwork
+      responses:
+        "200":
+          description: Private observed network, never a complete LinkedIn graph
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NetworkDirectory" }
+    delete:
+      operationId: clearNetwork
+      responses:
+        "204": { description: Imported network records and pending read deleted }
+  /orbit/network/people/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      operationId: deleteNetworkPerson
+      responses:
+        "204": { description: Observed network person removed }
+  /orbit/network/reads:
+    post:
+      operationId: requestNetworkRead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NetworkReadConsent" }
+      responses:
+        "201":
+          description: Read-only, account-bound, ten-minute permission
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NetworkRead" }
+    delete:
+      operationId: cancelNetworkRead
+      responses:
+        "204": { description: Pending read cancelled }
+  /orbit/companion/network/request:
+    post:
+      operationId: getCompanionNetworkRead
+      responses:
+        "200":
+          description: Pending read for the paired device, including exact account and target
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NetworkRead" }
+  /orbit/companion/network/result:
+    post:
+      operationId: completeCompanionNetworkRead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NetworkReadResult" }
+      responses:
+        "200":
+          description: Validated observations saved without changing contacts or outreach consent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NetworkRead" }
   /orbit/linkedin/profile-import:
     get:
       operationId: getLinkedInProfileImport
@@ -389,6 +450,85 @@ paths:
         "204": { description: Device access revoked }
 components:
   schemas:
+    NetworkMutual:
+      type: object
+      required: [name, linkedinUrl]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 150 }
+        linkedinUrl: { type: string, minLength: 1, maxLength: 600 }
+    NetworkRelationship:
+      type: object
+      required: [degree, sourceUrl, observedAt, stale, mutuals]
+      properties:
+        degree: { type: string, enum: [first, second, third_plus, unknown] }
+        sourceUrl: { type: string }
+        observedAt: { type: string }
+        stale: { type: boolean }
+        mutuals: { type: array, items: { $ref: "#/components/schemas/NetworkMutual" } }
+    NetworkPerson:
+      allOf:
+        - { $ref: "#/components/schemas/NetworkRelationship" }
+        - type: object
+          required: [id, name, headline, linkedinUrl, accountUrl, sourceType]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            headline: { type: string }
+            linkedinUrl: { type: string }
+            accountUrl: { type: string }
+            sourceType: { type: string, enum: [connections_list, profile] }
+    NetworkObservedPerson:
+      type: object
+      required: [name, headline, linkedinUrl, degree, mutuals]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 150 }
+        headline: { type: string, maxLength: 300 }
+        linkedinUrl: { type: string, minLength: 1, maxLength: 600 }
+        degree: { type: string, enum: [first, second, third_plus, unknown] }
+        mutuals: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/NetworkMutual" } }
+    NetworkReadConsent:
+      type: object
+      required: [consent, kind]
+      properties:
+        consent: { type: boolean, enum: [true] }
+        kind: { type: string, enum: [connections, prospect] }
+        contactId: { type: string, maxLength: 100 }
+    NetworkRead:
+      type: object
+      required: [requestId, kind, contactId, targetUrl, targetName, accountUrl, status, expiresAt, detail, knownUrls]
+      properties:
+        requestId: { type: string }
+        kind: { type: string, enum: [connections, prospect] }
+        contactId: { type: string }
+        targetUrl: { type: string }
+        targetName: { type: string }
+        accountUrl: { type: string }
+        status: { type: string, enum: [pending, complete, failed, expired, revoked] }
+        expiresAt: { type: string }
+        detail: { type: string }
+        knownUrls: { type: array, items: { type: string } }
+    NetworkReadResult:
+      type: object
+      required: [requestId, status, detail]
+      properties:
+        requestId: { type: string, minLength: 1, maxLength: 100 }
+        status: { type: string, enum: [complete, failed] }
+        detail: { type: string, maxLength: 500 }
+        actorUrl: { type: string, maxLength: 600 }
+        sourceUrl: { type: string, maxLength: 600 }
+        people: { type: array, maxItems: 100, items: { $ref: "#/components/schemas/NetworkObservedPerson" } }
+    NetworkDirectory:
+      type: object
+      required: [paired, accountVerified, accountUrl, people, storedCount, maxRecords, notice]
+      properties:
+        paired: { type: boolean }
+        accountVerified: { type: boolean }
+        accountUrl: { type: string }
+        people: { type: array, items: { $ref: "#/components/schemas/NetworkPerson" } }
+        storedCount: { type: integer }
+        maxRecords: { type: integer }
+        notice: { type: string }
+        read: { $ref: "#/components/schemas/NetworkRead" }
     LinkedInProfileConsent:
       type: object
       required: [consent]
@@ -621,6 +761,7 @@ components:
         - type: object
           required: [id, status, score, excluded, createdAt]
           properties:
+            relationship: { $ref: "#/components/schemas/NetworkRelationship" }
             id: { type: string }
             status: { type: string }
             score: { type: integer }

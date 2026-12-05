@@ -1,4 +1,5 @@
 - [LinkedIn integration scope](linkedin-scope.md) — research conclusions, accepted private-prototype risk, and controlled-test boundaries.
+- [Network relationship evidence](network-evidence.md) — unknown or missing observations never prove disconnection or an introduction offer.
 - [GitHub setup boundaries](github-setup.md) — repository creation can succeed before local Git setup fails; verify partial success before retrying.
 - [Private-storage verification](storage-verification.md) — signed uploads alone do not verify server-side reads or extraction.
 - [Launch and future pricing](pricing.md) — launch free with limited use and paid plans coming soon; Stripe deferred; future paid pricing must be cost-based.

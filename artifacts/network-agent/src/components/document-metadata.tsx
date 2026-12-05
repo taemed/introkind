@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useLocation } from "wouter";
 
 const pages: Record<string, [string, string]> = {
+  "/network": ["My Network", "Your private observed LinkedIn connections, relationship degrees and named mutuals. A partial network directory, never an inferred complete map."],
   "/": ["Your personal networking concierge", "Introkind turns your goals into meaningful conversations with thoughtful introductions, personal briefings and your approval boundaries. Private prototype."],
   "/dashboard": ["Today", "Your next conversation, personal briefing and thoughtful progress toward your goals."],
   "/sign-in": ["Sign in", "Welcome back to Introkind. Pick up where your conversations left off."],

@@ -21,7 +21,7 @@ try {
   const empty = { paired: false, requestId: "", status: "none", expiresAt: "", detail: "", sourceUrl: "" };
   const unpaired = render(empty);
   assert.match(unpaired, /Connect LinkedIn companion/);
-  assert.match(unpaired, /Download companion 0\.4\.0/);
+  assert.match(unpaired, /Download companion 0\.5\.0/);
   assert.match(unpaired, /without the companion/);
   assert.match(unpaired, /password and cookies stay in your browser/);
   const paired = render({ ...empty, paired: true });

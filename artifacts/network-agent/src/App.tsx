@@ -19,6 +19,7 @@ import Onboarding from "@/pages/onboarding";
 import Campaigns from "@/pages/campaigns";
 import CampaignDetail from "@/pages/campaign-detail";
 import People from "@/pages/people";
+import Network from "@/pages/network";
 import Approvals from "@/pages/approvals";
 import InboxPage from "@/pages/inbox";
 import Connections from "@/pages/connections";
@@ -148,6 +149,7 @@ function Router() {
         <Route path="/campaigns">{() => <Private><Campaigns /></Private>}</Route>
         <Route path="/campaigns/:id">{() => <Private><CampaignDetail /></Private>}</Route>
         <Route path="/people">{() => <Private><People /></Private>}</Route>
+        <Route path="/network">{() => <Private><Network /></Private>}</Route>
         <Route path="/approvals">{() => <Private><Approvals /></Private>}</Route>
         <Route path="/inbox">{() => <Private><InboxPage /></Private>}</Route>
         <Route path="/connections">{() => <Private><Connections /></Private>}</Route>
