@@ -31,6 +31,13 @@ test("live toggle, pause, strategy approval, exclusions and daily limits block d
     (s:State)=>{s.profile.dailyLimit=1;s.actions.push({...s.actions[0],id:"earlier",status:"sent"});},
   ]){const {s,a}=fixture();change(s);assert.throws(()=>canSend(s,a));}
 });
+test("rechecking the claimed action does not count it twice against the daily limit",()=>{
+  const {s,a}=fixture();s.profile.dailyLimit=1;
+  a.status="running";a.completedAt=now();
+  assert.doesNotThrow(()=>canSend(s,a));
+  s.actions.push({...a,id:"another",status:"sent"});
+  assert.throws(()=>canSend(s,a),/daily/);
+});
 test("replies cancel pending outreach and opt-outs apply across campaigns",()=>{
   const {s,a}=fixture();
   s.contacts.push({...s.contacts[0],id:"same-person-other-goal",campaignId:"other"});

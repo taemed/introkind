@@ -1,6 +1,7 @@
 import { OAuth2Client } from "google-auth-library";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { type State, type Action, type Contact, type Reply, HttpError, now, id } from "./store";
+import { timezone, validateBooking } from "./calendar-safety";
 
 const scopes = [
   "https://www.googleapis.com/auth/gmail.send",
@@ -50,6 +51,7 @@ async function api<T>(s: State, url: string, init: RequestInit = {}): Promise<T>
   return await res.json() as T;
 }
 export async function freeSlots(s: State) {
+  timezone(s.profile.timezone);
   const start = new Date(), end = new Date(Date.now()+7*86400000);
   const result = await api<{calendars:Record<string,{busy:{start:string;end:string}[];errors?:unknown[]}>}>(s,"calendar/v3/freeBusy",{
     method:"POST", body:JSON.stringify({timeMin:start.toISOString(),timeMax:end.toISOString(),timeZone:s.profile.timezone,items:[{id:"primary"}]})
@@ -59,7 +61,7 @@ export async function freeSlots(s: State) {
   const slots:{start:string;end:string;label:string}[]=[];
   for(let ms=Date.now()+3600000;ms<end.getTime()&&slots.length<12;ms+=1800000) {
     const d=new Date(ms); d.setUTCMinutes(Math.ceil(d.getUTCMinutes()/30)*30,0,0);
-    const label=d.toLocaleString("en-GB",{timeZone:s.profile.timezone,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+    const label=d.toLocaleString("en-GB",{timeZone:s.profile.timezone,weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
     const weekday=d.toLocaleString("en-US",{timeZone:s.profile.timezone,weekday:"short"});
     const hour=Number(d.toLocaleString("en-GB",{timeZone:s.profile.timezone,hour:"2-digit",hourCycle:"h23"}));
     if(["Sat","Sun"].includes(weekday)||hour<9||hour>=17) continue;
@@ -70,16 +72,23 @@ export async function freeSlots(s: State) {
   }
   return slots;
 }
-export async function executeGoogle(s:State,a:Action,c:Contact) {
+export async function executeGoogle(s:State,a:Action,c:Contact,options: {
+  request?: typeof api; beforeCalendarDispatch: () => Promise<void>;
+}) {
+  const request=options.request||api;
+  if(!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(c.email))throw new HttpError(400,"A valid recipient email is required.");
   if(a.kind==="calendar_event") {
-    const m=JSON.parse(a.metadata) as {start:string;end:string;title:string};
-    const free=await api<{calendars:Record<string,{busy:unknown[];errors?:unknown[]}>}>(s,"calendar/v3/freeBusy",{method:"POST",body:JSON.stringify({timeMin:m.start,timeMax:m.end,items:[{id:"primary"}]})});
-    if(!free.calendars.primary||free.calendars.primary.errors?.length||free.calendars.primary.busy.length) throw new HttpError(409,"That time is no longer available. Select a new time.");
+    const m=validateBooking(s,a);
+    const free=await request<{calendars?:Record<string,{busy?:unknown[];errors?:unknown[]}>}>(s,"calendar/v3/freeBusy",{method:"POST",body:JSON.stringify({timeMin:m.start,timeMax:m.end,timeZone:m.timezone,items:[{id:"primary"}]})});
+    if(!free.calendars?.primary||free.calendars.primary.errors?.length||!Array.isArray(free.calendars.primary.busy)||free.calendars.primary.busy.length) throw new HttpError(409,"That time is no longer available. Select a new time.");
+    await options.beforeCalendarDispatch();
+    validateBooking(s,a);
     // Deterministic provider ID makes event creation idempotent.
     const eventId=hash(a.id).slice(0,40);
-    const result=await api<{id:string}>(s,"calendar/v3/calendars/primary/events?sendUpdates=all",{
-      method:"POST",body:JSON.stringify({id:eventId,summary:m.title,description:a.body,start:{dateTime:m.start},end:{dateTime:m.end},attendees:[{email:c.email}]})
+    const result=await request<{id:string}>(s,"calendar/v3/calendars/primary/events?sendUpdates=all",{
+      method:"POST",body:JSON.stringify({id:eventId,summary:m.title,description:a.body,start:{dateTime:m.start,timeZone:m.timezone},end:{dateTime:m.end,timeZone:m.timezone},attendees:[{email:c.email}]})
     });
+    if(typeof result.id!=="string"||!result.id)throw new HttpError(502,"Calendar did not confirm the event. Check the destination before retrying.");
     return result.id;
   }
   if(!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(c.email))throw new HttpError(400,"A valid recipient email is required.");

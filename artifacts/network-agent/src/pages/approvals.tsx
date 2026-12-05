@@ -60,6 +60,15 @@ function ActionCard({ a }: { a: AgentAction }) {
   const { toast } = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const editable = a.status === "pending";
+  let meetingDetails = "";
+  if (a.kind === "calendar_event") {
+    try {
+      const m = JSON.parse(a.metadata);
+      if (!m.timezone || !m.start || !m.end) throw new Error("Missing meeting details");
+      const format = (value: string) => new Date(value).toLocaleString("en-GB", { timeZone: m.timezone, dateStyle: "full", timeStyle: "short" });
+      meetingDetails = `${format(m.start)} – ${format(m.end)} (${m.timezone})`;
+    } catch { meetingDetails = "Meeting details need review. Propose this meeting again before approving."; }
+  }
   const go = (decision: ActionDecision["decision"], msg: string) => {
     setBusy(decision);
     decide.mutate({ id: a.id, data: { decision, ...(editable ? { subject, body } : {}) } }, {
@@ -84,6 +93,7 @@ function ActionCard({ a }: { a: AgentAction }) {
         </div>
         <StatusPill status={a.status} />
       </header>
+      {meetingDetails && <p className="mb-3 rounded-lg bg-secondary/50 p-3 text-sm" data-testid={`meeting-details-${a.id}`}>{meetingDetails}</p>}
       {editable ? (
         <div className="space-y-2">
           {(a.channel === "email" || a.subject) && <Input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={500} placeholder="Subject" data-testid={`input-subject-${a.id}`} />}

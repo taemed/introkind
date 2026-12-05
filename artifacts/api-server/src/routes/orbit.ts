@@ -13,6 +13,7 @@ import { plan, research, draft } from "../lib/orbit/ai";
 import { googleConfigured, googleUrl, oauth, encrypt, hash, freeSlots } from "../lib/orbit/google";
 import { ingestReply, syncMail } from "../lib/orbit/worker";
 import { profileFromDocument } from "../lib/orbit/document-profile";
+import { interval, metadata, timezone, validateBooking, latestReply } from "../lib/orbit/calendar-safety";
 
 export const orbitRouter = Router();
 const owner = (req: Request) => {
@@ -179,6 +180,7 @@ orbitRouter.post("/contacts/:id/draft",async(req,res)=>{
       const current=findContact(t,cid),campaign=findCampaign(t,current.campaignId);
       if(["name","email","linkedinUrl","company","role"].some(key=>current[key as keyof typeof current]!==contact[key as keyof typeof contact])||campaign.goal!==c.goal||campaign.audience!==c.audience)throw new HttpError(409,"The person or goal changed while drafting. Generate a new message.");
       if(current.excluded)throw new HttpError(409,"This person was excluded while drafting.");
+      if(input.kind==="reply"&&latestReply(t,cid)?.id!==metadata(a).sourceReplyId)throw new HttpError(409,"A newer reply arrived. Generate a new response.");
       if(t.actions.some(x=>x.contactId===cid&&["queued","pending","running","uncertain"].includes(x.status)))throw new HttpError(409,"Review or reject this person's existing action before creating another.");
       if(campaign.mode!=="auto"||!t.profile.liveEnabled||!campaign.strategyApproved)a.status="pending";
       t.actions.unshift(a);activity(t,"A personalized message was drafted",contact.name,"draft");return a;
@@ -197,12 +199,20 @@ orbitRouter.post("/actions/:id/decision",async(req,res)=>{
     if(input.decision==="reject"){a.status="rejected";a.error="Rejected by you.";return a;}
     if(input.decision==="retry"&&!["failed","uncertain"].includes(a.status))throw new HttpError(409,"Only failed or uncertain actions can be retried.");
     if(input.decision==="approve"&&!["pending","failed"].includes(a.status))throw new HttpError(409,"This action is not awaiting approval.");
+    const edited=(input.body!==undefined&&input.body.trim()!==a.body)||(input.subject!==undefined&&input.subject.trim()!==a.subject);
     if(input.body!==undefined)a.body=input.body.trim();
     if(input.subject!==undefined)a.subject=input.subject.trim();
+    if(edited&&a.kind!=="calendar_event")a.metadata="{}"; // Edits invalidate model-derived offers.
     if(!a.body)throw new HttpError(400,"A message cannot be empty.");
     if(a.kind==="connection_request"&&a.body.length>200)throw new HttpError(400,"Connection notes must be 200 characters or fewer.");
     const c=findContact(s,a.contactId);if(c.excluded)throw new HttpError(409,"This person is excluded.");
     if(!["reply","calendar_event"].includes(a.kind)&&s.replies.some(r=>r.contactId===c.id))throw new HttpError(409,"This sequence was stopped when the person replied.");
+    if(a.kind==="calendar_event"){
+      const m=metadata(a);
+      m.title=a.subject;a.metadata=JSON.stringify(m);
+      if(m.origin==="manual"){m.reviewed=true;a.metadata=JSON.stringify(m);}
+      validateBooking(s,a);
+    }
     a.status="queued";a.error="";a.scheduledAt=now();delete a.leaseId;delete a.leaseUntil;
     if(!s.firstTestActionId||!s.actions.some(x=>x.id===s.firstTestActionId&&["queued","running","sent"].includes(x.status)))s.firstTestActionId=a.id;
     activity(s,"An action was approved",`${a.contactName} — queued, not sent.`,"approval");return a;
@@ -247,14 +257,14 @@ orbitRouter.post("/replies",async(req,res)=>{
 orbitRouter.get("/calendar/slots",async(req,res)=>{res.json(await freeSlots(await readState(owner(req))));});
 orbitRouter.post("/calendar/meetings",async(req,res)=>{
   const input=schemas.ProposeMeetingBody.parse(req.body);
-  const start=input.start.getTime(),end=input.end.getTime();
-  if(!Number.isFinite(start)||!Number.isFinite(end)||start<Date.now()||end<=start||end-start>7200000)throw new HttpError(400,"Choose a future meeting between 1 minute and 2 hours long.");
+  interval(input.start.toISOString(),input.end.toISOString());
   const a=await mutate(owner(req),s=>{
     const c=findContact(s,input.contactId),campaign=findCampaign(s,c.campaignId);
     if(!s.google)throw new HttpError(409,"Connect Google Calendar first.");
     if(!c.email)throw new HttpError(400,"Add the attendee's verified email first.");
     if(c.excluded)throw new HttpError(409,"This person is excluded.");
-    const a={id:id(),campaignId:campaign.id,campaignTitle:campaign.title,contactId:c.id,contactName:c.name,kind:"calendar_event",channel:"calendar",subject:input.title,body:`Meeting with ${c.name}: ${input.title}`,status:campaign.mode==="auto"&&s.profile.liveEnabled?"queued" as const:"pending" as const,error:"",createdAt:now(),scheduledAt:now(),metadata:JSON.stringify(input)};
+    const zone=timezone(s.profile.timezone);
+    const a={id:id(),campaignId:campaign.id,campaignTitle:campaign.title,contactId:c.id,contactName:c.name,kind:"calendar_event",channel:"calendar",subject:input.title,body:`Meeting with ${c.name}: ${input.title}`,status:"pending" as const,error:"Review and approve these exact meeting details before booking.",createdAt:now(),scheduledAt:now(),metadata:JSON.stringify({...input,origin:"manual",reviewed:false,timezone:zone})};
     s.actions.unshift(a);activity(s,"A meeting was proposed",c.name,"calendar");return a;
   });res.status(201).json(a);
 });

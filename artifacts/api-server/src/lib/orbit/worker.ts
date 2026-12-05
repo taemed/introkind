@@ -1,8 +1,9 @@
 import { pool } from "@workspace/db";
 import { logger } from "../logger";
-import { type State, type Reply, mutate, readState, canSend, findContact, activity, now, id, cancelContactQueue, suppressionKeys } from "./store";
+import { type State, type Reply, type Action, mutate, readState, canSend, findContact, activity, now, id, cancelContactQueue, suppressionKeys, HttpError } from "./store";
 import { executeGoogle, inbox } from "./google";
 import { research, draft } from "./ai";
+import { latestReply, metadata, validateBooking } from "./calendar-safety";
 
 export function ingestReply(s:State,reply:Reply) {
   if(reply.providerId&&s.replies.some(r=>r.providerId===reply.providerId))return false;
@@ -63,7 +64,7 @@ export async function runAgent(userId:string) {
       for(const c of contacts.filter(c=>!c.excluded).slice(0,s.profile.dailyLimit)) {
         if(s.activity.some(a=>a.kind===`draft-error:${c.id}`&&Date.now()-Date.parse(a.createdAt)<86400000))continue;
         const actions=s.actions.filter(a=>a.contactId===c.id);
-        const reply=s.replies.find(r=>r.contactId===c.id);
+        const reply=latestReply(s,c.id);
         const repliedTo=reply&&actions.some(a=>a.kind==="reply"&&Date.parse(a.createdAt)>=Date.parse(reply.createdAt));
         let kind:string|undefined;
         if(reply&&!repliedTo)kind="reply";
@@ -81,17 +82,20 @@ export async function runAgent(userId:string) {
             const current=t.contacts.find(x=>x.id===c.id);
             if(!current||current.excluded||["name","email","linkedinUrl","company","role"].some(key=>current[key as keyof typeof current]!==c[key as keyof typeof c])||live.goal!==campaign.goal)return;
             if(kind==="reply"&&t.actions.some(x=>x.contactId===c.id&&x.kind==="reply"&&Date.parse(x.createdAt)>=Date.parse(reply!.createdAt)))return;
+            if(kind==="reply"&&(latestReply(t,c.id)?.id!==reply?.id||metadata(a).sourceReplyId!==reply?.id))return;
             if(kind!=="reply"&&t.actions.some(x=>x.contactId===c.id&&["pending","queued","running"].includes(x.status)))return;
             t.actions.unshift(a);activity(t,"The agent drafted outreach",c.name,"draft");
-            const confirmed=JSON.parse(a.metadata).confirmedSlot as {start:string;end:string}|null;
-            if(kind==="reply"&&confirmed&&c.email&&reply&&!t.actions.some(x=>x.kind==="calendar_event"&&JSON.parse(x.metadata).sourceReplyId===reply.id)) {
+            const confirmed=metadata(a).confirmedSlot as {start:string;end:string}|null;
+            if(kind==="reply"&&confirmed&&metadata(a).requiresReview===false&&c.email&&reply&&!t.actions.some(x=>x.kind==="calendar_event"&&metadata(x).sourceReplyId===reply.id)) {
               const title=`${t.profile.name} & ${c.name}`;
-              t.actions.unshift({
+              const meeting:Action={
                 id:id(),campaignId:campaign.id,campaignTitle:campaign.title,contactId:c.id,contactName:c.name,
                 kind:"calendar_event",channel:"calendar",subject:title,body:`A conversation about ${campaign.goal}`,
                 status:a.status==="queued"?"queued":"pending",error:"",createdAt:now(),scheduledAt:now(),
-                metadata:JSON.stringify({start:confirmed.start,end:confirmed.end,title,sourceReplyId:reply.id}),
-              });
+                metadata:JSON.stringify({start:confirmed.start,end:confirmed.end,title,sourceReplyId:reply.id,origin:"reply",timezone:t.profile.timezone}),
+              };
+              validateBooking(t,meeting);
+              t.actions.unshift(meeting);
               activity(t,"A meeting time was agreed",`${c.name} accepted a previously offered calendar slot.`,"calendar");
             }
           });
@@ -124,7 +128,10 @@ async function tick() {
         const claimed=await mutate(userId,t=>{
           const a=t.actions.find(a=>a.id===candidate.id);
           if(!a||a.status!=="queued")return;
-          try{canSend(t,a);}catch{return;}
+          try{canSend(t,a);if(a.kind==="calendar_event")validateBooking(t,a);}catch(e){
+            if(a.kind==="calendar_event"){a.status="pending";a.error=e instanceof Error?e.message:"Review meeting details.";}
+            return;
+          }
           if(!t.google)return;
           a.status="running";a.leaseUntil=new Date(Date.now()+120000).toISOString();a.completedAt=now();
           return {a,contact:findContact(t,a.contactId)};
@@ -139,7 +146,16 @@ async function tick() {
             }
             active.status="queued";
             try{canSend(fresh,active);}finally{active.status="running";}
-            const providerId=await executeGoogle(fresh,claimed.a,claimed.contact);
+            const providerId=await executeGoogle(fresh,active,findContact(fresh,active.contactId),{
+              beforeCalendarDispatch:async()=>{
+                const current=await readState(userId),action=current.actions.find(a=>a.id===active.id);
+                if(!action||action.status!=="running")throw new HttpError(409,"The meeting changed before dispatch. Review it again.");
+                canSend(current,action);
+                validateBooking(current,action);
+                if(action.metadata!==active.metadata||findContact(current,action.contactId).email!==findContact(fresh,active.contactId).email)
+                  throw new HttpError(409,"The meeting or attendee changed. Review it again.");
+              },
+            });
             await mutate(userId,t=>{
               const a=t.actions.find(a=>a.id===claimed.a.id);if(!a)return;
               a.status="sent";a.providerId=providerId;a.completedAt=now();a.error="";
@@ -147,7 +163,11 @@ async function tick() {
               activity(t,a.kind==="calendar_event"?"A meeting was booked":"An email was sent",a.contactName,"sent");
             });
           }catch(e){
-            await mutate(userId,t=>{const a=t.actions.find(a=>a.id===claimed.a.id);if(a){a.status="uncertain";a.error=`Provider did not confirm delivery: ${e instanceof Error?e.message:"Unknown error"}. Check the destination before retrying.`;}});
+            await mutate(userId,t=>{const a=t.actions.find(a=>a.id===claimed.a.id);if(a){
+              const blocked=e instanceof HttpError&&[400,409,429].includes(e.status);
+              a.status=blocked?"pending":"uncertain";
+              a.error=blocked?e.message:`Provider did not confirm delivery: ${e instanceof Error?e.message:"Unknown error"}. Check the destination before retrying.`;
+            }});
           }
         }
       }

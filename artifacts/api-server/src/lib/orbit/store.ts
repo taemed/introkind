@@ -126,7 +126,7 @@ export function canSend(s: State, a: Action) {
     throw new HttpError(409, "A reply has arrived; this sequence was stopped.");
   }
   const date = new Date().toLocaleDateString("en-CA", { timeZone: s.profile.timezone });
-  const used = s.actions.filter(x => ["running", "sent", "uncertain"].includes(x.status) &&
+  const used = s.actions.filter(x => x.id !== a.id && ["running", "sent", "uncertain"].includes(x.status) &&
     new Date(x.completedAt || x.createdAt).toLocaleDateString("en-CA", { timeZone: s.profile.timezone }) === date).length;
   if (used >= s.profile.dailyLimit) throw new HttpError(429, "Your daily live-action limit has been reached.");
 }

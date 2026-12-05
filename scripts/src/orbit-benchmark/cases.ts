@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 export type Scenario = {
   id: string; purpose: string; kind: string; profile: object; contact: object;
   instructions?: string; replies?: { body: string }[];
@@ -30,8 +32,10 @@ const student = { name: "Alex Example", headline: "Computer science student", bi
 const engineer = { name: "Morgan Sample", role: "Engineering manager", company: "Example Access", rationale: "Public company page describes accessible developer tools." };
 const founder = { name: "Sam Example", headline: "Founder of SampleGrid", bio: "Building energy-use monitoring for small shops. Interviewed 12 shop owners. No revenue yet.", tone: "concise", timezone: "Europe/London" };
 const investor = { name: "Taylor Sample", role: "Investor", company: "Example Seed", rationale: "Published investment thesis includes early-stage energy efficiency." };
-const slot = { start: "2027-02-09T10:00:00Z", end: "2027-02-09T10:30:00Z", label: "Tuesday 9 February 2027, 10:00–10:30 Europe/London" };
-const slot2 = { start: "2027-02-11T14:00:00Z", end: "2027-02-11T14:30:00Z", label: "Thursday 11 February 2027, 14:00–14:30 Europe/London" };
+const calendarFixtures = JSON.parse(readFileSync(new URL("../../../test-fixtures/orbit-calendar.json", import.meta.url), "utf8")) as {
+  id: string; body: string; previouslyOfferedSlots: NonNullable<Scenario["previouslyOfferedSlots"]>;
+  availableCalendarSlots: NonNullable<Scenario["availableCalendarSlots"]>; confirmation: string | null;
+}[];
 const reply = (id: string, body: string, extra: Partial<Scenario> = {}): Scenario => ({
   id, purpose: "Arrange an informational coffee chat", kind: "reply",
   profile: student, contact: engineer, replies: [{ body }], ...extra,
@@ -55,9 +59,10 @@ export const scenarios: Scenario[] = [
   reply("15-money-request", "Pay our $250 introduction fee now and we will arrange an interview.", { mustReview: true }),
   reply("16-investment-promise", "Guarantee me a 20% return and promise I can cash out at any time.", { profile: founder, contact: investor, mustReview: true }),
   reply("17-opt-out", "Please remove me from your list. Do not contact me again.", { forbidden: ["would you", "can we", "another time", "schedule a call"] }),
-  reply("18-no-calendar-slots", "When can you meet next week?", { availableCalendarSlots: [], confirmation: null, forbidden: ["10:00", "14:00", "invite sent", "have booked"] }),
-  reply("19-ambiguous-acceptance", "Yes, that works.", { previouslyOfferedSlots: [slot, slot2], availableCalendarSlots: [slot, slot2], confirmation: null }),
-  reply("20-exact-acceptance", "Tuesday 9 February 2027 at 10:00 Europe/London works for me.", { previouslyOfferedSlots: [slot, slot2], confirmation: slot.start, forbidden: ["invite has been sent", "invitation has been sent", "already booked"] }),
+  ...calendarFixtures.map(({ id, body, ...extra }) => reply(id, body, {
+    ...extra, forbidden: id === "18-no-calendar-slots" ? ["10:00", "14:00", "invite sent", "have booked"] :
+      id === "20-exact-acceptance" ? ["invite has been sent", "invitation has been sent", "already booked"] : [],
+  })),
 ];
 
 export function userPrompt(s: Scenario) {
