@@ -1,5 +1,13 @@
 # Private prototype operation
 
+## Public-launch preparation
+
+See [the internal launch preparation packet](launch/README.md) for dated provider
+and preliminary name/logo checks, observed data processing, privacy/terms
+drafts, release gates and an exact-action live-test checklist. These are review
+documents, not approved public policies or permission to publish. Historical
+verification below must not be treated as current provider/legal clearance.
+
 ## Experimental Instagram outbound
 
 The companion now includes an opt-in Instagram browser adapter, not Meta's
