@@ -27,9 +27,12 @@ A private, goal-driven networking prototype for finding relevant people and turn
 - Branching multiple-choice profile onboarding; documents optional. An uploaded document automatically prefills editable name, headline and bio fields rather than requiring manual copying. Unknown facts stay blank and existing user-written edits are preserved.
 - Goal campaigns with strategies, source-backed contact research, sample approval, personalization and follow-ups.
 - Manual approvals or Auto mode, with per-goal overrides, daily limits, exclusions, pause and an activity log.
+- Product direction: a fully integrated personal networking agent that uses the user's information and life goals to arrange relevant conversations, rather than just generating outreach text.
+- Target Auto experience (not a claim of completed implementation): find relevant people, reach out, handle routine replies, find mutual availability, schedule an agreed call, send the user the meeting link and prepare research about the person. The intended normal experience is that the user only needs to take the call.
+- Target Manual experience: retain approval for each action; once someone replies, hand control to the user and provide editable draft replies and calendar-aware scheduling help rather than continuing the conversation autonomously.
 - Separate queued, running, confirmed-delivered, failed and uncertain states.
 - LinkedIn uses the user's own browser. Gmail/Calendar use a per-user OAuth authorization, not a shared mailbox.
-- Replies stop outreach sequences; opt-outs suppress the same identity across the workspace.
+- Replies stop cold-outreach sequences in both modes. Auto may then continue the conversation toward an agreed meeting; Manual hands off to the user. Opt-outs suppress the same identity across the workspace.
 - Auto mode can draft replies using real available calendar slots and propose/book only an unambiguously accepted, previously offered slot.
 
 ## Operational constraints
