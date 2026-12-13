@@ -4,7 +4,7 @@ import { type State, type Contact, type Action, HttpError, BudgetExceeded, id, n
 import { metadata, needsIndependentReview, latestReply, offeredSlots, confirms } from "./calendar-safety";
 import { FREE_PLAN } from "./free-plan";
 
-export const MODEL = "gpt-5.4-mini";
+export const MODEL = process.env.OPENAI_MODEL || "gpt-5.4-mini";
 export const defaults = {
   approved: false, email: true, linkedin: false, instagram: false, scheduling: false,
   workdays: [1, 2, 3, 4, 5], startHour: 9, endHour: 17, durationMinutes: 30 as const,

@@ -13,7 +13,11 @@ if (!apiKey) {
   );
 }
 
+const isAzureOpenAI = baseURL && URL.canParse(baseURL) &&
+  /\.(?:openai|cognitiveservices)\.azure\.com$/.test(new URL(baseURL).hostname);
+
 export const openai = new OpenAI({
   apiKey,
   ...(baseURL ? { baseURL } : {}),
+  ...(isAzureOpenAI ? { defaultHeaders: { "api-key": apiKey } } : {}),
 });

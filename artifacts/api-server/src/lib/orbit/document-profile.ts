@@ -1,6 +1,7 @@
 import { openai, batchProcess } from "@workspace/integrations-openai-ai-server";
 import { SuggestDocumentProfileResponse } from "@workspace/api-zod";
 import { HttpError } from "./store";
+import { MODEL } from "./journey";
 
 const normalize = (value: string) => value.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -8,7 +9,7 @@ export async function profileFromDocument(text: string) {
   if (!text.trim()) throw new HttpError(422, "This document has no readable text to build a profile from.");
   const results = await batchProcess([text.slice(0, 15000)], async document =>
     openai.chat.completions.create({
-      model: "gpt-5.4-mini",
+      model: MODEL,
       max_completion_tokens: 8192,
       response_format: { type: "json_object" },
       messages: [
