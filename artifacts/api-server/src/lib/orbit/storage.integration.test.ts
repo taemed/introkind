@@ -4,8 +4,10 @@ import { PassThrough } from "node:stream";
 import { ZipArchive } from "archiver";
 import { PDFParse } from "pdf-parse";
 import mammoth from "mammoth";
+import { getObjectAclPolicy, ObjectPermission } from "../objectAcl";
 import { ObjectStorageService } from "../objectStorage";
 
+const storage = new ObjectStorageService();
 const text = "Orbit document storage verification. This file contains test data only.";
 function pdfFixture() {
   const stream = `BT /F1 12 Tf 72 720 Td (${text}) Tj ET`;
@@ -43,8 +45,9 @@ async function docxFixture() {
   await archive.finalize();
   return result;
 }
-test("private signed uploads support TXT, PDF and DOCX extraction and browser CORS", async () => {
-  const storage = new ObjectStorageService();
+test("private signed uploads support TXT, PDF and DOCX extraction and browser CORS", {
+  skip: !storage.isConfigured() && "No Replit or R2 object storage configured",
+}, async () => {
   const fixtures = [
     { mime: "text/plain", bytes: Buffer.from(text) },
     { mime: "application/pdf", bytes: pdfFixture() },
@@ -61,6 +64,14 @@ test("private signed uploads support TXT, PDF and DOCX extraction and browser CO
     try {
       const [metadata] = await file.getMetadata();
       assert.equal(Number(metadata.size), fixture.bytes.length);
+      const policy = { owner: "storage-test-owner", visibility: "private" } as const;
+      assert.equal(await storage.trySetObjectEntityAclPolicy(uploadUrl, policy), objectPath);
+      assert.deepEqual(await getObjectAclPolicy(file), policy);
+      assert.ok(await storage.canAccessObjectEntity({ userId: policy.owner, objectFile: file }));
+      assert.equal(await storage.canAccessObjectEntity({ userId: "other-owner", objectFile: file, requestedPermission: ObjectPermission.READ }), false);
+      const response = await storage.downloadObject(file);
+      assert.equal(response.headers.get("content-type"), fixture.mime);
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()), fixture.bytes);
       const [download] = await file.download();
       assert.deepEqual(download, fixture.bytes);
       let extracted: string;
@@ -72,7 +83,7 @@ test("private signed uploads support TXT, PDF and DOCX extraction and browser CO
       assert.ok(extracted.includes(text), `Extraction failed for ${fixture.mime}`);
       const anonymous = await fetch(unsignedUrl);
       assert.ok(!anonymous.ok, "Private file was accessible anonymously");
-      const origin = process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : "https://example.com";
+      const origin = process.env.APP_ORIGIN || (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : "https://example.com");
       const preflight = await fetch(unsignedUrl, {
         method: "OPTIONS",
         headers: { Origin: origin, "Access-Control-Request-Method": "PUT", "Access-Control-Request-Headers": "content-type" },

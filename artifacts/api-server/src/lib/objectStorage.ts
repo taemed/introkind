@@ -1,12 +1,23 @@
 import { randomUUID } from 'crypto';
 import { Readable } from 'stream';
-import { File, Storage } from '@google-cloud/storage';
+import {
+  CopyObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { Storage } from '@google-cloud/storage';
 
 import {
+  ACL_POLICY_METADATA_KEY,
   canAccessObject,
   getObjectAclPolicy,
   ObjectAclPolicy,
   ObjectPermission,
+  R2_ACL_POLICY_METADATA_KEY,
   setObjectAclPolicy,
 } from './objectAcl';
 
@@ -38,8 +49,130 @@ export class ObjectNotFoundError extends Error {
   }
 }
 
+interface ObjectMetadata {
+  size?: string | number;
+  contentType?: string;
+  metadata?: Record<string, string | boolean | number | null>;
+}
+
+export interface StorageObjectFile {
+  readonly name: string;
+  exists(): Promise<[boolean]>;
+  getMetadata(): Promise<[ObjectMetadata, ...unknown[]]>;
+  setMetadata(options: { metadata: Record<string, string> }): Promise<unknown>;
+  download(): Promise<[Buffer]>;
+  createReadStream(): Readable;
+  delete(options?: { ignoreNotFound?: boolean }): Promise<unknown>;
+}
+
+function isS3ObjectNotFound(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (
+    ('name' in error && (error.name === 'NotFound' || error.name === 'NoSuchKey')) ||
+    ('$metadata' in error && (error.$metadata as { httpStatusCode?: number } | undefined)?.httpStatusCode === 404)
+  );
+}
+
+class R2ObjectFile implements StorageObjectFile {
+  constructor(
+    private readonly client: S3Client,
+    private readonly bucket: string,
+    readonly name: string,
+  ) {}
+
+  private get object() {
+    return { Bucket: this.bucket, Key: this.name };
+  }
+
+  private head() {
+    return this.client.send(new HeadObjectCommand(this.object));
+  }
+
+  async exists(): Promise<[boolean]> {
+    try {
+      await this.head();
+      return [true];
+    } catch (error) {
+      if (isS3ObjectNotFound(error)) return [false];
+      throw error;
+    }
+  }
+
+  async getMetadata(): Promise<[ObjectMetadata]> {
+    const { ContentLength, ContentType, Metadata } = await this.head();
+    return [{ size: ContentLength, contentType: ContentType, metadata: Metadata }];
+  }
+
+  async setMetadata({ metadata }: { metadata: Record<string, string> }): Promise<void> {
+    const head = await this.head();
+    const replacement = { ...head.Metadata };
+    for (const [key, value] of Object.entries(metadata)) {
+      replacement[key === ACL_POLICY_METADATA_KEY ? R2_ACL_POLICY_METADATA_KEY : key.toLowerCase()] = value;
+    }
+    const source = [this.bucket, ...this.name.split('/')].map(encodeURIComponent).join('/');
+    await this.client.send(new CopyObjectCommand({
+      ...this.object,
+      CopySource: source,
+      MetadataDirective: 'REPLACE',
+      Metadata: replacement,
+      ContentType: head.ContentType,
+      CacheControl: head.CacheControl,
+      ContentDisposition: head.ContentDisposition,
+      ContentEncoding: head.ContentEncoding,
+      ContentLanguage: head.ContentLanguage,
+      Expires: head.Expires,
+    }));
+  }
+
+  private async getBody() {
+    const { Body } = await this.client.send(new GetObjectCommand(this.object));
+    if (!Body) throw new Error('Storage did not return an object body.');
+    return Body;
+  }
+
+  async download(): Promise<[Buffer]> {
+    return [Buffer.from(await (await this.getBody()).transformToByteArray())];
+  }
+
+  createReadStream(): Readable {
+    const body = () => this.getBody();
+    return Readable.from((async function* () {
+      yield* (await body()) as Readable;
+    })());
+  }
+
+  async delete({ ignoreNotFound }: { ignoreNotFound?: boolean } = {}): Promise<void> {
+    try {
+      await this.client.send(new DeleteObjectCommand(this.object));
+    } catch (error) {
+      if (!ignoreNotFound || !isS3ObjectNotFound(error)) throw error;
+    }
+  }
+}
+
+function configureR2() {
+  const { REPL_ID, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET } = process.env;
+  if (REPL_ID || !R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET) return;
+
+  const host = `${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+  return {
+    host,
+    bucket: R2_BUCKET,
+    client: new S3Client({
+      region: 'auto',
+      endpoint: `https://${host}`,
+      credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
+      forcePathStyle: true,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+    }),
+  };
+}
+
 export class ObjectStorageService {
-  constructor() {}
+  private readonly r2 = configureR2();
+
+  isConfigured(): boolean {
+    return Boolean(this.r2 || process.env.PRIVATE_OBJECT_DIR);
+  }
 
   getPublicObjectSearchPaths(): Array<string> {
     const pathsStr = process.env.PUBLIC_OBJECT_SEARCH_PATHS || '';
@@ -71,7 +204,7 @@ export class ObjectStorageService {
     return dir;
   }
 
-  async searchPublicObject(filePath: string): Promise<File | null> {
+  async searchPublicObject(filePath: string): Promise<StorageObjectFile | null> {
     for (const searchPath of this.getPublicObjectSearchPaths()) {
       const fullPath = `${searchPath}/${filePath}`;
 
@@ -89,7 +222,7 @@ export class ObjectStorageService {
   }
 
   async downloadObject(
-    file: File,
+    file: StorageObjectFile,
     cacheTtlSec: number = 3600,
   ): Promise<Response> {
     const [metadata] = await file.getMetadata();
@@ -101,7 +234,7 @@ export class ObjectStorageService {
 
     const headers: Record<string, string> = {
       'Content-Type':
-        (metadata.contentType as string) || 'application/octet-stream',
+        metadata.contentType || 'application/octet-stream',
       'Cache-Control': `${isPublic ? 'public' : 'private'}, max-age=${cacheTtlSec}`,
     };
     if (metadata.size) {
@@ -112,17 +245,16 @@ export class ObjectStorageService {
   }
 
   async getObjectEntityUploadURL(): Promise<string> {
-    const privateObjectDir = this.getPrivateObjectDir();
-    if (!privateObjectDir) {
-      throw new Error(
-        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
-          'tool and set PRIVATE_OBJECT_DIR env var.',
+    const key = `uploads/${randomUUID()}`;
+    if (this.r2) {
+      return getSignedUrl(
+        this.r2.client,
+        new PutObjectCommand({ Bucket: this.r2.bucket, Key: key }),
+        { expiresIn: 900 },
       );
     }
 
-    const objectId = randomUUID();
-    const fullPath = `${privateObjectDir}/uploads/${objectId}`;
-
+    const fullPath = `${this.getPrivateObjectDir()}/${key}`;
     const { bucketName, objectName } = parseObjectPath(fullPath);
 
     return signObjectURL({
@@ -133,25 +265,17 @@ export class ObjectStorageService {
     });
   }
 
-  async getObjectEntityFile(objectPath: string): Promise<File> {
-    if (!objectPath.startsWith('/objects/')) {
+  async getObjectEntityFile(objectPath: string): Promise<StorageObjectFile> {
+    const prefix = '/objects/';
+    if (!objectPath.startsWith(prefix)) {
       throw new ObjectNotFoundError();
     }
 
-    const parts = objectPath.slice(1).split('/');
-    if (parts.length < 2) {
-      throw new ObjectNotFoundError();
-    }
-
-    const entityId = parts.slice(1).join('/');
-    let entityDir = this.getPrivateObjectDir();
-    if (!entityDir.endsWith('/')) {
-      entityDir = `${entityDir}/`;
-    }
-    const objectEntityPath = `${entityDir}${entityId}`;
-    const { bucketName, objectName } = parseObjectPath(objectEntityPath);
-    const bucket = objectStorageClient.bucket(bucketName);
-    const objectFile = bucket.file(objectName);
+    const entityId = objectPath.slice(prefix.length);
+    if (!entityId) throw new ObjectNotFoundError();
+    const objectFile = this.r2
+      ? new R2ObjectFile(this.r2.client, this.r2.bucket, entityId)
+      : this.getReplitObjectEntityFile(entityId);
     const [exists] = await objectFile.exists();
     if (!exists) {
       throw new ObjectNotFoundError();
@@ -159,7 +283,26 @@ export class ObjectStorageService {
     return objectFile;
   }
 
+  private getReplitObjectEntityFile(entityId: string): StorageObjectFile {
+    const objectEntityPath = `${this.getPrivateObjectDir().replace(/\/$/, '')}/${entityId}`;
+    const { bucketName, objectName } = parseObjectPath(objectEntityPath);
+    return objectStorageClient.bucket(bucketName).file(objectName);
+  }
+
   normalizeObjectEntityPath(rawPath: string): string {
+    if (this.r2) {
+      if (!rawPath.startsWith('https://')) return rawPath;
+      const url = new URL(rawPath);
+      const bucketPrefix = `/${this.r2.bucket}/`;
+      if (url.host === this.r2.host && url.pathname.startsWith(bucketPrefix)) {
+        return `/objects/${decodeURIComponent(url.pathname.slice(bucketPrefix.length))}`;
+      }
+      if (url.host === `${this.r2.bucket}.${this.r2.host}`) {
+        return `/objects/${decodeURIComponent(url.pathname.slice(1))}`;
+      }
+      return rawPath;
+    }
+
     if (!rawPath.startsWith('https://storage.googleapis.com/')) {
       return rawPath;
     }
@@ -200,7 +343,7 @@ export class ObjectStorageService {
     requestedPermission,
   }: {
     userId?: string;
-    objectFile: File;
+    objectFile: StorageObjectFile;
     requestedPermission?: ObjectPermission;
   }): Promise<boolean> {
     return canAccessObject({

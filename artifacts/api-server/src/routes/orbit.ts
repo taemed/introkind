@@ -380,7 +380,7 @@ orbitRouter.post("/calendar/meetings",async(req,res)=>{
 orbitRouter.post("/documents/uploads",async(req,res)=>{
   const input=schemas.RequestDocumentUploadBody.parse(req.body);
   if(!["text/plain","application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document"].includes(input.contentType))throw new HttpError(400,"Upload a PDF, DOCX or plain text document.");
-  if(!process.env.PRIVATE_OBJECT_DIR)throw new HttpError(503,"Document storage isn't available yet, so nothing was uploaded. Continue without a document or paste your background.");
+  if(!storage.isConfigured())throw new HttpError(503,"Document storage isn't available yet, so nothing was uploaded. Continue without a document or paste your background.");
   const uploadUrl=await storage.getObjectEntityUploadURL();
   const objectPath=storage.normalizeObjectEntityPath(uploadUrl);
   const document=await mutate(owner(req),s=>{

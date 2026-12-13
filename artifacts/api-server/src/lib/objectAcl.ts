@@ -1,6 +1,7 @@
-import { File } from '@google-cloud/storage';
+import type { StorageObjectFile } from './objectStorage';
 
-const ACL_POLICY_METADATA_KEY = 'custom:aclPolicy';
+export const ACL_POLICY_METADATA_KEY = 'custom:aclPolicy';
+export const R2_ACL_POLICY_METADATA_KEY = 'aclpolicy';
 
 // Can be flexibly defined according to the use case.
 //
@@ -29,7 +30,7 @@ export interface ObjectAclRule {
   permission: ObjectPermission;
 }
 
-// Stored as object custom metadata under "custom:aclPolicy" (JSON string).
+// Stored as JSON in object custom metadata.
 export interface ObjectAclPolicy {
   owner: string;
   visibility: 'public' | 'private';
@@ -68,7 +69,7 @@ function createObjectAccessGroup(
 }
 
 export async function setObjectAclPolicy(
-  objectFile: File,
+  objectFile: StorageObjectFile,
   aclPolicy: ObjectAclPolicy,
 ): Promise<void> {
   const [exists] = await objectFile.exists();
@@ -84,14 +85,15 @@ export async function setObjectAclPolicy(
 }
 
 export async function getObjectAclPolicy(
-  objectFile: File,
+  objectFile: StorageObjectFile,
 ): Promise<ObjectAclPolicy | null> {
   const [metadata] = await objectFile.getMetadata();
-  const aclPolicy = metadata?.metadata?.[ACL_POLICY_METADATA_KEY];
-  if (!aclPolicy) {
+  const aclPolicy = metadata.metadata?.[ACL_POLICY_METADATA_KEY] ??
+    metadata.metadata?.[R2_ACL_POLICY_METADATA_KEY];
+  if (typeof aclPolicy !== 'string' || !aclPolicy) {
     return null;
   }
-  return JSON.parse(aclPolicy as string);
+  return JSON.parse(aclPolicy);
 }
 
 export async function canAccessObject({
@@ -100,7 +102,7 @@ export async function canAccessObject({
   requestedPermission,
 }: {
   userId?: string;
-  objectFile: File;
+  objectFile: StorageObjectFile;
   requestedPermission: ObjectPermission;
 }): Promise<boolean> {
   const aclPolicy = await getObjectAclPolicy(objectFile);

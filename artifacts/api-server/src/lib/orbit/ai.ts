@@ -31,7 +31,7 @@ Be specific, natural and concise. No manipulative or misleading claims.`;
 export async function plan(s: State, c: Campaign) {
   const payload=JSON.stringify({profile:s.profile,campaign:c,networkContext:networkResearchContext(s,`${c.audience} ${c.goal}`)});
   const response = await batchProcess([c], async () => account(s,payload,0,()=>openai.chat.completions.create({
-    model: "gpt-5.4-mini", max_completion_tokens: 8192,
+    model: MODEL, max_completion_tokens: 8192,
     messages: [{ role: "system", content: system }, { role: "user", content: `Write a concise, actionable networking plan (max 600 words) with target criteria, reasons for fit, an honest introduction angle, sequence and stopping rules, sample-review checklist and success measure. Consider relevant observed connections before cold outreach, but verify fit rather than assuming it. This is not a sales tool unless the goal is sales. Do not pretend any actions have happened. Data:\n${payload}` }],
   },{maxRetries:0,timeout:60000})), { concurrency: 1, retries: 0 });
   const text = response[0].choices[0]?.message?.content;
@@ -40,16 +40,30 @@ export async function plan(s: State, c: Campaign) {
 }
 
 const researchSchema = z.object({ contacts: z.array(CreateContactBody.omit({ campaignId: true })).max(5) });
+function rejectsSourcesInclude(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const { code, param, status } = error as Error & { code?: string; param?: string; status?: number };
+  return (status === 400 || code === "unsupported_parameter") &&
+    /\binclude\b|web_search_call\.action\.sources/i.test(param ?? error.message);
+}
+
 export async function research(s: State, c: Campaign) {
   const payload=JSON.stringify({profile:s.profile,campaign:c,existing:s.contacts.slice(-100).map(x=>x.name),networkContext:networkResearchContext(s,`${c.audience} ${c.goal}`)});
-  const response = await account(s,payload,3,()=>openai.responses.create({
-    model: "gpt-5.4-mini", max_output_tokens: 8192,
-    ...{ max_tool_calls: 3 },
-    tools: [{ type: "web_search" }],
-    include: ["web_search_call.action.sources"],
+  const params = {
+    model: MODEL, max_output_tokens: 8192, max_tool_calls: 3,
+    tools: [{ type: "web_search" as const }],
     instructions: system + ` Research only public company websites, team pages, investor directories and conference biographies. Do not fetch or scrape LinkedIn or Instagram. Use actual web search results, never memory alone. Each returned person MUST have a sourceUrl from a page found by the search tool. Do not infer email patterns or social handles. Include email or an exact Instagram profile URL/handle only if explicitly published on the cited source; otherwise empty strings. linkedinUrl may be empty. Return valid JSON ONLY with {"contacts":[{"name":"","role":"","company":"","email":"","linkedinUrl":"","instagramUrl":"","instagramHandle":"","rationale":"","sourceUrl":""}]}. No markdown.`,
     input: `Find up to 5 identifiable people for this goal. Fewer or none is better than fabricated. No placeholders. Require a current role and exact public contact details from the cited source, otherwise leave contact details blank. Data: ${payload}`,
-  },{maxRetries:0,timeout:60000}));
+  };
+  const options = { maxRetries: 0, timeout: 60000 };
+  const response = await account(s,payload,3,async () => {
+    try {
+      return await openai.responses.create({ ...params, include: ["web_search_call.action.sources"] }, options);
+    } catch (error) {
+      if (!rejectsSourcesInclude(error)) throw error;
+      return openai.responses.create(params, options);
+    }
+  });
   const text = response.output_text.trim().replace(/^```(?:json)?\s*/,"").replace(/\s*```$/,"");
   let data: z.infer<typeof researchSchema>;
   try { data = researchSchema.parse(JSON.parse(text)); }
