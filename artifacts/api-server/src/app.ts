@@ -54,10 +54,13 @@ if (process.env.SERVE_WEB === "true") {
     : fileURLToPath(new URL("../../network-agent/dist/public/", import.meta.url));
   const serveStatic = express.static(publicDir);
   const indexHtml = join(publicDir, "index.html");
-  const isApiPath = (path: string) => path.toLowerCase().startsWith("/api");
+  const isApiPath = (path: string) => {
+    const lowerPath = path.toLowerCase();
+    return lowerPath === "/api" || lowerPath.startsWith("/api/");
+  };
 
   app.use(process.env.BASE_PATH || "/", (req, res, next) => {
-    if (isApiPath(req.originalUrl)) return next();
+    if (isApiPath(req.baseUrl + req.path)) return next();
     serveStatic(req, res, next);
   });
   app.use((req, res, next) => {

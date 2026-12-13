@@ -5,18 +5,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 
-async function listen(t: TestContext, enabled: boolean) {
+async function listen(t: TestContext, enabled: boolean, basePath = "/workspace/") {
   const dist = await mkdtemp(join(tmpdir(), "introkind-web-"));
   t.after(() => rm(dist, { recursive: true, force: true }));
   await Promise.all([
     writeFile(join(dist, "index.html"), "<h1>SPA fixture</h1>"),
     writeFile(join(dist, "main.js"), "/* static fixture */"),
-    writeFile(join(dist, "api-hidden.js"), "/* not an API route */"),
   ]);
   const env = {
     SERVE_WEB: String(enabled),
     WEB_DIST_DIR: dist,
-    BASE_PATH: "/workspace/",
+    BASE_PATH: basePath,
     CLERK_PUBLISHABLE_KEY: `pk_test_${Buffer.from("fixture.clerk.accounts.dev$").toString("base64")}`,
     CLERK_SECRET_KEY: "sk_test_fixture",
     LOG_LEVEL: "silent",
@@ -29,7 +28,7 @@ async function listen(t: TestContext, enabled: boolean) {
       else process.env[key] = previous;
     });
   }
-  const modulePath = `./app.ts?serveWeb=${enabled}`;
+  const modulePath = `./app.ts?serveWeb=${enabled}&basePath=${encodeURIComponent(basePath)}`;
   const { default: app } = await import(modulePath) as typeof import("./app");
   const server = createServer(app);
   await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -52,13 +51,23 @@ test("SERVE_WEB serves static assets and SPA routes without capturing API reques
   assert.deepEqual(await health.json(), { status: "ok" });
   for (const [path, init] of [
     ["/api/missing", {}],
-    ["/api-hidden.js", {}],
+    ["/api?test=1", {}],
     ["/workspace/settings", { method: "POST" }],
   ] as const) {
     const response = await request(path, init);
     assert.equal(response.status, 404);
     assert.doesNotMatch(await response.text(), /SPA fixture/);
   }
+});
+
+test("SERVE_WEB supports an /apiary/ base path", async t => {
+  const request = await listen(t, true, "/apiary/");
+  const asset = await request("/apiary/main.js");
+  assert.equal(asset.status, 200);
+  assert.equal(await asset.text(), "/* static fixture */");
+  const page = await request("/apiary/settings/deep-link");
+  assert.equal(page.status, 200);
+  assert.equal(await page.text(), "<h1>SPA fixture</h1>");
 });
 
 test("without SERVE_WEB, Express stays API-only", async t => {
